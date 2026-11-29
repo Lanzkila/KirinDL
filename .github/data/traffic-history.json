@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "GitHub repository traffic API",
   "first_sync_at": "2026-11-16T08:06:55Z",
-  "last_updated": "2026-11-28T08:57:04Z",
+  "last_updated": "2026-11-29T08:50:51Z",
   "last_visited": "2026-11-27",
   "total_views": 59,
   "total_daily_unique_views": 30,
@@ -141,6 +141,11 @@
       "date": "2026-11-27",
       "views": 3,
       "unique_views": 1
+    },
+    {
+      "date": "2026-11-28",
+      "views": 0,
+      "unique_views": 0
     }
   ],
   "note": "GitHub supplies a rolling 14-day window. The workflow preserves daily snapshots here after each successful sync. Daily unique views can include the same person on multiple days."
