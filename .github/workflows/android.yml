@@ -9,14 +9,16 @@ on:
         required: true
         default: true
         type: boolean
-      release_channel:
-        description: "Choose Pre-release for testing, then manually mark it as latest when ready"
-        required: true
-        default: "prerelease"
-        type: choice
-        options:
-          - stable
-          - prerelease
+      # Dev releases are managed in Lanzkila/KirinDL-Dev.
+      # The Stable workflow intentionally has no Stable/Pre-release selector.
+      # release_channel:
+      #   description: "Disabled: Dev releases use the separate KirinDL-Dev repository."
+      #   required: true
+      #   default: "stable"
+      #   type: choice
+      #   options:
+      #     - stable
+      #     - prerelease
       run_title:
         description: "Optional custom title shown in the GitHub Actions run list only"
         required: false
@@ -28,7 +30,7 @@ on:
       - main
     paths:
       - '.github/triggers/release.trigger'
-      - '.github/triggers/prerelease.trigger'
+      # - '.github/triggers/prerelease.trigger' # Dev releases now run in KirinDL-Dev
 
 permissions:
   contents: write
