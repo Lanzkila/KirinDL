@@ -261,7 +261,7 @@ jobs:
               active_trigger_paths = {
                   match.group(1)
                   for line in body.splitlines()
-                  if (match := re.match(r"""^\\s*-\\s*['"]?(\\.github/triggers/[^'"#\\s]+)""", line))
+                  if not line.strip().startswith("#") and (match := re.match(r"""^-\\s*['"]?(\\.github/triggers/[^'"#\\s]+)""", line.strip()))
               }
               check(
                   ".github/triggers/release.trigger" in active_trigger_paths,
