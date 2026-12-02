@@ -259,9 +259,11 @@ jobs:
 
               # Ignore YAML comments: only active paths entries count as triggers.
               active_trigger_paths = {
-                  match.group(1)
+                  line.strip()[2:].strip().strip("'\"")
                   for line in body.splitlines()
-                  if not line.strip().startswith("#") and (match := re.match(r"""^-\\s*['"]?(\\.github/triggers/[^'"#\\s]+)""", line.strip()))
+                  if line.strip().startswith("- ")
+                  and ".github/triggers/" in line
+                  and not line.strip().startswith("#")
               }
               check(
                   ".github/triggers/release.trigger" in active_trigger_paths,
