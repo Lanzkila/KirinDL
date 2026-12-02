@@ -234,10 +234,10 @@ jobs:
               check(False, "sitemap.xml exists")
 
           # Verify the relocated workflow trigger files and all active references.
+          # Stable owns only the release trigger. Dev releases are published
+          # from the separate KirinDL-Dev repository, not this Stable workflow.
           trigger_paths = [
               ".github/triggers/release.trigger",
-              ".github/triggers/prerelease.trigger",
-              ".github/triggers/stable-test.trigger",
           ]
           for name in trigger_paths:
               check(name in tracked_names, f"Workflow trigger exists: {name}")
@@ -247,10 +247,6 @@ jobs:
           workflow_expectations = {
               ".github/workflows/android.yml": (
                   ".github/triggers/release.trigger",
-                  ".github/triggers/prerelease.trigger",
-              ),
-              ".github/workflows/stable-test.yml": (
-                  ".github/triggers/stable-test.trigger",
               ),
           }
           for workflow, references in workflow_expectations.items():
@@ -260,6 +256,21 @@ jobs:
               body = Path(workflow).read_text(encoding="utf-8")
               for reference in references:
                   check(reference in body, f"{workflow} references {reference}")
+
+              # Ignore YAML comments: only active paths entries count as triggers.
+              active_trigger_paths = {
+                  match.group(1)
+                  for line in body.splitlines()
+                  if (match := re.match(r"""^\\s*-\\s*['"]?(\\.github/triggers/[^'"#\\s]+)""", line))
+              }
+              check(
+                  ".github/triggers/release.trigger" in active_trigger_paths,
+                  "Stable workflow actively listens to release.trigger",
+              )
+              check(
+                  ".github/triggers/prerelease.trigger" not in active_trigger_paths,
+                  "Stable workflow does not listen to the Dev Pre-release trigger",
+              )
 
           print()
           print(f"Static audit: {checks - len(failures)}/{checks} checks passed; {len(failures)} failed.")
