@@ -199,7 +199,7 @@ jobs:
           - Signed APK verified with Android apksigner.
           - Signed APK and SHA256 checksum are attached directly to this GitHub Pre-release.
 
-          > Development tracking page only. Use the Stable Test workflow for functional testing.
+          > Development Pre-release for testing. Keep Stable release unchanged until this build is reviewed.
           EOF_NOTES
 
       - name: Publish Kirin Pre-Release with APK
