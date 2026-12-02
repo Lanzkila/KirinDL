@@ -10,8 +10,7 @@ on:
       - '.github/triggers/stable-test.trigger'
 
 permissions:
-  actions: write
-  contents: read
+  contents: write
 
 concurrency:
   group: kirindl-stable-test
@@ -49,19 +48,6 @@ jobs:
 
       - name: Grant execute permission
         run: chmod +x gradlew
-
-      - name: Delete older Stable Test artifacts
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name | startswith("KirinDL-Stable-Test-")) | .id' \
-            | while read -r artifact_id; do
-                [[ -n "$artifact_id" ]] || continue
-                gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id"
-              done
 
       - name: Resolve next Stable version
         id: version
@@ -225,7 +211,7 @@ jobs:
           }
 
           mkdir -p artifacts/stable-test
-          cp "$UNIVERSAL_APK" artifacts/stable-test/KirinDL-Stable-Test.apk
+          cp "$UNIVERSAL_APK" dist/stable-test/KirinDL-Stable-Test.apk
 
       - name: Verify Stable Test APK
         shell: bash
@@ -236,7 +222,7 @@ jobs:
           BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
-          APK="artifacts/stable-test/KirinDL-Stable-Test.apk"
+          APK="dist/stable-test/KirinDL-Stable-Test.apk"
           BADGING="$("$AAPT" dump badging "$APK")"
 
           PACKAGE_ID="$(printf '%s\n' "$BADGING" | sed -n "s/package: name='\([^']*\)'.*/\1/p" | head -n 1)"
@@ -265,14 +251,37 @@ jobs:
 
           echo "Verified Stable Test package, version, non-debuggable state and original signature."
 
-      - name: Upload Stable Test artifact
-        uses: actions/upload-artifact@v4
+      - name: Generate Stable Test SHA256
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/stable-test
+          sha256sum KirinDL-Stable-Test.apk > KirinDL-Stable-Test.apk.sha256
+
+      - name: Publish Stable Test to GitHub Pre-release
+        uses: softprops/action-gh-release@v2
         with:
-          name: KirinDL-Stable-Test-${{ steps.version.outputs.version }}-${{ github.run_number }}
-          path: artifacts/stable-test/KirinDL-Stable-Test.apk
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
+          tag_name: v${{ steps.version.outputs.version }}
+          name: KirinDL v${{ steps.version.outputs.version }} Stable Test
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          body: |
+            ## KirinDL Stable Test
+
+            Signed Stable APK built and verified by the Stable Test workflow.
+
+            - Version: `v${{ steps.version.outputs.version }}`
+            - Package: `com.kirin.downloader`
+            - Run: #${{ github.run_number }}
+            - Commit: `${{ github.sha }}`
+
+            Test this Pre-release build first. The Stable release trigger can promote this same release after approval, without rebuilding the APK.
+          files: |
+            dist/stable-test/KirinDL-Stable-Test.apk
+            dist/stable-test/KirinDL-Stable-Test.apk.sha256
 
       - name: Remove signing material
         if: always()

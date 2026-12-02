@@ -634,22 +634,6 @@ jobs:
           echo "apk_dir=$APK_DIR" >> "$GITHUB_OUTPUT"
           echo "Verified Universal, ARM64-v8a, ARMv7, x86 and x86_64 Release APKs."
 
-      - name: Upload signed Release artifacts
-        if: ${{ steps.version.outputs.metadata_only != 'true' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: KirinDL-${{ steps.channel.outputs.channel }}-${{ steps.version.outputs.version }}-${{ github.run_number }}
-          path: |
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-universal.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-arm64-v8a.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-armeabi-v7a.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-x86.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-x86_64.apk
-            ${{ steps.assets.outputs.apk_dir }}/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
-
       - name: Move Stable release back to Pre-release
         if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.version.outputs.demote_only == 'true' }}
         shell: bash

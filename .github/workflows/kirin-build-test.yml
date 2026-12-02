@@ -123,7 +123,7 @@ jobs:
           }
 
           mkdir -p artifacts/prerelease
-          cp "$PRERELEASE_APK" artifacts/prerelease/KirinDL-Pre-Release.apk
+          cp "$PRERELEASE_APK" dist/prerelease/KirinDL-Pre-Release.apk
 
       - name: Verify package identity and signature
         shell: bash
@@ -135,7 +135,7 @@ jobs:
           BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
-          APK="artifacts/prerelease/KirinDL-Pre-Release.apk"
+          APK="dist/prerelease/KirinDL-Pre-Release.apk"
           BADGING="$("$AAPT" dump badging "$APK")"
 
           PACKAGE_ID="$(printf '%s\n' "$BADGING" | sed -n "s/package: name='\([^']*\)'.*/\1/p" | head -n 1)"
@@ -172,15 +172,6 @@ jobs:
             sha256sum KirinDL-Pre-Release.apk > KirinDL-Pre-Release.apk.sha256
           )
 
-      - name: Upload Kirin Pre-Release artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: KirinDL-Pre-Release-${{ inputs.dev_tag }}-${{ github.run_number }}
-          path: artifacts/prerelease/KirinDL-Pre-Release.apk
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-
       - name: Prepare Kirin Pre-Release notes
         shell: bash
         env:
@@ -206,20 +197,25 @@ jobs:
           - Stable package remains: com.kirin.downloader
           - The Pre-Release APK can be installed beside Stable on the same phone.
           - Signed APK verified with Android apksigner.
-          - APK is kept in the GitHub Actions artifact only; this Release page intentionally has no attached files.
+          - Signed APK and SHA256 checksum are attached directly to this GitHub Pre-release.
 
           > Development tracking page only. Use the Stable Test workflow for functional testing.
           EOF_NOTES
 
-      - name: Publish Kirin Pre-Release notes only
-        continue-on-error: true
+      - name: Publish Kirin Pre-Release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.dev_tag }}
           name: KirinDL ${{ inputs.dev_tag }} Pre-Release
           target_commitish: ${{ github.sha }}
           prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
           body_path: ${{ runner.temp }}/kirindl-prerelease-notes.md
+          files: |
+            dist/prerelease/KirinDL-Pre-Release.apk
+            dist/prerelease/KirinDL-Pre-Release.apk.sha256
 
       - name: Remove signing material
         if: always()
