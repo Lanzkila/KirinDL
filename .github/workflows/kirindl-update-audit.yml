@@ -1,12 +1,8 @@
 name: KirinDL Update Audit
 
 on:
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
+  # Manual-only: keep the full repository audit available without creating
+  # automatic Inbox notifications on every push or pull request.
   workflow_dispatch:
 
 permissions:
