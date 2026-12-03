@@ -237,6 +237,14 @@ jobs:
           ]
           for name in trigger_paths:
               check(name in tracked_names, f"Workflow trigger exists: {name}")
+          check(
+              ".github/triggers/prerelease.trigger" not in tracked_names,
+              "Dev-only Pre-release trigger is absent from Stable",
+          )
+          check(
+              ".github/workflows/kirin-build-test.yml" not in tracked_names,
+              "Legacy Pre-release build workflow is absent from Stable",
+          )
           for name in (".kirin-release-trigger", ".kirin-prerelease-trigger", ".kirin-stable-test-trigger"):
               check(name not in tracked_names, f"No old root trigger file remains: {name}")
 

@@ -1,5 +1,5 @@
-name: KirinDL Release
-run-name: ${{ inputs.run_title != '' && format('{0} — {1}', inputs.release_channel == 'prerelease' && 'Pre-release' || 'Stable', inputs.run_title) || (inputs.release_channel == 'prerelease' && 'Publish KirinDL Pre-release' || (inputs.release_channel == 'stable' && 'Publish KirinDL Stable' || github.event.head_commit.message || 'Publish KirinDL Release')) }}
+name: KirinDL Stable Release
+run-name: ${{ inputs.run_title != '' && format('Stable — {0}', inputs.run_title) || (github.event.head_commit.message || 'Publish KirinDL Stable') }}
 
 on:
   workflow_dispatch:
@@ -9,16 +9,6 @@ on:
         required: true
         default: true
         type: boolean
-      # Dev releases are managed in Lanzkila/KirinDL-Dev.
-      # The Stable workflow intentionally has no Stable/Pre-release selector.
-      # release_channel:
-      #   description: "Disabled: Dev releases use the separate KirinDL-Dev repository."
-      #   required: true
-      #   default: "stable"
-      #   type: choice
-      #   options:
-      #     - stable
-      #     - prerelease
       run_title:
         description: "Optional custom title shown in the GitHub Actions run list only"
         required: false
@@ -30,13 +20,12 @@ on:
       - main
     paths:
       - '.github/triggers/release.trigger'
-      # - '.github/triggers/prerelease.trigger' # Dev releases now run in KirinDL-Dev
 
 permissions:
   contents: write
 
 concurrency:
-  group: kirindl-release
+  group: kirindl-stable-release
   cancel-in-progress: false
 
 jobs:
@@ -74,53 +63,12 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Resolve release channel
-        id: channel
-        shell: python
-        env:
-          INPUT_RELEASE_CHANNEL: ${{ inputs.release_channel }}
-        run: |
-          import os
-          import subprocess
-
-          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
-          channel = (os.environ.get("INPUT_RELEASE_CHANNEL") or "stable").strip().lower()
-
-          if event_name == "push":
-              changed = set(
-                  subprocess.check_output(
-                      ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", os.environ["GITHUB_SHA"]],
-                      text=True,
-                  ).splitlines()
-              )
-              stable_trigger = ".github/triggers/release.trigger" in changed
-              prerelease_trigger = ".github/triggers/prerelease.trigger" in changed
-
-              if stable_trigger and prerelease_trigger:
-                  raise SystemExit("Stable and Pre-release trigger files changed in the same push")
-              if prerelease_trigger:
-                  channel = "prerelease"
-              elif stable_trigger:
-                  channel = "stable"
-
-          if channel not in {"stable", "prerelease"}:
-              raise SystemExit(f"Unsupported release channel: {channel}")
-
-          prerelease = channel == "prerelease"
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"channel={channel}\n")
-              out.write(f"prerelease={'true' if prerelease else 'false'}\n")
-              out.write(f"make_latest={'false' if prerelease else 'true'}\n")
-
-          print(f"KirinDL release channel: {channel}")
-
-      - name: Resolve next release version
+      - name: Resolve next Stable version
         id: version
         shell: python
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_CHANNEL: ${{ steps.channel.outputs.channel }}
         run: |
           import json
           import os
@@ -129,15 +77,17 @@ jobs:
           from pathlib import Path
 
           repo = os.environ["GITHUB_REPOSITORY"]
-          raw = subprocess.check_output(
-              ["gh", "api", f"repos/{repo}/releases?per_page=100"],
-              text=True,
+          releases = json.loads(
+              subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/releases?per_page=100"],
+                  text=True,
+              )
           )
-          releases = json.loads(raw)
 
+          # Only numeric release tags belong to Stable version sequencing.
+          # Dev vX.Y.Z-dev-N tags are owned by the separate KirinDL-Dev repository.
           release_re = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$")
-          channel = os.environ["RELEASE_CHANNEL"]
-          published = []
+          published_versions = []
           for release in releases:
               if release.get("draft"):
                   continue
@@ -146,91 +96,32 @@ jobs:
                   continue
               major, minor, patch = map(int, match.groups()[:3])
               build = int(match.group(4) or 0)
-              published.append(
-                  {
-                      "version": (major, minor, patch, build),
-                      "id": release.get("id"),
-                      "prerelease": bool(release.get("prerelease")),
-                      "tag": release.get("tag_name", ""),
-                  }
-              )
+              published_versions.append((major, minor, patch, build))
 
-          text = Path("buildSrc/src/main/kotlin/Version.kt").read_text(encoding="utf-8")
+          version_text = Path("buildSrc/src/main/kotlin/Version.kt").read_text(encoding="utf-8")
           match = re.search(
               r"Version\.Stable\(\s*versionMajor\s*=\s*(\d+),"
               r"\s*versionMinor\s*=\s*(\d+),"
               r"\s*versionPatch\s*=\s*(\d+)"
               r"(?:,\s*versionBuild\s*=\s*(\d+))?\s*\)",
-              text,
+              version_text,
               re.S,
           )
           if not match:
-              raise SystemExit("Could not resolve the KirinDL source version")
+              raise SystemExit("Could not resolve the Stable source version")
           source_major, source_minor, source_patch = map(int, match.groups()[:3])
           source_build = int(match.group(4) or 0)
           source_version = (source_major, source_minor, source_patch, source_build)
 
-          # If the exact source version already exists in the opposite channel, switch
-          # only the GitHub release metadata. Never rebuild or replace APK assets under the
-          # same Android versionCode.
-          promote_release = None
-          demote_release = None
-          fallback_stable_release = None
-
-          if channel == "stable":
-              promote_release = next(
-                  (
-                      release
-                      for release in published
-                      if release["version"] == source_version and release["prerelease"]
-                  ),
-                  None,
-              )
-          else:
-              demote_release = next(
-                  (
-                      release
-                      for release in published
-                      if release["version"] == source_version and not release["prerelease"]
-                  ),
-                  None,
-              )
-              if demote_release is not None:
-                  stable_candidates = [
-                      release
-                      for release in published
-                      if not release["prerelease"] and release["version"] < source_version
-                  ]
-                  fallback_stable_release = (
-                      max(stable_candidates, key=lambda item: item["version"])
-                      if stable_candidates
-                      else None
-                  )
-
-          promote_only = promote_release is not None
-          demote_only = demote_release is not None
-          metadata_only = promote_only or demote_only
-          transition_release = promote_release or demote_release
-          release_id = str(transition_release["id"]) if transition_release else ""
-          fallback_stable_release_id = (
-              str(fallback_stable_release["id"]) if fallback_stable_release else ""
-          )
-
-          if metadata_only:
-              major, minor, patch, build = source_version
-          else:
-              # Both channels consider every published numeric release. This guarantees
-              # that a newly built Stable remains newer than every earlier Pre-release.
-              published_versions = [release["version"] for release in published]
-              if published_versions:
-                  latest_version = max(published_versions)
-                  if source_version > latest_version:
-                      major, minor, patch, build = source_version
-                  else:
-                      major, minor, patch, build = latest_version
-                      build += 1
-              else:
+          if published_versions:
+              latest_version = max(published_versions)
+              if source_version > latest_version:
                   major, minor, patch, build = source_version
+              else:
+                  major, minor, patch, build = latest_version
+                  build += 1
+          else:
+              major, minor, patch, build = source_version
 
           version = (
               f"{major}.{minor}.{patch}.{build}"
@@ -250,29 +141,11 @@ jobs:
               out.write(f"version={version}\n")
               out.write(f"version_code={version_code}\n")
               out.write(f"release_notes_path={release_notes_path}\n")
-              out.write(f"promote_only={'true' if promote_only else 'false'}\n")
-              out.write(f"demote_only={'true' if demote_only else 'false'}\n")
-              out.write(f"metadata_only={'true' if metadata_only else 'false'}\n")
-              out.write(f"release_id={release_id}\n")
-              out.write(f"fallback_stable_release_id={fallback_stable_release_id}\n")
 
-          if promote_only:
-              print(
-                  f"Promote existing KirinDL Pre-release v{version} to Stable "
-                  f"(release id {release_id}); APK rebuild will be skipped."
-              )
-          elif demote_only:
-              print(
-                  f"Move existing KirinDL Stable v{version} back to Pre-release "
-                  f"(release id {release_id}); APK rebuild will be skipped."
-              )
-          else:
-              print(f"Next KirinDL {channel}: v{version}")
-              print(f"Version code: {version_code}")
-              print(f"Release notes: {release_notes_path}")
-
+          print(f"Next KirinDL Stable: v{version}")
+          print(f"Version code: {version_code}")
+          print(f"Stable release notes: {release_notes_path}")
       - name: Stage generated version
-        if: ${{ steps.version.outputs.metadata_only != 'true' }}
         shell: python
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
@@ -319,176 +192,8 @@ jobs:
 
           print(f"Staged stable version {os.environ['RELEASE_VERSION']} ({version_code})")
 
-      - name: Prepare Pre-release notes from new commits
-        id: prerelease_notes
-        if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.channel.outputs.channel == 'prerelease' && steps.version.outputs.metadata_only != 'true' }}
-        shell: python
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          RUNNER_TEMP: ${{ runner.temp }}
-        run: |
-          import json
-          import os
-          import re
-          import subprocess
-          from pathlib import Path
-
-          repo = os.environ["GITHUB_REPOSITORY"]
-          version = os.environ["RELEASE_VERSION"]
-          target_tag = f"v{version}"
-          version_re = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$")
-
-          def parse_version(tag):
-              match = version_re.fullmatch(tag or "")
-              if not match:
-                  return None
-              major, minor, patch = map(int, match.groups()[:3])
-              build = int(match.group(4) or 0)
-              return (major, minor, patch, build)
-
-          target_version = parse_version(target_tag)
-          if target_version is None:
-              raise SystemExit(f"Unsupported KirinDL release version: {target_tag}")
-
-          releases = json.loads(
-              subprocess.check_output(
-                  ["gh", "api", f"repos/{repo}/releases?per_page=100"],
-                  text=True,
-              )
-          )
-
-          # Chain each Pre-release from the most recent published numeric release:
-          # Stable -> .1, .1 -> .2, .2 -> .3, and so on.
-          previous = []
-          for release in releases:
-              if release.get("draft"):
-                  continue
-              tag = release.get("tag_name", "")
-              parsed = parse_version(tag)
-              if parsed is None or parsed >= target_version:
-                  continue
-              previous.append((parsed, tag))
-
-          previous_tag = max(previous, default=(None, None))[1]
-
-          ignored_subject_prefixes = (
-              "chore(changelog):",
-              "Trigger Kirin pre-release",
-              "Trigger pre-release",
-              "Trigger yt-dlp",
-              "Trigger devpatch",
-              "Trigger ARM64",
-              "Run Kirin pre-release",
-              "Trigger KirinDL v",
-              "Remove temporary",
-              "Restore manual",
-              "Temporary trigger",
-              "Temporary CI",
-          )
-          ignored_only_paths = {
-              ".kirin-prerelease-trigger",
-              ".kirin-release-trigger",
-              ".kirin-stable-test-trigger",
-              ".github/triggers/prerelease.trigger",
-              ".github/triggers/release.trigger",
-              ".github/triggers/stable-test.trigger",
-              ".github/workflows/android.yml",
-              ".github/workflows/stable-test.yml",
-              ".github/workflows/auto-changelog.yml",
-              "CHANGELOG.md",
-              "release-notes/README.md",
-          }
-
-          rev_range = f"{previous_tag}..HEAD" if previous_tag else "HEAD"
-          raw = subprocess.check_output(
-              [
-                  "git",
-                  "log",
-                  rev_range,
-                  "--no-merges",
-                  "--date=short",
-                  "--pretty=format:%H%x1f%h%x1f%ad%x1f%s",
-              ],
-              text=True,
-          )
-
-          changes = []
-          for line in raw.splitlines():
-              if not line.strip():
-                  continue
-              full_sha, short_sha, day, subject = line.split("\x1f", 3)
-              if subject.startswith(ignored_subject_prefixes):
-                  continue
-
-              changed_paths = subprocess.check_output(
-                  [
-                      "git",
-                      "diff-tree",
-                      "--no-commit-id",
-                      "--name-only",
-                      "-r",
-                      full_sha,
-                  ],
-                  text=True,
-              ).splitlines()
-
-              if changed_paths and set(changed_paths).issubset(ignored_only_paths):
-                  continue
-
-              # App release notes must never include website, Pages, README, or CI-only
-              # commits. Include Android source, app resources, build tooling, and translations.
-              app_prefixes = (
-                  "app/", "buildSrc/", "gradle/", "fastlane/",
-                  "translations/", "color/", "splashlogo/",
-              )
-              app_files = {"build.gradle.kts", "settings.gradle.kts", "gradle.properties"}
-              if not any(
-                  path.startswith(app_prefixes) or path in app_files
-                  for path in changed_paths
-              ):
-                  continue
-
-              changes.append((day, short_sha, subject))
-
-          previous_label = previous_tag or "repository start"
-          lines = [
-              f"# KirinDL v{version}",
-              "",
-              "### Pre-release testing build",
-              "",
-              f"## Changes since {previous_label}",
-              "",
-          ]
-          if changes:
-              for day, short_sha, subject in changes:
-                  lines.append(f"- {subject} (`{short_sha}`, {day})")
-          else:
-              lines.append("- No additional user-facing source changes were detected.")
-
-          notes_path = Path(os.environ["RUNNER_TEMP"]) / "kirindl-prerelease-notes.md"
-          # Use a curated app-only release note when it exists. Fallback to the
-          # filtered app-only git changes for versions without a prepared note.
-          curated = Path("release-notes") / f"v{version}.md"
-          if curated.is_file():
-              notes = curated.read_text(encoding="utf-8")
-              if f"# KirinDL v{version}" not in notes or not notes.strip():
-                  raise SystemExit(f"Invalid curated release note: {curated}")
-              print(f"Using app-only release notes from {curated}")
-          else:
-              notes = "\n".join(lines) + "\n"
-          notes_path.write_text(notes, encoding="utf-8")
-
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"path={notes_path}\n")
-
-          print(f"Pre-release baseline: {previous_label}")
-          print(f"Included new commits: {len(changes)}")
-          print(f"Prepared notes: {notes_path}")
-
       - name: Validate Stable release notes
-        if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.channel.outputs.channel == 'stable' && steps.version.outputs.demote_only != 'true' }}
+        if: ${{ github.event_name == 'push' || inputs.publish_release }}
         shell: bash
         env:
           RELEASE_NOTES_PATH: ${{ steps.version.outputs.release_notes_path }}
@@ -506,26 +211,7 @@ jobs:
           }
           echo "Stable release notes validated: $RELEASE_NOTES_PATH"
 
-      - name: Validate Pre-release notes
-        if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.channel.outputs.channel == 'prerelease' && steps.version.outputs.metadata_only != 'true' }}
-        shell: bash
-        env:
-          PRE_RELEASE_NOTES_PATH: ${{ steps.prerelease_notes.outputs.path }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          [[ -s "$PRE_RELEASE_NOTES_PATH" ]] || {
-            echo "::error::Generated Pre-release notes are missing or empty."
-            exit 1
-          }
-          grep -Fq "KirinDL v$RELEASE_VERSION" "$PRE_RELEASE_NOTES_PATH" || {
-            echo "::error::Generated Pre-release notes do not contain KirinDL v$RELEASE_VERSION."
-            exit 1
-          }
-          echo "Pre-release notes validated: $PRE_RELEASE_NOTES_PATH"
-
       - name: Prepare KirinDL release signing
-        if: ${{ steps.version.outputs.metadata_only != 'true' }}
         shell: bash
         env:
           KIRIN_KEYSTORE_BASE64: ${{ secrets.KIRIN_KEYSTORE_BASE64 }}
@@ -553,7 +239,6 @@ jobs:
             -alias "$KIRIN_KEY_ALIAS" >/dev/null
 
       - name: Test Bilibili plugin and interrupted transfer recovery
-        if: ${{ steps.version.outputs.metadata_only != 'true' }}
         run: |
           python -m pip install yt-dlp==2026.8.19
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
@@ -565,7 +250,6 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -p 'test_bilibili_recovery.py' -v
 
       - name: Test download recovery and playback, then build signed Release APKs
-        if: ${{ steps.version.outputs.metadata_only != 'true' }}
         run: |
           ./gradlew -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
             :app:testGenericReleaseUnitTest \
@@ -584,7 +268,6 @@ jobs:
           ./gradlew assembleGenericRelease --stacktrace --no-daemon --no-configuration-cache
 
       - name: Verify all Release APKs and create checksums
-        if: ${{ steps.version.outputs.metadata_only != 'true' }}
         id: assets
         shell: bash
         env:
@@ -636,68 +319,15 @@ jobs:
           echo "apk_dir=$APK_DIR" >> "$GITHUB_OUTPUT"
           echo "Verified Universal, ARM64-v8a, ARMv7, x86 and x86_64 Release APKs."
 
-      - name: Move Stable release back to Pre-release
-        if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.version.outputs.demote_only == 'true' }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.version.outputs.release_id }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          FALLBACK_STABLE_RELEASE_ID: ${{ steps.version.outputs.fallback_stable_release_id }}
-        run: |
-          set -euo pipefail
-          [[ -n "$RELEASE_ID" ]] || {
-            echo "::error::Pre-release transition requested without an existing GitHub release id."
-            exit 1
-          }
-          gh api \
-            --method PATCH \
-            "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            -F prerelease=true \
-            -f make_latest=false >/dev/null
-
-          if [[ -n "$FALLBACK_STABLE_RELEASE_ID" ]]; then
-            gh api \
-              --method PATCH \
-              "repos/$GITHUB_REPOSITORY/releases/$FALLBACK_STABLE_RELEASE_ID" \
-              -f make_latest=true >/dev/null
-          fi
-
-          echo "Moved KirinDL v$RELEASE_VERSION back to Pre-release without rebuilding APKs."
-
-      - name: Promote tested Pre-release to Stable
-        if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.version.outputs.promote_only == 'true' }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.version.outputs.release_id }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          RELEASE_NOTES_PATH: ${{ steps.version.outputs.release_notes_path }}
-        run: |
-          set -euo pipefail
-          [[ -n "$RELEASE_ID" ]] || {
-            echo "::error::Promotion requested without an existing GitHub release id."
-            exit 1
-          }
-          RELEASE_BODY="$(cat "$RELEASE_NOTES_PATH")"
-          gh api \
-            --method PATCH \
-            "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            -F prerelease=false \
-            -f make_latest=true \
-            -f body="$RELEASE_BODY" >/dev/null
-          echo "Promoted KirinDL v$RELEASE_VERSION from Pre-release to Stable without rebuilding APKs."
-          echo "Stable notes loaded from $RELEASE_NOTES_PATH."
-
       - name: Publish GitHub Release
-        if: ${{ (github.event_name == 'push' || inputs.publish_release) && steps.version.outputs.metadata_only != 'true' }}
+        if: ${{ github.event_name == 'push' || inputs.publish_release }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: KirinDL v${{ steps.version.outputs.version }}
-          body_path: ${{ steps.channel.outputs.channel == 'prerelease' && steps.prerelease_notes.outputs.path || steps.version.outputs.release_notes_path }}
-          prerelease: ${{ steps.channel.outputs.prerelease }}
-          make_latest: ${{ steps.channel.outputs.make_latest }}
+          body_path: ${{ steps.version.outputs.release_notes_path }}
+          prerelease: false
+          make_latest: true
           fail_on_unmatched_files: true
           files: |
             ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-universal.apk

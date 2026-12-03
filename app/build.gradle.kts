@@ -26,10 +26,6 @@ val currentVersionCode = currentVersion.code.toInt()
 val youtubedlAndroidRuntimeVersion = libs.versions.youtubedlAndroid.get()
 val pythonRuntimeVersion = "3.11"
 
-val prereleaseVersionSuffix =
-    providers.gradleProperty("kirinPrereleaseSuffix").orNull?.takeIf {
-        it.matches(Regex("-devpatch[0-9]+"))
-    } ?: "-prerelease"
 
 android {
     compileSdk = 37
@@ -144,13 +140,6 @@ android {
             versionNameSuffix = "-debug"
         }
 
-        create("prerelease") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".prerelease"
-            versionNameSuffix = prereleaseVersionSuffix
-            manifestPlaceholders["appLabel"] = "Kirin Pre-Release"
-            matchingFallbacks += listOf("release")
-        }
     }
 
     flavorDimensions += "publishChannel"
