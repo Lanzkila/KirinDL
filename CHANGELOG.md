@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- ci: separate Dev prerelease pipeline from Stable repository (`da4c98aa`)
 - fix(update): route Dev pre-releases to the dedicated repository (`2720acac`)
 
 <!-- KIRIN-AUTO-CHANGELOG:END -->
