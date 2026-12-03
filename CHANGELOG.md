@@ -2,6 +2,15 @@
 
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
+<!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-03
+
+### ✦ Recent changes
+
+- fix(update): route Dev pre-releases to the dedicated repository (`2720acac`)
+
+<!-- KIRIN-AUTO-CHANGELOG:END -->
+
 ## [3.2.2] - Unreleased
 
 ### ✦ App Update Popup
