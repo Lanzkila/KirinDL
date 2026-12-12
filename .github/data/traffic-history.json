@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "GitHub repository traffic API",
   "first_sync_at": "2026-11-16T08:06:55Z",
-  "last_updated": "2026-12-11T16:30:30Z",
+  "last_updated": "2026-12-12T15:39:49Z",
   "last_visited": "2026-12-07",
   "total_views": 76,
   "total_daily_unique_views": 42,
@@ -199,6 +199,16 @@
     },
     {
       "date": "2026-12-09",
+      "views": 0,
+      "unique_views": 0
+    },
+    {
+      "date": "2026-12-10",
+      "views": 0,
+      "unique_views": 0
+    },
+    {
+      "date": "2026-12-11",
       "views": 0,
       "unique_views": 0
     }
