@@ -3,6 +3,14 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-22
+
+### ✦ Recent changes
+
+- ui(about): remove Dev pre-release notes from Stable About page (`54b2d1be`)
+- ui(settings): remove Stable to Dev update channel selector (`f3f0003a`)
+- refactor(updater): disconnect Stable app from Dev release channel (`4cf56e30`)
+
 ## 2026-12-03
 
 ### ✦ Recent changes
