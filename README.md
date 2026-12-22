@@ -8,9 +8,9 @@
 
 Android downloader powered by **yt-dlp** and **gallery-dl**, with batch workflows, updateable engines, Gallery DL support, and signed multi-architecture releases.
 
-| Stable | Pre-release |
-|----------|---------|
-| <div align="center"> [![Stable version](https://img.shields.io/github/v/release/Lanzkila/KirinDL?label=Latest&labelColor=06599d&color=043b69)](https://github.com/Lanzkila/KirinDL/releases/latest) [![Stable downloads](https://img.shields.io/github/downloads/Lanzkila/KirinDL/latest/total?label=Latest%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF)](https://github.com/Lanzkila/KirinDL/releases/latest) [![Stable build](https://img.shields.io/github/actions/workflow/status/Lanzkila/KirinDL/android.yml?label=Stable&labelColor=06599d&color=043b69)](https://github.com/Lanzkila/KirinDL/actions/workflows/android.yml) | <div align="center"> [![Pre-release version](https://img.shields.io/github/v/release/Lanzkila/KirinDL-Dev?include_prereleases&sort=date&filter=*dev-*&label=Latest&labelColor=2c2c47&color=1c1c39)](https://github.com/Lanzkila/KirinDL-Dev/releases/latest) [![Pre-release downloads](https://img.shields.io/github/downloads/Lanzkila/KirinDL-Dev/latest/total?label=Latest%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF)](https://github.com/Lanzkila/KirinDL-Dev/releases) [![Pre-release build](https://img.shields.io/github/actions/workflow/status/Lanzkila/KirinDL-Dev/kirindl-dev-release.yml?label=Pre-release&labelColor=2c2c47&color=1c1c39)](https://github.com/Lanzkila/KirinDL-Dev/actions/workflows/kirindl-dev-release.yml) |
+| Stable release | Downloads | Build |
+| --- | --- | --- |
+| [![Stable version](https://img.shields.io/github/v/release/Lanzkila/KirinDL?label=Latest&labelColor=06599d&color=043b69)](https://github.com/Lanzkila/KirinDL/releases/latest) | [![Stable downloads](https://img.shields.io/github/downloads/Lanzkila/KirinDL/latest/total?label=Latest%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF)](https://github.com/Lanzkila/KirinDL/releases/latest) | [![Stable build](https://img.shields.io/github/actions/workflow/status/Lanzkila/KirinDL/android.yml?label=Stable&labelColor=06599d&color=043b69)](https://github.com/Lanzkila/KirinDL/actions/workflows/android.yml) |
 
 [![Stars](https://img.shields.io/github/stars/Lanzkila/KirinDL?style=flat-square&logo=github)](https://github.com/Lanzkila/KirinDL/stargazers)
 [![Forks](https://img.shields.io/github/forks/Lanzkila/KirinDL?style=flat-square&logo=github)](https://github.com/Lanzkila/KirinDL/forks)
