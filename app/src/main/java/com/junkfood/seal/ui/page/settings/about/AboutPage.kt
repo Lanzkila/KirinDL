@@ -70,6 +70,7 @@ import com.junkfood.seal.ui.component.ConfirmButton
 import com.junkfood.seal.ui.page.UpdateDialog
 import com.junkfood.seal.util.AUTO_UPDATE
 import com.junkfood.seal.util.PreferenceUtil
+import com.junkfood.seal.util.PreReleaseNotesUtil
 import com.junkfood.seal.util.UpdateUtil
 import com.junkfood.seal.util.makeToast
 import kotlinx.coroutines.launch
@@ -105,6 +106,7 @@ fun AboutPage(
     var availableRelease by remember { mutableStateOf<UpdateUtil.Release?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var isLoadingStableNotes by remember { mutableStateOf(false) }
+    var isLoadingPreReleaseNotes by remember { mutableStateOf(false) }
 
     val uriHandler = LocalUriHandler.current
     fun openUrl(url: String) {
@@ -127,31 +129,61 @@ fun AboutPage(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    ReleaseNotesCard(
-                        title = "Stable Release Notes",
-                        description =
-                            if (isLoadingStableNotes) "Loading Stable notes…"
-                            else "Latest Stable changelog",
-                        icon = Icons.Outlined.NewReleases,
-                        loading = isLoadingStableNotes,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            if (!isLoadingStableNotes) {
-                                isLoadingStableNotes = true
-                                scope.launch {
-                                    UpdateUtil.getLatestStableReleaseResult()
-                                        .onSuccess {
-                                            availableRelease = it
-                                            showUpdateDialog = true
-                                        }
-                                        .onFailure {
-                                            context.makeToast("Could not load Stable release notes")
-                                        }
-                                    isLoadingStableNotes = false
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ReleaseNotesCard(
+                            title = "Stable Release Notes",
+                            description =
+                                if (isLoadingStableNotes) "Loading Stable notes…"
+                                else "Latest Stable changelog",
+                            icon = Icons.Outlined.NewReleases,
+                            loading = isLoadingStableNotes,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (!isLoadingStableNotes) {
+                                    isLoadingStableNotes = true
+                                    scope.launch {
+                                        UpdateUtil.getLatestStableReleaseResult()
+                                            .onSuccess {
+                                                availableRelease = it
+                                                showUpdateDialog = true
+                                            }
+                                            .onFailure {
+                                                context.makeToast("Could not load Stable release notes")
+                                            }
+                                        isLoadingStableNotes = false
+                                    }
                                 }
-                            }
-                        },
-                    )
+                            },
+                        )
+                        ReleaseNotesCard(
+                            title = "Pre-release Notes",
+                            description =
+                                if (isLoadingPreReleaseNotes) "Loading Pre-release notes…"
+                                else "Latest testing changelog",
+                            icon = Icons.Outlined.AutoAwesome,
+                            loading = isLoadingPreReleaseNotes,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (!isLoadingPreReleaseNotes) {
+                                    isLoadingPreReleaseNotes = true
+                                    scope.launch {
+                                        PreReleaseNotesUtil.getLatestPreReleaseNotesResult()
+                                            .onSuccess {
+                                                availableRelease = it
+                                                showUpdateDialog = true
+                                            }
+                                            .onFailure {
+                                                context.makeToast("No Pre-release notes are available")
+                                            }
+                                        isLoadingPreReleaseNotes = false
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
 
                 item {
