@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Fix About pre-release notes source to use KirinDL fork (`b1f5711f`)
 - Restore About pre-release notes card (`876443f8`)
 - Add About-only Dev pre-release notes reader (`5ca70b0b`)
 - Set KirinDL 3.2.7 Android version code (`9c2c4769`)
