@@ -10,14 +10,18 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Reads Dev release descriptions for the About page only.
+ * Reads pending Pre-release descriptions from the KirinDL fork for the About page only.
  *
- * This is intentionally separate from UpdateUtil: it does not participate in app-update
- * discovery, version comparison, APK selection, downloads, or installation.
+ * A release remains a Pre-release while GitHub marks it as prerelease. After it is manually
+ * promoted to Stable in the same repository, it is no longer returned by this query and is
+ * available through the Stable release notes and updater instead.
+ *
+ * This reader does not participate in app-update discovery, version comparison, APK selection,
+ * downloads, or installation.
  */
 object PreReleaseNotesUtil {
     private const val RELEASES_ENDPOINT =
-        "https://api.github.com/repos/Lanzkila/KirinDL-Dev/releases?per_page=100"
+        "https://api.github.com/repos/Lanzkila/KirinDL/releases?per_page=100"
 
     private val jsonFormat = Json { ignoreUnknownKeys = true }
 
@@ -42,13 +46,13 @@ object PreReleaseNotesUtil {
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IOException(
-                            "KirinDL Pre-release notes request failed (HTTP ${response.code})"
+                            "KirinDL Fork Pre-release notes request failed (HTTP ${response.code})"
                         )
                     }
 
                     val body =
                         response.body?.string()?.takeIf { it.isNotBlank() }
-                            ?: throw IOException("KirinDL Pre-release notes response was empty")
+                            ?: throw IOException("KirinDL Fork Pre-release notes response was empty")
 
                     jsonFormat.decodeFromString<List<UpdateUtil.Release>>(body)
                         .asSequence()
@@ -58,7 +62,7 @@ object PreReleaseNotesUtil {
                             it.publishedAt?.takeIf(String::isNotBlank)
                                 ?: it.createdAt.orEmpty()
                         }
-                        ?: throw IOException("No KirinDL Pre-release notes were found")
+                        ?: throw IOException("No pending KirinDL Fork Pre-release notes were found")
                 }
             }
         }
