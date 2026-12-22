@@ -8,9 +8,6 @@
 
 Android downloader powered by **yt-dlp** and **gallery-dl**, with batch workflows, updateable engines, Gallery DL support, and signed multi-architecture releases.
 
-| Stable release | Downloads | Build |
-| --- | --- | --- |
-| [![Stable version](https://img.shields.io/github/v/release/Lanzkila/KirinDL?label=Latest&labelColor=06599d&color=043b69)](https://github.com/Lanzkila/KirinDL/releases/latest) | [![Stable downloads](https://img.shields.io/github/downloads/Lanzkila/KirinDL/latest/total?label=Latest%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF)](https://github.com/Lanzkila/KirinDL/releases/latest) | [![Stable build](https://img.shields.io/github/actions/workflow/status/Lanzkila/KirinDL/android.yml?label=Stable&labelColor=06599d&color=043b69)](https://github.com/Lanzkila/KirinDL/actions/workflows/android.yml) |
 
 [![Stars](https://img.shields.io/github/stars/Lanzkila/KirinDL?style=flat-square&logo=github)](https://github.com/Lanzkila/KirinDL/stargazers)
 [![Forks](https://img.shields.io/github/forks/Lanzkila/KirinDL?style=flat-square&logo=github)](https://github.com/Lanzkila/KirinDL/forks)
