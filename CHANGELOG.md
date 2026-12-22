@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Keep Android status bar icons white in dark app theme (`31c6e8c5`)
 - Format status bar theme imports (`333ed918`)
 - Fix Android status bar icon contrast with app surface (`d7bbb34b`)
 - ui(about): remove Dev pre-release notes from Stable About page (`54b2d1be`)
