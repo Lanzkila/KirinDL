@@ -1,7 +1,8 @@
 package com.junkfood.seal.ui.theme
 
-import android.os.Build
-import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -9,12 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
 import com.google.android.material.color.MaterialColors
@@ -49,23 +53,8 @@ fun SealTheme(
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current
+    val activity = remember(view) { view.context.findActivity() }
     val customThemeColors by CustomThemeColorPreference.colors.collectAsState()
-
-    LaunchedEffect(darkTheme) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (darkTheme) {
-                view.windowInsetsController?.setSystemBarsAppearance(
-                    0,
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                )
-            } else {
-                view.windowInsetsController?.setSystemBarsAppearance(
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                )
-            }
-        }
-    }
 
     val baseColorScheme =
         dynamicColorScheme(!darkTheme).run {
@@ -199,6 +188,15 @@ fun SealTheme(
             bridged
         }
 
+    // Keep system status-bar icons readable against the actual app surface.
+    // This also covers custom palettes whose brightness differs from the selected theme mode.
+    SideEffect {
+        activity?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
+                colorScheme.surface.luminance() > 0.5f
+        }
+    }
+
     val textStyle =
         LocalTextStyle.current.copy(
             lineBreak = LineBreak.Paragraph,
@@ -227,3 +225,10 @@ fun SealTheme(
         )
     }
 }
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
