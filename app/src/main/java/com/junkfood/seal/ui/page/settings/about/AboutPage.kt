@@ -105,7 +105,6 @@ fun AboutPage(
     var availableRelease by remember { mutableStateOf<UpdateUtil.Release?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var isLoadingStableNotes by remember { mutableStateOf(false) }
-    var isLoadingPreReleaseNotes by remember { mutableStateOf(false) }
 
     val uriHandler = LocalUriHandler.current
     fun openUrl(url: String) {
@@ -128,61 +127,31 @@ fun AboutPage(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    Row(
+                    ReleaseNotesCard(
+                        title = "Stable Release Notes",
+                        description =
+                            if (isLoadingStableNotes) "Loading Stable notes…"
+                            else "Latest Stable changelog",
+                        icon = Icons.Outlined.NewReleases,
+                        loading = isLoadingStableNotes,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ReleaseNotesCard(
-                            title = "Stable Release Notes",
-                            description =
-                                if (isLoadingStableNotes) "Loading Stable notes…"
-                                else "Latest Stable changelog",
-                            icon = Icons.Outlined.NewReleases,
-                            loading = isLoadingStableNotes,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (!isLoadingStableNotes) {
-                                    isLoadingStableNotes = true
-                                    scope.launch {
-                                        UpdateUtil.getLatestStableReleaseResult()
-                                            .onSuccess {
-                                                availableRelease = it
-                                                showUpdateDialog = true
-                                            }
-                                            .onFailure {
-                                                context.makeToast("Could not load Stable release notes")
-                                            }
-                                        isLoadingStableNotes = false
-                                    }
+                        onClick = {
+                            if (!isLoadingStableNotes) {
+                                isLoadingStableNotes = true
+                                scope.launch {
+                                    UpdateUtil.getLatestStableReleaseResult()
+                                        .onSuccess {
+                                            availableRelease = it
+                                            showUpdateDialog = true
+                                        }
+                                        .onFailure {
+                                            context.makeToast("Could not load Stable release notes")
+                                        }
+                                    isLoadingStableNotes = false
                                 }
-                            },
-                        )
-                        ReleaseNotesCard(
-                            title = "Pre-release Notes",
-                            description =
-                                if (isLoadingPreReleaseNotes) "Loading Pre-release notes…"
-                                else "Latest testing changelog",
-                            icon = Icons.Outlined.AutoAwesome,
-                            loading = isLoadingPreReleaseNotes,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (!isLoadingPreReleaseNotes) {
-                                    isLoadingPreReleaseNotes = true
-                                    scope.launch {
-                                        UpdateUtil.getLatestPreReleaseResult()
-                                            .onSuccess {
-                                                availableRelease = it
-                                                showUpdateDialog = true
-                                            }
-                                            .onFailure {
-                                                context.makeToast("No Pre-release notes are available")
-                                            }
-                                        isLoadingPreReleaseNotes = false
-                                    }
-                                }
-                            },
-                        )
-                    }
+                            }
+                        },
+                    )
                 }
 
                 item {
