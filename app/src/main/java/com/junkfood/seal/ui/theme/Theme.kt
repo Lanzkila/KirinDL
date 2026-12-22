@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.LineBreak
@@ -188,12 +187,13 @@ fun SealTheme(
             bridged
         }
 
-    // Keep system status-bar icons readable against the actual app surface.
-    // This also covers custom palettes whose brightness differs from the selected theme mode.
+    // Match the Android status-bar icon contrast to the app's selected theme.
+    // SideEffect reapplies it after every successful composition, avoiding a one-shot
+    // update that can be missed before the decor window/insets controller is ready.
     SideEffect {
         activity?.window?.let { window ->
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
-                colorScheme.surface.luminance() > 0.5f
+                !darkTheme
         }
     }
 
