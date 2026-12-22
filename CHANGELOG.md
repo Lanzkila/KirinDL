@@ -7,6 +7,8 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Set KirinDL 3.2.7 Android version code (`9c2c4769`)
+- Bump KirinDL Stable version to 3.2.7 (`1371c079`)
 - Keep Android status bar icons white in dark app theme (`31c6e8c5`)
 - Format status bar theme imports (`333ed918`)
 - Fix Android status bar icon contrast with app surface (`d7bbb34b`)
