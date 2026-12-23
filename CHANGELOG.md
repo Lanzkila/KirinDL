@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- restore: keep Stable and Pre-release update features (`80156452`)
 - revert: restore app code and clear v3.2.7 release notes (`62202d4c`)
 
 ## 2026-12-22
