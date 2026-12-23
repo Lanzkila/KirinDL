@@ -46,14 +46,16 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px so
 .topbar-caption{font-size:10px;letter-spacing:.17em;color:#748198;font-weight:750}
 .menu-wrap{position:relative}
 .menu-trigger{
-  display:inline-flex;align-items:center;gap:11px;padding:10px 14px;
-  border:1px solid var(--line-strong);border-radius:12px;background:rgba(255,255,255,.025);
-  color:#e8edf7;font-size:13px;font-weight:700;cursor:pointer;
+  width:40px;height:40px;min-width:40px;
+  display:inline-flex;align-items:center;justify-content:center;gap:0;padding:0;
+  border:1px solid var(--line-strong);border-radius:11px;background:rgba(255,255,255,.025);
+  color:#e8edf7;cursor:pointer;
   transition:border-color .2s ease,background .2s ease,transform .2s ease
 }
+.menu-trigger>span:last-child{display:none}
 .menu-trigger:hover{border-color:rgba(138,216,255,.5);background:rgba(138,216,255,.06);transform:translateY(-1px)}
-.hamburger-icon{width:15px;display:grid;gap:4px}
-.hamburger-icon i{height:1.5px;width:15px;background:#dce5f3;border-radius:2px;display:block;transition:transform .2s ease}
+.hamburger-icon{width:17px;display:grid;gap:4.5px}
+.hamburger-icon i{height:1.7px;width:17px;background:#dce5f3;border-radius:2px;display:block;transition:transform .2s ease}
 .menu-trigger[aria-expanded="true"] .hamburger-icon i:first-child{transform:translateY(5.5px) rotate(45deg)}
 .menu-trigger[aria-expanded="true"] .hamburger-icon i:nth-child(2){opacity:0}
 .menu-trigger[aria-expanded="true"] .hamburger-icon i:last-child{transform:translateY(-5.5px) rotate(-45deg)}
@@ -722,17 +724,7 @@ main{padding-bottom:0}
   }
 }
 
-/* On phones the hamburger is icon-only; desktop keeps its Menu label. */
-@media(max-width:700px){
-  .menu-trigger{
-    width:40px;height:40px;min-width:40px;
-    display:inline-flex;align-items:center;justify-content:center;
-    padding:0;border-radius:11px
-  }
-  .menu-trigger>span:last-child{display:none}
-  .hamburger-icon{width:17px;gap:4.5px}
-  .hamburger-icon i{width:17px}
-}
+/* The hamburger button stays icon-only on desktop and mobile. */
 
 /* Final mobile header alignment: equal square touch targets, icon-only hamburger. */
 @media(max-width:700px){
