@@ -85,7 +85,7 @@ jobs:
           )
 
           # Only numeric release tags belong to Stable version sequencing.
-          # Dev vX.Y.Z-dev-N tags are owned by the separate KirinDL-Dev repository.
+          # Same-repo vX.Y.Z-dev-N pre-release tags are excluded from Stable version sequencing.
           release_re = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$")
           published_versions = []
           for release in releases:
