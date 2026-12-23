@@ -91,9 +91,9 @@ jobs:
 
           is_prerelease = channel == "prerelease"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"channel={channel}\\n")
-              out.write(f"prerelease={'true' if is_prerelease else 'false'}\\n")
-              out.write(f"make_latest={'false' if is_prerelease else 'true'}\\n")
+              out.write(f"channel={channel}\n")
+              out.write(f"prerelease={'true' if is_prerelease else 'false'}\n")
+              out.write(f"make_latest={'false' if is_prerelease else 'true'}\n")
 
           print(f"KirinDL release channel: {channel}")
 

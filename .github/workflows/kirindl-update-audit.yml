@@ -245,7 +245,7 @@ jobs:
               body = Path(workflow_path).read_text(encoding="utf-8")
               check(".github/triggers/release.trigger" in body, "Release workflow references release.trigger")
               active_trigger_paths = {
-                  line.strip()[2:].strip().strip("'\\\"")
+                  line.strip()[2:].strip().strip("'\"")
                   for line in body.splitlines()
                   if line.strip().startswith("- ")
                   and ".github/triggers/" in line
@@ -473,3 +473,4 @@ jobs:
             exit 1
           fi
           echo "All KirinDL update audit checks passed."
+

@@ -54,7 +54,7 @@ jobs:
                   text=True,
               )
           )
-          release_re = re.compile(r"^v(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.(\\d+))?$")
+          release_re = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$")
           stable_releases = []
           for release in releases:
               if release.get("draft") or release.get("prerelease"):
