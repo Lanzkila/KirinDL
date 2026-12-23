@@ -229,41 +229,23 @@ jobs:
           else:
               check(False, "sitemap.xml exists")
 
-          # Verify the relocated workflow trigger files and all active references.
-          # Stable owns only the release trigger. Dev releases are published
-          # from the separate KirinDL-Dev repository, not this Stable workflow.
+          # Verify the single-repository Stable/Pre-release workflow and About filters.
           trigger_paths = [
               ".github/triggers/release.trigger",
           ]
           for name in trigger_paths:
               check(name in tracked_names, f"Workflow trigger exists: {name}")
-          check(
-              ".github/triggers/prerelease.trigger" not in tracked_names,
-              "Dev-only Pre-release trigger is absent from Stable",
-          )
-          check(
-              ".github/workflows/kirin-build-test.yml" not in tracked_names,
-              "Legacy Pre-release build workflow is absent from Stable",
-          )
           for name in (".kirin-release-trigger", ".kirin-prerelease-trigger", ".kirin-stable-test-trigger"):
               check(name not in tracked_names, f"No old root trigger file remains: {name}")
 
-          workflow_expectations = {
-              ".github/workflows/android.yml": (
-                  ".github/triggers/release.trigger",
-              ),
-          }
-          for workflow, references in workflow_expectations.items():
-              if workflow not in tracked_names:
-                  check(False, f"Workflow exists: {workflow}")
-                  continue
-              body = Path(workflow).read_text(encoding="utf-8")
-              for reference in references:
-                  check(reference in body, f"{workflow} references {reference}")
-
-              # Ignore YAML comments: only active paths entries count as triggers.
+          workflow_path = ".github/workflows/android.yml"
+          if workflow_path not in tracked_names:
+              check(False, f"Workflow exists: {workflow_path}")
+          else:
+              body = Path(workflow_path).read_text(encoding="utf-8")
+              check(".github/triggers/release.trigger" in body, "Release workflow references release.trigger")
               active_trigger_paths = {
-                  line.strip()[2:].strip().strip("'\"")
+                  line.strip()[2:].strip().strip("'\\\"")
                   for line in body.splitlines()
                   if line.strip().startswith("- ")
                   and ".github/triggers/" in line
@@ -271,12 +253,68 @@ jobs:
               }
               check(
                   ".github/triggers/release.trigger" in active_trigger_paths,
-                  "Stable workflow actively listens to release.trigger",
+                  "Release workflow actively listens to release.trigger",
               )
               check(
-                  ".github/triggers/prerelease.trigger" not in active_trigger_paths,
-                  "Stable workflow does not listen to the Dev Pre-release trigger",
+                  "release_channel:" in body and 'default: "prerelease"' in body,
+                  "Manual release workflow supports both channels and defaults to Pre-release",
               )
+              check(
+                  "prerelease: ${{ steps.channel.outputs.prerelease }}" in body,
+                  "GitHub Release uses the selected Pre-release state",
+              )
+
+          about_path = Path("app/src/main/java/com/junkfood/seal/ui/page/settings/about/AboutPage.kt")
+          updater_path = Path("app/src/main/java/com/junkfood/seal/util/UpdateUtil.kt")
+          gradle_path = Path("app/build.gradle.kts")
+          if about_path.as_posix() in tracked_names and updater_path.as_posix() in tracked_names:
+              about_source = about_path.read_text(encoding="utf-8")
+              updater_source = updater_path.read_text(encoding="utf-8")
+              check(
+                  "UpdateUtil.getLatestStableReleaseResult()" in about_source,
+                  "About Stable Release Notes uses the Stable filter",
+              )
+              check(
+                  "UpdateUtil.getLatestPreReleaseResult()" in about_source,
+                  "About Pre-release Notes uses the Pre-release filter",
+              )
+              check(
+                  'private const val REPO = "KirinDL"' in updater_source
+                  and ".filter { it.draft != true && it.preRelease != true }" in updater_source
+                  and ".filter { it.draft != true && it.preRelease == true }" in updater_source,
+                  "Stable and Pre-release notes use separate filters from the same KirinDL repository",
+              )
+              check(
+                  "KirinDL" + "-Dev" not in about_source and "KirinDL" + "-Dev" not in updater_source,
+                  "Android release notes have no external Dev repository URL",
+              )
+
+          if gradle_path.as_posix() in tracked_names:
+              gradle_source = gradle_path.read_text(encoding="utf-8")
+              check(
+                  'applicationId = "com.kirin.downloader"' in gradle_source
+                  and 'applicationIdSuffix = ".prerelease"' not in gradle_source,
+                  "Stable and Pre-release APKs share the same Android package identity",
+              )
+
+          # CHANGELOG.md preserves historical migration records and is intentionally excluded.
+          legacy_repo_name = "KirinDL" + "-Dev"
+          legacy_references = []
+          text_suffixes = {".md", ".kt", ".kts", ".yml", ".yaml", ".py", ".json", ".xml", ".toml", ".properties", ".sh"}
+          for path in tracked:
+              if path.as_posix() == "CHANGELOG.md" or path.as_posix() == workflow_path:
+                  continue
+              if path.suffix.lower() not in text_suffixes:
+                  continue
+              try:
+                  if legacy_repo_name in path.read_text(encoding="utf-8"):
+                      legacy_references.append(path.as_posix())
+              except (OSError, UnicodeDecodeError):
+                  continue
+          check(
+              not legacy_references,
+              "No active references to the retired separate Dev repository remain",
+          )
 
           print()
           print(f"Static audit: {checks - len(failures)}/{checks} checks passed; {len(failures)} failed.")

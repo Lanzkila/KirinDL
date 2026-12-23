@@ -1,5 +1,5 @@
-name: KirinDL Stable Release
-run-name: ${{ inputs.run_title != '' && format('Stable — {0}', inputs.run_title) || (github.event.head_commit.message || 'Publish KirinDL Stable') }}
+name: KirinDL Release
+run-name: ${{ inputs.run_title != '' && format('{0} — {1}', inputs.release_channel == 'stable' && 'Stable' || 'Pre-release', inputs.run_title) || (github.event.head_commit.message || (inputs.release_channel == 'stable' && 'Publish KirinDL Stable' || 'Publish KirinDL Pre-release')) }}
 
 on:
   workflow_dispatch:
@@ -9,6 +9,14 @@ on:
         required: true
         default: true
         type: boolean
+      release_channel:
+        description: "Publish as a Pre-release for phone testing or Stable"
+        required: true
+        default: "prerelease"
+        type: choice
+        options:
+          - prerelease
+          - stable
       run_title:
         description: "Optional custom title shown in the GitHub Actions run list only"
         required: false
@@ -25,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: kirindl-stable-release
+  group: kirindl-release
   cancel-in-progress: false
 
 jobs:
@@ -63,12 +71,39 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Resolve next Stable version
+      - name: Resolve release channel
+        id: channel
+        shell: python
+        env:
+          INPUT_RELEASE_CHANNEL: ${{ inputs.release_channel }}
+        run: |
+          import os
+
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          if event_name == "push":
+              # The existing release.trigger path is the Stable publishing route.
+              channel = "stable"
+          else:
+              channel = (os.environ.get("INPUT_RELEASE_CHANNEL") or "prerelease").strip().lower()
+
+          if channel not in {"stable", "prerelease"}:
+              raise SystemExit(f"Unsupported KirinDL release channel: {channel}")
+
+          is_prerelease = channel == "prerelease"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"channel={channel}\\n")
+              out.write(f"prerelease={'true' if is_prerelease else 'false'}\\n")
+              out.write(f"make_latest={'false' if is_prerelease else 'true'}\\n")
+
+          print(f"KirinDL release channel: {channel}")
+
+      - name: Resolve next release version
         id: version
         shell: python
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_CHANNEL: ${{ steps.channel.outputs.channel }}
         run: |
           import json
           import os
@@ -84,8 +119,8 @@ jobs:
               )
           )
 
-          # Only numeric release tags belong to Stable version sequencing.
-          # Same-repo vX.Y.Z-dev-N pre-release tags are excluded from Stable version sequencing.
+          # Stable and Pre-release releases share one numeric version sequence.
+          # GitHub's prerelease flag distinguishes channels; every numeric release reserves its version.
           release_re = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$")
           published_versions = []
           for release in releases:
@@ -142,9 +177,10 @@ jobs:
               out.write(f"version_code={version_code}\n")
               out.write(f"release_notes_path={release_notes_path}\n")
 
-          print(f"Next KirinDL Stable: v{version}")
+          channel = os.environ["RELEASE_CHANNEL"]
+          print(f"Next KirinDL {channel.title()}: v{version}")
           print(f"Version code: {version_code}")
-          print(f"Stable release notes: {release_notes_path}")
+          print(f"{channel.title()} release notes: {release_notes_path}")
       - name: Stage generated version
         shell: python
         env:
@@ -190,9 +226,9 @@ jobs:
               raise SystemExit("Unable to stage app versionCode")
           gradle_file.write_text(gradle, encoding="utf-8")
 
-          print(f"Staged stable version {os.environ['RELEASE_VERSION']} ({version_code})")
+          print(f"Staged KirinDL release version {os.environ['RELEASE_VERSION']} ({version_code})")
 
-      - name: Validate Stable release notes
+      - name: Validate release notes
         if: ${{ github.event_name == 'push' || inputs.publish_release }}
         shell: bash
         env:
@@ -201,15 +237,15 @@ jobs:
         run: |
           set -euo pipefail
           [[ -s "$RELEASE_NOTES_PATH" ]] || {
-            echo "::error::Stable release notes are missing or empty: $RELEASE_NOTES_PATH"
-            echo "::error::Stable releases must use release-notes/v$RELEASE_VERSION.md"
+            echo "::error::Release notes are missing or empty: $RELEASE_NOTES_PATH"
+            echo "::error::Releases must use release-notes/v$RELEASE_VERSION.md"
             exit 1
           }
           grep -Fq "KirinDL v$RELEASE_VERSION" "$RELEASE_NOTES_PATH" || {
             echo "::error::$RELEASE_NOTES_PATH does not contain the expected KirinDL v$RELEASE_VERSION heading."
             exit 1
           }
-          echo "Stable release notes validated: $RELEASE_NOTES_PATH"
+          echo "Release notes validated: $RELEASE_NOTES_PATH"
 
       - name: Prepare KirinDL release signing
         shell: bash
@@ -326,8 +362,8 @@ jobs:
           tag_name: v${{ steps.version.outputs.version }}
           name: KirinDL v${{ steps.version.outputs.version }}
           body_path: ${{ steps.version.outputs.release_notes_path }}
-          prerelease: false
-          make_latest: true
+          prerelease: ${{ steps.channel.outputs.prerelease }}
+          make_latest: ${{ steps.channel.outputs.make_latest }}
           fail_on_unmatched_files: true
           files: |
             ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-universal.apk

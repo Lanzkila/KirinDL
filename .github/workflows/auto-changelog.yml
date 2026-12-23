@@ -30,10 +30,15 @@ jobs:
       - name: Update latest-version changelog
         id: changelog
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
 
           python3 - <<'PY'
+          import json
+          import os
           from pathlib import Path
           import re
           import subprocess
@@ -41,15 +46,27 @@ jobs:
           changelog = Path("CHANGELOG.md")
           original = changelog.read_text(encoding="utf-8")
 
-          # Resolve the newest stable vX.Y.Z tag. Pre-release/devpatch tags are ignored.
-          tags = subprocess.check_output(
-              ["git", "tag", "--sort=-v:refname"],
-              text=True,
-          ).splitlines()
-          stable_tag = next(
-              (tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag)),
-              None,
+          # Use GitHub release metadata so numeric Pre-releases are not mistaken for Stable.
+          repo = os.environ["GITHUB_REPOSITORY"]
+          releases = json.loads(
+              subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/releases?per_page=100"],
+                  text=True,
+              )
           )
+          release_re = re.compile(r"^v(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.(\\d+))?$")
+          stable_releases = []
+          for release in releases:
+              if release.get("draft") or release.get("prerelease"):
+                  continue
+              tag = release.get("tag_name", "")
+              match = release_re.fullmatch(tag)
+              if not match:
+                  continue
+              version = tuple(int(value or 0) for value in match.groups())
+              stable_releases.append((version, tag))
+
+          stable_tag = max(stable_releases, default=(None, None))[1]
 
           if stable_tag:
               rev_range = f"{stable_tag}..HEAD"
