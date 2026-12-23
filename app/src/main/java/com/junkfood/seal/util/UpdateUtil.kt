@@ -689,6 +689,18 @@ object UpdateUtil {
             }
         }
 
+    suspend fun getLatestPreReleaseResult(): Result<Release> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                getReleaseList()
+                    .asSequence()
+                    .filter { it.draft != true && it.preRelease == true }
+                    .filter { (it.tagName ?: it.name).toVersionOrNull() != null }
+                    .maxByOrNull { (it.tagName ?: it.name).toVersionOrNull()!! }
+                    ?: throw IOException("No KirinDL Pre-release notes were found")
+            }
+        }
+
     fun installedVersionName(context: Context = App.context): String =
         context.getCurrentVersionName()
 
