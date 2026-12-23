@@ -18,7 +18,6 @@ import com.junkfood.seal.App
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.util.PreferenceUtil.getInt
 import com.junkfood.seal.util.PreferenceUtil.getLong
-import com.junkfood.seal.util.PreferenceUtil.updateInt
 import com.junkfood.seal.util.PreferenceUtil.updateLong
 import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
@@ -45,7 +44,6 @@ object UpdateUtil {
 
     private const val OWNER = "Lanzkila"
     private const val REPO = "KirinDL"
-    private const val DEV_REPO = "KirinDL-Dev"
 
     private const val APP_UPDATE_PREFS = "kirin_app_update_state"
     private const val KEY_PENDING_DOWNLOAD_ID = "pending_download_id"
@@ -131,65 +129,35 @@ object UpdateUtil {
             }
         }
 
-    private fun getReleaseList(repository: String = REPO): List<Release> {
+    private fun getReleaseList(): List<Release> {
         val request =
             Request.Builder()
-                .url("https://api.github.com/repos/${OWNER}/${repository}/releases")
+                .url("https://api.github.com/repos/${OWNER}/${REPO}/releases")
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "KirinDL Android update checker")
                 .build()
 
         return getClient().newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw IOException(
-                    "KirinDL releases request for ${repository} failed (HTTP ${response.code})"
-                )
+                throw IOException("KirinDL Stable releases request failed (HTTP ${response.code})")
             }
             val body =
                 response.body?.string()?.takeIf { it.isNotBlank() }
-                    ?: throw IOException("Empty response body from ${repository} releases API")
+                    ?: throw IOException("Empty response body from KirinDL Stable releases API")
             jsonFormat.decodeFromString<List<Release>>(body)
         }
     }
 
-    private fun getLatestRelease(): Release {
-        val stableChannel = UPDATE_CHANNEL.getInt() == STABLE
-        val repository = if (stableChannel) REPO else DEV_REPO
-        return getReleaseList(repository)
+    private fun getLatestRelease(): Release =
+        getReleaseList()
             .asSequence()
-            .filter { it.draft != true }
-            .filter { release ->
-                if (stableChannel) release.preRelease != true
-                else release.preRelease == true
-            }
+            .filter { it.draft != true && it.preRelease != true }
             .filter { (it.tagName ?: it.name).toVersionOrNull() != null }
             .maxByOrNull { (it.tagName ?: it.name).toVersionOrNull()!! }
-            ?: throw IOException(
-                if (stableChannel) "No Stable KirinDL release found"
-                else "No KirinDL Dev Pre-release found"
-            )
-    }
+            ?: throw IOException("No Stable KirinDL release found")
 
-    /**
-     * Dev versions use the same major/minor/patch baseline as Stable, with a higher Android
-     * versionCode. Switching from Stable to the Dev channel must therefore allow the first
-     * dev-N build for the same base version, while subsequent Dev updates advance by N.
-     */
-    private fun isReleaseUpdateAvailable(current: Version, latest: Version): Boolean {
-        if (UPDATE_CHANNEL.getInt() != PRE_RELEASE) return current < latest
-
-        val majorComparison = latest.major.compareTo(current.major)
-        if (majorComparison != 0) return majorComparison > 0
-
-        val minorComparison = latest.minor.compareTo(current.minor)
-        if (minorComparison != 0) return minorComparison > 0
-
-        val patchComparison = latest.patch.compareTo(current.patch)
-        if (patchComparison != 0) return patchComparison > 0
-
-        if (latest !is Version.DevPatch) return false
-        return current !is Version.DevPatch || latest.build > current.build
-    }
+    private fun isReleaseUpdateAvailable(current: Version, latest: Version): Boolean =
+        current < latest
 
     /**
      * Synchronize the installed app version with updater state.
@@ -204,15 +172,6 @@ object UpdateUtil {
         val prefs = context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
         val previous = prefs.getString(KEY_LAST_INSTALLED_VERSION, null)
         if (previous == installed) return false
-
-        // Switch the update channel only when the installed APK crosses the
-        // Stable/Dev boundary. Updates within the same channel preserve the
-        // user's explicit channel choice.
-        val previousIsDev = previous?.toVersionOrNull() is Version.DevPatch
-        val installedIsDev = installed.toVersionOrNull() is Version.DevPatch
-        if (previous == null || previousIsDev != installedIsDev) {
-            UPDATE_CHANNEL.updateInt(if (installedIsDev) PRE_RELEASE else STABLE)
-        }
 
         prefs.edit()
             .putString(KEY_LAST_INSTALLED_VERSION, installed)
@@ -642,13 +601,11 @@ object UpdateUtil {
     ): Boolean {
         val prefs = context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
         val installed = context.getCurrentVersionName()
-        val channel = UPDATE_CHANNEL.getInt()
         val checkedVersion = prefs.getString(KEY_LAST_CHECKED_VERSION, null)
-        val checkedChannel = prefs.getInt(KEY_LAST_CHECKED_CHANNEL, Int.MIN_VALUE)
         val lastChecked = APP_UPDATE_CHECK_TIME.getLong()
         val now = System.currentTimeMillis()
 
-        if (checkedVersion != installed || checkedChannel != channel) return true
+        if (checkedVersion != installed) return true
         if (lastChecked <= 0L || now < lastChecked) return true
         return now - lastChecked >= intervalMs
     }
@@ -657,7 +614,7 @@ object UpdateUtil {
         context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LAST_CHECKED_VERSION, context.getCurrentVersionName())
-            .putInt(KEY_LAST_CHECKED_CHANNEL, UPDATE_CHANNEL.getInt())
+            .remove(KEY_LAST_CHECKED_CHANNEL)
             .apply()
         APP_UPDATE_CHECK_TIME.updateLong(System.currentTimeMillis())
     }
@@ -694,12 +651,10 @@ object UpdateUtil {
         val raw = prefs.getString(KEY_AVAILABLE_RELEASE_JSON, null) ?: return null
         val cached = runCatching { jsonFormat.decodeFromString<Release>(raw) }.getOrNull()
         val cachedVersion = (cached?.tagName ?: cached?.name).toVersionOrNull()
-        val cachedIsDev = cachedVersion is Version.DevPatch
-        val expectsDev = UPDATE_CHANNEL.getInt() == PRE_RELEASE
         if (
             cached == null ||
+                cached.preRelease == true ||
                 cachedVersion == null ||
-                cachedIsDev != expectsDev ||
                 !isReleaseUpdateAvailable(context.getCurrentVersion(), cachedVersion)
         ) {
             prefs.edit().remove(KEY_AVAILABLE_RELEASE_JSON).apply()
@@ -714,19 +669,18 @@ object UpdateUtil {
     suspend fun getCurrentReleaseResult(context: Context = App.context): Result<Release> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val currentVersionName = context.getCurrentVersionName()
-                val currentVersion = currentVersionName.toVersion()
-                val repository =
-                    if (currentVersionName.toVersionOrNull() is Version.DevPatch) DEV_REPO else REPO
-                getReleaseList(repository).firstOrNull { release ->
-                    (release.tagName ?: release.name).toVersion().compareTo(currentVersion) == 0
-                } ?: throw IOException("Current KirinDL release notes were not found")
+                val currentVersion = context.getCurrentVersion()
+                getReleaseList().firstOrNull { release ->
+                    release.draft != true &&
+                        release.preRelease != true &&
+                        (release.tagName ?: release.name).toVersion().compareTo(currentVersion) == 0
+                } ?: throw IOException("Current Stable KirinDL release notes were not found")
             }
         }
     suspend fun getLatestStableReleaseResult(): Result<Release> =
         withContext(Dispatchers.IO) {
             runCatching {
-                getReleaseList(REPO)
+                getReleaseList()
                     .asSequence()
                     .filter { it.draft != true && it.preRelease != true }
                     .filter { (it.tagName ?: it.name).toVersionOrNull() != null }
@@ -734,19 +688,6 @@ object UpdateUtil {
                     ?: throw IOException("No Stable KirinDL release notes were found")
             }
         }
-
-    suspend fun getLatestPreReleaseResult(): Result<Release> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                getReleaseList(DEV_REPO)
-                    .asSequence()
-                    .filter { it.draft != true && it.preRelease == true }
-                    .filter { (it.tagName ?: it.name).toVersionOrNull() != null }
-                    .maxByOrNull { (it.tagName ?: it.name).toVersionOrNull()!! }
-                    ?: throw IOException("No KirinDL Pre-release notes were found")
-            }
-        }
-
 
     fun installedVersionName(context: Context = App.context): String =
         context.getCurrentVersionName()

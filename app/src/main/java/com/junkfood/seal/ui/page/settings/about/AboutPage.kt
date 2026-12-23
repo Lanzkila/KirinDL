@@ -70,6 +70,7 @@ import com.junkfood.seal.ui.component.ConfirmButton
 import com.junkfood.seal.ui.page.UpdateDialog
 import com.junkfood.seal.util.AUTO_UPDATE
 import com.junkfood.seal.util.PreferenceUtil
+import com.junkfood.seal.util.PreReleaseNotesUtil
 import com.junkfood.seal.util.UpdateUtil
 import com.junkfood.seal.util.makeToast
 import kotlinx.coroutines.launch
@@ -169,7 +170,7 @@ fun AboutPage(
                                 if (!isLoadingPreReleaseNotes) {
                                     isLoadingPreReleaseNotes = true
                                     scope.launch {
-                                        UpdateUtil.getLatestPreReleaseResult()
+                                        PreReleaseNotesUtil.getLatestPreReleaseNotesResult()
                                             .onSuccess {
                                                 availableRelease = it
                                                 showUpdateDialog = true

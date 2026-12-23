@@ -2,7 +2,6 @@ package com.junkfood.seal.ui.page.settings.about
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,13 +36,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.junkfood.seal.App
 import com.junkfood.seal.R
-import com.junkfood.seal.ui.common.intState
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.PreferenceInfo
 import com.junkfood.seal.ui.component.PreferenceItem
-import com.junkfood.seal.ui.component.PreferenceSingleChoiceItem
 import com.junkfood.seal.ui.component.PreferenceSubtitle
 import com.junkfood.seal.ui.component.PreferenceSwitch
 import com.junkfood.seal.ui.page.UpdateDialog
@@ -51,15 +47,10 @@ import com.junkfood.seal.util.APP_UPDATE_CHECK_TIME
 import com.junkfood.seal.util.APP_UPDATE_NOTIFICATIONS
 import com.junkfood.seal.util.AUTO_UPDATE
 import com.junkfood.seal.util.NotificationUtil
-import com.junkfood.seal.util.PRE_RELEASE
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PreferenceUtil.getLong
 import com.junkfood.seal.util.PreferenceUtil.updateBoolean
-import com.junkfood.seal.util.PreferenceUtil.updateInt
-import com.junkfood.seal.util.PreferenceUtil.updateLong
-import com.junkfood.seal.util.STABLE
-import com.junkfood.seal.util.UPDATE_CHANNEL
 import com.junkfood.seal.util.UpdateUtil
 import com.junkfood.seal.util.makeToast
 import java.text.DateFormat
@@ -76,7 +67,6 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
         )
     var automaticChecks by remember { mutableStateOf(PreferenceUtil.isAutoUpdateEnabled()) }
     var updateNotifications by remember { mutableStateOf(APP_UPDATE_NOTIFICATIONS.getBoolean()) }
-    var updateChannel by UPDATE_CHANNEL.intState
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -181,41 +171,6 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
                             }
                         },
                     )
-                }
-
-                item {
-                    PreferenceSubtitle(
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        text = stringResource(id = R.string.update_channel),
-                    )
-                }
-
-                item {
-                    PreferenceSingleChoiceItem(
-                        text = stringResource(id = R.string.stable_channel),
-                        selected = updateChannel == STABLE,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                    ) {
-                        updateChannel = STABLE
-                        UPDATE_CHANNEL.updateInt(updateChannel)
-                        APP_UPDATE_CHECK_TIME.updateLong(0L)
-                        lastChecked = 0L
-                        statusText = "Ready to check"
-                    }
-                }
-
-                item {
-                    PreferenceSingleChoiceItem(
-                        text = stringResource(id = R.string.pre_release_channel),
-                        selected = updateChannel == PRE_RELEASE,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                    ) {
-                        updateChannel = PRE_RELEASE
-                        UPDATE_CHANNEL.updateInt(updateChannel)
-                        APP_UPDATE_CHECK_TIME.updateLong(0L)
-                        lastChecked = 0L
-                        statusText = "Ready to check"
-                    }
                 }
 
                 item {
