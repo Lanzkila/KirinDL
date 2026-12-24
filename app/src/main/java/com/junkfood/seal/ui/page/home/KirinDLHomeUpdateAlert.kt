@@ -47,6 +47,7 @@ private const val KEY_DISMISSED_STABLE_RELEASE = "dismissed_stable_release"
 @Composable
 fun KirinDLHomeUpdateAlert() {
     val context = LocalContext.current
+    val automaticChecksEnabled = PreferenceUtil.isAutoUpdateEnabled()
     val availableUpdate by UpdateUtil.availableAppUpdate.collectAsStateWithLifecycle()
     val preferences =
         remember(context) {
@@ -59,8 +60,8 @@ fun KirinDLHomeUpdateAlert() {
     var selectedRelease by remember { mutableStateOf<UpdateUtil.Release?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(context) {
-        if (!PreferenceUtil.isAutoUpdateEnabled()) return@LaunchedEffect
+    LaunchedEffect(context, automaticChecksEnabled) {
+        if (!automaticChecksEnabled) return@LaunchedEffect
 
         // Restore a valid cached Stable release immediately, then refresh it when due.
         UpdateUtil.restoreCachedAvailableUpdate(context)
@@ -76,7 +77,7 @@ fun KirinDLHomeUpdateAlert() {
     }
 
     val stableRelease =
-        availableUpdate?.takeIf { release ->
+        availableUpdate?.takeIf { automaticChecksEnabled }?.takeIf { release ->
             release.draft != true &&
                 release.preRelease != true &&
                 !(release.tagName ?: release.name).isNullOrBlank()
