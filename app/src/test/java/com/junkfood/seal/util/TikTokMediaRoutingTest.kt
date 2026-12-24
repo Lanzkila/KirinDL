@@ -35,6 +35,18 @@ class TikTokMediaRoutingTest {
     }
 
     @Test
+    fun sharedProfileLinksUseGalleryDl() {
+        assertEquals(
+            TikTokMediaRouting.Route.GALLERY_DL,
+            TikTokMediaRouting.routeFor("https://www.tiktok.com/share/user/188294915489964032"),
+        )
+        assertEquals(
+            TikTokMediaRouting.Route.GALLERY_DL,
+            TikTokMediaRouting.routeFor("https://m.tiktok.com/h5/share/usr/188294915489964032.html"),
+        )
+    }
+
+    @Test
     fun shortAndShareLinksAreProbedBeforeSelectingAnEngine() {
         assertEquals(
             TikTokMediaRouting.Route.PROBE_WITH_YTDLP,
