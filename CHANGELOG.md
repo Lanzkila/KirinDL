@@ -7,6 +7,9 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Share video stream detection across social previews (`7d511650`)
+- Recognize legacy TikTok video path routing (`9e16cb8c`)
+- Add TikTok preview popup and preserve Instagram routing (`3a8a31c1`)
 - Test TikTok video and photo engine routing (`1110750c`)
 - Add TikTok media engine routing for Home preview (`21f381b7`)
 - Add native Instagram preview popup before download (`e819ec34`)
