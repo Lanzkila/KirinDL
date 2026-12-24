@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Match Home copyright year logic with Android reference (`833da586`)
 - Add dynamic copyright year footer to Home (`84334363`)
 - Comment out Topic songs helper text (`e003120c`)
 - Make Kirin Search source tabs equal width (`953131b5`)
