@@ -51,8 +51,10 @@ object TikTokMediaRouting {
             // Direct video posts are handled by yt-dlp.
             "video" in segments || segments.firstOrNull() == "v" -> Route.YTDLP
 
-            // User pages and collections use Gallery-DL.
-            segments.firstOrNull()?.startsWith("@") == true -> Route.GALLERY_DL
+            // User pages and profile-share URLs use Gallery-DL.
+            segments.firstOrNull()?.startsWith("@") == true ||
+                "user" in segments ||
+                "usr" in segments -> Route.GALLERY_DL
 
             // Short/share URLs need resolving by an extractor before the engine is chosen.
             else -> Route.PROBE_WITH_YTDLP
