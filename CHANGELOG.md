@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Handle Twitter Spaces and preview fallback correctly (`27ded09f`)
 - Add Twitch and Twitter media preview popups (`a7d37dfb`)
 - Respect automatic update preference on Home (`b9c52f77`)
 - Remove obsolete Morphe Home update alert (`34530344`)
