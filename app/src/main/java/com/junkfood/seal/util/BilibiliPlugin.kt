@@ -6,7 +6,7 @@ import java.io.File
 
 /** Ship the small extractor extension with the APK, independently of engine updates. */
 internal object BilibiliPlugin {
-    private const val ASSET = "yt-dlp-plugins/kirin/yt_dlp_plugins/extractor/kirin_bilibili.py"
+    private const val ASSET = "kirin/yt_dlp_plugins/extractor/kirin_bilibili.py"
 
     @Synchronized
     fun install(context: Context): String {
