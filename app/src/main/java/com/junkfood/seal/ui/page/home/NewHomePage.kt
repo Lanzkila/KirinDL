@@ -241,6 +241,10 @@ private data class SocialMediaPreviewData(
     val warning: String? = null,
 )
 
+private fun VideoInfo.hasVideoStream(): Boolean =
+    formats.orEmpty().any { it.containsVideo() } ||
+        (!vcodec.isNullOrBlank() && !vcodec.equals("none", ignoreCase = true))
+
 private fun createInstagramVideoPreview(
     info: VideoInfo?,
     warning: String? = null,
@@ -385,11 +389,7 @@ fun NewHomePage(
                                     cancellationCheck = { requestJob?.ensureActive() },
                                 )
                                 val videoInfo = videoResult.getOrNull()
-                                if (videoInfo != null && InstagramMediaRouting.hasVideoStream(
-                                        formats = videoInfo.formats,
-                                        directVideoCodec = videoInfo.vcodec,
-                                    )
-                                ) {
+                                if (videoInfo?.hasVideoStream() == true) {
                                     createInstagramVideoPreview(videoInfo)
                                 } else {
                                     val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
@@ -452,11 +452,7 @@ fun NewHomePage(
                                     cancellationCheck = { requestJob?.ensureActive() },
                                 )
                                 val videoInfo = videoResult.getOrNull()
-                                if (videoInfo != null && InstagramMediaRouting.hasVideoStream(
-                                        formats = videoInfo.formats,
-                                        directVideoCodec = videoInfo.vcodec,
-                                    )
-                                ) {
+                                if (videoInfo?.hasVideoStream() == true) {
                                     createTikTokVideoPreview(videoInfo)
                                 } else {
                                     val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
