@@ -380,11 +380,12 @@ fun KirinSearchPage(
 
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     KirinSearchStore.SearchSource.entries.forEach { searchSource ->
                         FilterChip(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                             selected = source == searchSource,
                             onClick = {
                                 if (source != searchSource) {
