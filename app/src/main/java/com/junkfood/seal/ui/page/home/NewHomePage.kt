@@ -169,7 +169,7 @@ import com.junkfood.seal.util.SMART_DOWNLOAD_PROFILE
 import com.junkfood.seal.util.SmartDownloadProfiles
 import com.junkfood.seal.util.SiteProfileManager
 import java.io.File
-import java.time.Year
+import java.util.Calendar
 import java.util.UUID
 import com.junkfood.seal.util.toFileSizeText
 import com.junkfood.seal.util.getErrorReport
@@ -1001,10 +1001,10 @@ fun NewHomePage(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Dynamic copyright footer — reads the device's current calendar year.
+            // Dynamic copyright footer — reads the device's current year using API-24-compatible Calendar.
             item {
                 Text(
-                    text = "© Lanzkila • ${Year.now().value}",
+                    text = "© Lanzkila • ${Calendar.getInstance().get(Calendar.YEAR)}",
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 8.dp),
