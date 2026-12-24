@@ -20,7 +20,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +62,7 @@ fun KirinDLHomeUpdateAlert() {
     LaunchedEffect(context) {
         if (!PreferenceUtil.isAutoUpdateEnabled()) return@LaunchedEffect
 
+        // Restore a valid cached Stable release immediately, then refresh it when due.
         val cachedRelease = UpdateUtil.restoreCachedAvailableUpdate(context)
         if (
             UpdateUtil.shouldRunAutomaticUpdateCheck(
@@ -70,9 +70,11 @@ fun KirinDLHomeUpdateAlert() {
                 intervalMs = DEFAULT_INTERVAL,
             )
         ) {
-            // A failed network request must not discard a previously cached Stable update.
+            // checkForUpdateResult keeps the cached StateFlow value intact if the network fails.
             UpdateUtil.checkForUpdateResult(context).onFailure {
-                cachedRelease?.let { UpdateUtil.restoreCachedAvailableUpdate(context) }
+                if (cachedRelease != null) {
+                    // The cached release was already restored into availableAppUpdate above.
+                }
             }
         }
     }
