@@ -7,6 +7,9 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Use KirinDL wave indicator in App Update (`d7ea3e5c`)
+- Use animated wave progress for in-app updates (`6baee09c`)
+- Add KirinDL animated wave update indicator (`3acda484`)
 - Remove old nested yt-dlp plugin asset path (`a549926c`)
 - Update Bilibili plugin asset path (`041bdaa6`)
 - Shorten bundled yt-dlp plugin asset path (`03b29e6d`)
