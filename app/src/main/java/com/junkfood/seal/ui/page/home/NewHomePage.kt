@@ -127,6 +127,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -168,6 +169,7 @@ import com.junkfood.seal.util.SMART_DOWNLOAD_PROFILE
 import com.junkfood.seal.util.SmartDownloadProfiles
 import com.junkfood.seal.util.SiteProfileManager
 import java.io.File
+import java.util.Calendar
 import java.util.UUID
 import com.junkfood.seal.util.toFileSizeText
 import com.junkfood.seal.util.getErrorReport
@@ -997,6 +999,19 @@ fun NewHomePage(
             // Bottom spacing
             item {
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Dynamic copyright footer — reads the device's current calendar year.
+            item {
+                Text(
+                    text = "© Lanzkila • ${Calendar.getInstance().get(Calendar.YEAR)}",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 8.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
