@@ -7,6 +7,9 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Remove old nested yt-dlp plugin asset path (`a549926c`)
+- Update Bilibili plugin asset path (`041bdaa6`)
+- Shorten bundled yt-dlp plugin asset path (`03b29e6d`)
 - Cover TikTok shared profile URL routing (`df5a4060`)
 - Route TikTok profile share URLs through Gallery-DL (`bc37f187`)
 - Share video stream detection across social previews (`7d511650`)
