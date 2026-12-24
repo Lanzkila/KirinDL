@@ -1,7 +1,6 @@
 package com.junkfood.seal.ui.page.settings.about
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -29,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -38,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.component.BackButton
+import com.junkfood.seal.ui.component.KirinDLWaveProgressIndicator
 import com.junkfood.seal.ui.component.PreferenceInfo
 import com.junkfood.seal.ui.component.PreferenceItem
 import com.junkfood.seal.ui.component.PreferenceSubtitle
@@ -221,10 +219,9 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
                     PreferenceInfo(
                         modifier = Modifier.padding(horizontal = 4.dp),
                         text =
-                            "KirinDL checks its official GitHub releases for new versions. " +
-                                "When an update is available, the popup includes the release notes. " +
-                                "Update downloads use Android Download Manager, then Android's package installer " +
-                                "confirms the in-place app update.",
+                            "KirinDL checks its official GitHub Stable releases for new versions. " +
+                                "The APK downloads inside KirinDL with a live circular progress indicator. " +
+                                "Android's package installer then confirms the in-place app update.",
                     )
                 }
 
@@ -245,23 +242,7 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
             onDismissRequest = { showUpdateDialog = false },
             release = release,
             isUpdateAvailable = true,
-            onBackgroundUpdate =
-                if (UpdateUtil.hasBackgroundAppUpdate(release)) {
-                    {
-                        UpdateUtil.enqueueBackgroundAppUpdate(context, release)
-                            .onSuccess {
-                                context.makeToast(
-                                    "KirinDL update is downloading in Android Download Manager"
-                                )
-                            }
-                            .onFailure { error ->
-                                error.printStackTrace()
-                                context.makeToast("Could not start the app update download")
-                            }
-                    }
-                } else {
-                    null
-                },
+            useInAppUpdate = true,
         )
     }
 
@@ -295,12 +276,12 @@ fun ProgressIndicatorButton(
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
     ) {
         if (isLoading) {
-            Box(modifier = Modifier.size(18.dp)) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp).align(Alignment.Center),
-                    strokeWidth = 3.dp,
-                )
-            }
+            KirinDLWaveProgressIndicator(
+                indicatorSize = 20.dp,
+                strokeWidth = 2.dp,
+                showPercentage = false,
+                contentDescription = "Checking for updates",
+            )
         } else {
             Icon(
                 imageVector = icon,
