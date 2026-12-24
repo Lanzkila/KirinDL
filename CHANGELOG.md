@@ -7,6 +7,8 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Cover TikTok shared profile URL routing (`df5a4060`)
+- Route TikTok profile share URLs through Gallery-DL (`bc37f187`)
 - Share video stream detection across social previews (`7d511650`)
 - Recognize legacy TikTok video path routing (`9e16cb8c`)
 - Add TikTok preview popup and preserve Instagram routing (`3a8a31c1`)
