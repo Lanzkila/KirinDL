@@ -3,6 +3,12 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-25
+
+### ✦ Recent changes
+
+- Comment out Global Feed intro descriptions (`903a772b`)
+
 ## 2026-12-23
 
 ### ✦ Recent changes
