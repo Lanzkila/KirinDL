@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Comment out Topic songs helper text (`e003120c`)
 - Make Kirin Search source tabs equal width (`953131b5`)
 - Comment out Global Feed intro descriptions (`903a772b`)
 
