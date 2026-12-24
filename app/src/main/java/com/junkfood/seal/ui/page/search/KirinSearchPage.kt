@@ -464,11 +464,11 @@ fun KirinSearchPage(
                                 label = { Text("Channel") },
                             )
                         }
-                        Text(
-                            "For Topic songs, search the artist/song name + topic. Collections and galleries stay in Global Feed.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+//                        Text(
+//                            "For Topic songs, search the artist/song name + topic. Collections and galleries stay in Global Feed.",
+//                            style = MaterialTheme.typography.bodySmall,
+//                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+//                        )
                     }
                 }
             }
