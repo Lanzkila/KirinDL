@@ -7,6 +7,8 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Test TikTok video and photo engine routing (`1110750c`)
+- Add TikTok media engine routing for Home preview (`21f381b7`)
 - Add native Instagram preview popup before download (`e819ec34`)
 - Keep dynamic Home footer compatible with minSdk 24 (`1a73782e`)
 - Match Home copyright year logic with Android reference (`833da586`)
