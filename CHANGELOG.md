@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Add native Instagram preview popup before download (`e819ec34`)
 - Keep dynamic Home footer compatible with minSdk 24 (`1a73782e`)
 - Match Home copyright year logic with Android reference (`833da586`)
 - Add dynamic copyright year footer to Home (`84334363`)
