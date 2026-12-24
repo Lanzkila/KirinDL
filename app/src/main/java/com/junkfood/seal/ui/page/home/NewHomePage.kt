@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.home
 
 import android.Manifest
+import android.net.Uri
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
@@ -222,6 +223,8 @@ private enum class HomePreviewEngine {
 private enum class HomePreviewPlatform(val title: String) {
     INSTAGRAM("Instagram Preview"),
     TIKTOK("TikTok Preview"),
+    TWITCH("Twitch Preview"),
+    TWITTER("Twitter Preview"),
 }
 
 private data class HomePreviewRequest(
@@ -244,6 +247,102 @@ private data class SocialMediaPreviewData(
 private fun VideoInfo.hasVideoStream(): Boolean =
     formats.orEmpty().any { it.containsVideo() } ||
         (!vcodec.isNullOrBlank() && !vcodec.equals("none", ignoreCase = true))
+
+private fun isSocialHost(value: String, vararg domains: String): Boolean {
+    val uri = runCatching { Uri.parse(value.trim()) }.getOrNull() ?: return false
+    if (uri.scheme?.lowercase() !in setOf("http", "https")) return false
+    val host = uri.host?.lowercase() ?: return false
+    return domains.any { domain -> host == domain || host.endsWith(".$domain") }
+}
+
+private fun isTwitchUrl(value: String): Boolean =
+    isSocialHost(value, "twitch.tv")
+
+private fun isTwitterUrl(value: String): Boolean =
+    isSocialHost(value, "twitter.com", "x.com")
+
+private fun shouldProbeTwitterWithYtDlp(value: String): Boolean {
+    val path = runCatching { Uri.parse(value.trim()).path.orEmpty().lowercase() }
+        .getOrDefault("")
+    return path.contains("/status/") ||
+        path.contains("/i/spaces/") ||
+        path.contains("/i/broadcasts/") ||
+        path.contains("/i/live/")
+}
+
+private fun createTwitchPreview(
+    info: VideoInfo?,
+    url: String,
+    warning: String? = null,
+): SocialMediaPreviewData {
+    val uri = runCatching { Uri.parse(url) }.getOrNull()
+    val host = uri?.host.orEmpty().lowercase()
+    val path = uri?.path.orEmpty().lowercase()
+    val mediaLabel = when {
+        host == "clips.twitch.tv" || path.contains("/clip/") -> "Twitch clip"
+        path.startsWith("/videos/") || path.contains("/v/") -> "Twitch VOD"
+        path.contains("/collections/") -> "Twitch collection"
+        else -> "Twitch livestream"
+    }
+
+    return SocialMediaPreviewData(
+        title = info?.title?.takeIf(String::isNotBlank) ?: mediaLabel,
+        author = info?.uploaderId?.takeIf(String::isNotBlank)
+            ?: info?.uploader?.takeIf(String::isNotBlank)
+            ?: info?.channel?.takeIf(String::isNotBlank).orEmpty(),
+        thumbnailUrl = info?.thumbnail?.takeIf(String::isNotBlank).orEmpty(),
+        description = info?.description?.takeIf(String::isNotBlank).orEmpty(),
+        mediaLabel = mediaLabel,
+        engineLabel = "yt-dlp",
+        downloadEngine = HomePreviewEngine.YTDLP,
+        warning = warning,
+    )
+}
+
+private fun createTwitterVideoPreview(
+    info: VideoInfo?,
+    url: String,
+    warning: String? = null,
+): SocialMediaPreviewData {
+    val path = runCatching { Uri.parse(url).path.orEmpty().lowercase() }.getOrDefault("")
+    val mediaLabel = when {
+        path.contains("/i/spaces/") -> "Twitter Space"
+        path.contains("/i/broadcasts/") || path.contains("/i/live/") -> "Twitter broadcast"
+        else -> "X / Twitter video"
+    }
+
+    return SocialMediaPreviewData(
+        title = info?.title?.takeIf(String::isNotBlank) ?: "X / Twitter post",
+        author = info?.uploaderId?.takeIf(String::isNotBlank)
+            ?: info?.uploader?.takeIf(String::isNotBlank)
+            ?: info?.channel?.takeIf(String::isNotBlank).orEmpty(),
+        thumbnailUrl = info?.thumbnail?.takeIf(String::isNotBlank).orEmpty(),
+        description = info?.description?.takeIf(String::isNotBlank).orEmpty(),
+        mediaLabel = mediaLabel,
+        engineLabel = "yt-dlp",
+        downloadEngine = HomePreviewEngine.YTDLP,
+        warning = warning,
+    )
+}
+
+private fun createTwitterGalleryPreview(
+    info: GalleryDlRunner.ExtractorInfo?,
+    warning: String? = null,
+): SocialMediaPreviewData = SocialMediaPreviewData(
+    title = info?.title?.takeIf(String::isNotBlank) ?: "X / Twitter media",
+    author = info?.author?.takeIf(String::isNotBlank).orEmpty(),
+    thumbnailUrl = info?.thumbnailUrl?.takeIf(String::isNotBlank)
+        ?: info?.previewItems?.firstOrNull()?.thumbnailUrl.orEmpty(),
+    description = info?.mediaType?.takeIf(String::isNotBlank)
+        ?: info?.label?.takeIf(String::isNotBlank).orEmpty(),
+    mediaLabel = info?.label?.takeIf(String::isNotBlank)
+        ?: if (info?.isCollection == true) "X / Twitter collection" else "X / Twitter media",
+    engineLabel = "Gallery-DL",
+    downloadEngine = HomePreviewEngine.GALLERY_DL,
+    itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
+        ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
+    warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
+)
 
 private fun createInstagramVideoPreview(
     info: VideoInfo?,
@@ -474,6 +573,55 @@ fun NewHomePage(
                             }
                         }
                     }
+
+                    HomePreviewPlatform.TWITCH -> {
+                        val result = DownloadUtil.fetchVideoInfoFromUrl(
+                            url = previewUrl,
+                            taskKey = "TwitchPreview_${UUID.randomUUID()}",
+                            preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                            cancellationCheck = { requestJob?.ensureActive() },
+                        )
+                        createTwitchPreview(
+                            info = result.getOrNull(),
+                            url = previewUrl,
+                            warning = result.exceptionOrNull()?.localizedMessage
+                                ?: if (result.isFailure) {
+                                    "Preview details are unavailable. You can still continue with yt-dlp."
+                                } else {
+                                    null
+                                },
+                        )
+                    }
+
+                    HomePreviewPlatform.TWITTER -> {
+                        if (shouldProbeTwitterWithYtDlp(previewUrl)) {
+                            val videoResult = DownloadUtil.fetchVideoInfoFromUrl(
+                                url = previewUrl,
+                                taskKey = "TwitterPreview_${UUID.randomUUID()}",
+                                preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                                cancellationCheck = { requestJob?.ensureActive() },
+                            )
+                            val videoInfo = videoResult.getOrNull()
+                            if (videoInfo?.hasVideoStream() == true) {
+                                createTwitterVideoPreview(videoInfo, previewUrl)
+                            } else {
+                                val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                                createTwitterGalleryPreview(
+                                    info = galleryResult.getOrNull(),
+                                    warning = galleryPreviewWarning(
+                                        galleryResult,
+                                        videoResult.exceptionOrNull()?.localizedMessage,
+                                    ),
+                                )
+                            }
+                        } else {
+                            val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                            createTwitterGalleryPreview(
+                                info = galleryResult.getOrNull(),
+                                warning = galleryPreviewWarning(galleryResult),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -499,6 +647,16 @@ fun NewHomePage(
                                 createTikTokVideoPreview(info = null, warning = warning)
                             } else {
                                 createTikTokGalleryPreview(info = null, warning = warning)
+                            }
+
+                        HomePreviewPlatform.TWITCH ->
+                            createTwitchPreview(info = null, url = previewUrl, warning = warning)
+
+                        HomePreviewPlatform.TWITTER ->
+                            if (shouldProbeTwitterWithYtDlp(previewUrl)) {
+                                createTwitterVideoPreview(info = null, url = previewUrl, warning = warning)
+                            } else {
+                                createTwitterGalleryPreview(info = null, warning = warning)
                             }
                     }
             }
@@ -1202,8 +1360,24 @@ fun NewHomePage(
                                         keyboardController?.hide()
                                     }
 
+                                    isTwitchUrl(resolvedUrl) -> {
+                                        socialPreviewRequest = HomePreviewRequest(
+                                            platform = HomePreviewPlatform.TWITCH,
+                                            url = resolvedUrl,
+                                        )
+                                        keyboardController?.hide()
+                                    }
+
+                                    isTwitterUrl(resolvedUrl) -> {
+                                        socialPreviewRequest = HomePreviewRequest(
+                                            platform = HomePreviewPlatform.TWITTER,
+                                            url = resolvedUrl,
+                                        )
+                                        keyboardController?.hide()
+                                    }
+
                                     else -> {
-                                        // Non-Instagram/TikTok links (including Telegram) keep the normal yt-dlp flow.
+                                        // Other links keep the normal yt-dlp flow.
                                         dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
                                         urlText = ""
                                         keyboardController?.hide()
