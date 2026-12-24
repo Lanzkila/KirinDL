@@ -7,6 +7,11 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Remove obsolete Morphe Home update alert (`34530344`)
+- Simplify cached Home update refresh (`f4b2d81e`)
+- Clean Home update alert state handling (`b5958c67`)
+- Show KirinDL Stable update alert on Home (`8e566873`)
+- Add native KirinDL Home Stable update alert (`77ad182e`)
 - Refine circular wave path rendering (`f3203da6`)
 - Use KirinDL wave indicator in App Update (`d7ea3e5c`)
 - Use animated wave progress for in-app updates (`6baee09c`)
