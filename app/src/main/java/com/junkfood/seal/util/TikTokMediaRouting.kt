@@ -49,7 +49,7 @@ object TikTokMediaRouting {
             "photo" in segments -> Route.GALLERY_DL
 
             // Direct video posts are handled by yt-dlp.
-            "video" in segments -> Route.YTDLP
+            "video" in segments || segments.firstOrNull() == "v" -> Route.YTDLP
 
             // User pages and collections use Gallery-DL.
             segments.firstOrNull()?.startsWith("@") == true -> Route.GALLERY_DL
