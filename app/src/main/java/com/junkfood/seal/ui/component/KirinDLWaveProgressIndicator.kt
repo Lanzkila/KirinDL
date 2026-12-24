@@ -126,19 +126,15 @@ fun KirinDLWaveProgressIndicator(
                     val waveAmplitude = amplitude * amplitudeScale
                     val steps = 48
 
-                    path.moveTo(innerBounds.left, innerBounds.bottom)
                     for (step in 0..steps) {
                         val fraction = step.toFloat() / steps
                         val x = innerBounds.left + innerDiameter * fraction
                         val angle = fraction * 2f * PI.toFloat() * 1.35f + phaseOffset
                         val y = baseline + sin(angle) * waveAmplitude
-                        if (step == 0) {
-                            path.lineTo(x, y)
-                        } else {
-                            path.lineTo(x, y)
-                        }
+                        if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
                     }
                     path.lineTo(innerBounds.right, innerBounds.bottom)
+                    path.lineTo(innerBounds.left, innerBounds.bottom)
                     path.close()
                     return path
                 }
