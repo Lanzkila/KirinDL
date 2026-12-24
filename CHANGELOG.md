@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Refine circular wave path rendering (`f3203da6`)
 - Use KirinDL wave indicator in App Update (`d7ea3e5c`)
 - Use animated wave progress for in-app updates (`6baee09c`)
 - Add KirinDL animated wave update indicator (`3acda484`)
