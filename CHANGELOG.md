@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Respect automatic update preference on Home (`b9c52f77`)
 - Remove obsolete Morphe Home update alert (`34530344`)
 - Simplify cached Home update refresh (`f4b2d81e`)
 - Clean Home update alert state handling (`b5958c67`)
