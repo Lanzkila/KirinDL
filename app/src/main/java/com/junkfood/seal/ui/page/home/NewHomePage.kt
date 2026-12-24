@@ -261,6 +261,10 @@ private fun isTwitchUrl(value: String): Boolean =
 private fun isTwitterUrl(value: String): Boolean =
     isSocialHost(value, "twitter.com", "x.com")
 
+private fun isTwitterSpaceUrl(value: String): Boolean =
+    runCatching { Uri.parse(value.trim()).path.orEmpty().lowercase().contains("/i/spaces/") }
+        .getOrDefault(false)
+
 private fun shouldProbeTwitterWithYtDlp(value: String): Boolean {
     val path = runCatching { Uri.parse(value.trim()).path.orEmpty().lowercase() }
         .getOrDefault("")
@@ -602,7 +606,9 @@ fun NewHomePage(
                                 cancellationCheck = { requestJob?.ensureActive() },
                             )
                             val videoInfo = videoResult.getOrNull()
-                            if (videoInfo?.hasVideoStream() == true) {
+                            if (videoInfo != null &&
+                                (videoInfo.hasVideoStream() || isTwitterSpaceUrl(previewUrl))
+                            ) {
                                 createTwitterVideoPreview(videoInfo, previewUrl)
                             } else {
                                 val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
@@ -653,11 +659,7 @@ fun NewHomePage(
                             createTwitchPreview(info = null, url = previewUrl, warning = warning)
 
                         HomePreviewPlatform.TWITTER ->
-                            if (shouldProbeTwitterWithYtDlp(previewUrl)) {
-                                createTwitterVideoPreview(info = null, url = previewUrl, warning = warning)
-                            } else {
-                                createTwitterGalleryPreview(info = null, warning = warning)
-                            }
+                            createTwitterGalleryPreview(info = null, warning = warning)
                     }
             }
         } finally {
