@@ -176,6 +176,7 @@ import com.junkfood.seal.util.getErrorReport
 import com.junkfood.seal.util.makeToast
 import com.junkfood.seal.util.resolveFirstUrlFromInput
 import com.junkfood.seal.util.BatteryUtil
+import com.junkfood.seal.util.VideoInfo
 import com.junkfood.seal.util.PreferenceUtil.getInt
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import androidx.compose.animation.core.LinearEasing
@@ -202,11 +203,62 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
+
+private data class InstagramPreviewData(
+    val title: String,
+    val author: String,
+    val thumbnailUrl: String,
+    val description: String,
+    val mediaLabel: String,
+    val engineLabel: String,
+    val downloadRoute: InstagramMediaRouting.Route,
+    val itemCountLabel: String? = null,
+    val warning: String? = null,
+)
+
+private fun createInstagramVideoPreview(
+    info: VideoInfo?,
+    warning: String? = null,
+): InstagramPreviewData = InstagramPreviewData(
+    title = info?.title?.takeIf(String::isNotBlank) ?: "Instagram video",
+    author = info?.uploaderId?.takeIf(String::isNotBlank)
+        ?: info?.uploader?.takeIf(String::isNotBlank)
+        ?: info?.channel?.takeIf(String::isNotBlank).orEmpty(),
+    thumbnailUrl = info?.thumbnail?.takeIf(String::isNotBlank).orEmpty(),
+    description = info?.description?.takeIf(String::isNotBlank).orEmpty(),
+    mediaLabel = "Video / Reel",
+    engineLabel = "yt-dlp",
+    downloadRoute = InstagramMediaRouting.Route.YTDLP,
+    warning = warning,
+)
+
+private fun createInstagramGalleryPreview(
+    info: GalleryDlRunner.ExtractorInfo?,
+    warning: String? = null,
+): InstagramPreviewData = InstagramPreviewData(
+    title = info?.title?.takeIf(String::isNotBlank) ?: "Instagram media",
+    author = info?.author?.takeIf(String::isNotBlank).orEmpty(),
+    thumbnailUrl = info?.thumbnailUrl?.takeIf(String::isNotBlank)
+        ?: info?.previewItems?.firstOrNull()?.thumbnailUrl.orEmpty(),
+    description = info?.mediaType?.takeIf(String::isNotBlank)
+        ?: info?.label?.takeIf(String::isNotBlank).orEmpty(),
+    mediaLabel = info?.label?.takeIf(String::isNotBlank)
+        ?: if (info?.isCollection == true) "Instagram collection" else "Instagram media",
+    engineLabel = "Gallery-DL",
+    downloadRoute = InstagramMediaRouting.Route.GALLERY_DL,
+    itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
+        ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
+    warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,6 +286,101 @@ fun NewHomePage(
     var showExitDialog by remember { mutableStateOf(false) }
     var urlText by remember { mutableStateOf("") }
     val keyboardController = LocalSoftwareKeyboardController.current
+    var instagramPreviewRequestUrl by remember { mutableStateOf<String?>(null) }
+    var instagramPreviewData by remember { mutableStateOf<InstagramPreviewData?>(null) }
+    var instagramPreviewLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(instagramPreviewRequestUrl) {
+        val previewUrl = instagramPreviewRequestUrl ?: return@LaunchedEffect
+        instagramPreviewLoading = true
+        instagramPreviewData = null
+
+        try {
+            val requestJob = currentCoroutineContext()[Job]
+            val preview = withContext(Dispatchers.IO) {
+                when (InstagramMediaRouting.routeFor(previewUrl)) {
+                    InstagramMediaRouting.Route.YTDLP -> {
+                        val result = DownloadUtil.fetchVideoInfoFromUrl(
+                            url = previewUrl,
+                            taskKey = "InstagramPreview_${UUID.randomUUID()}",
+                            preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                            cancellationCheck = { requestJob?.ensureActive() },
+                        )
+                        createInstagramVideoPreview(
+                            info = result.getOrNull(),
+                            warning = result.exceptionOrNull()?.localizedMessage
+                                ?: if (result.isFailure) "Preview details are unavailable. You can still continue with yt-dlp." else null,
+                        )
+                    }
+
+                    InstagramMediaRouting.Route.PROBE_WITH_YTDLP -> {
+                        val videoResult = DownloadUtil.fetchVideoInfoFromUrl(
+                            url = previewUrl,
+                            taskKey = "InstagramPreview_${UUID.randomUUID()}",
+                            preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                            cancellationCheck = { requestJob?.ensureActive() },
+                        )
+                        val videoInfo = videoResult.getOrNull()
+                        if (videoInfo != null && InstagramMediaRouting.hasVideoStream(
+                                formats = videoInfo.formats,
+                                directVideoCodec = videoInfo.vcodec,
+                            )
+                        ) {
+                            createInstagramVideoPreview(videoInfo)
+                        } else {
+                            val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                            createInstagramGalleryPreview(
+                                info = galleryResult.getOrNull(),
+                                warning = galleryResult.exceptionOrNull()?.localizedMessage,
+                            )
+                        }
+                    }
+
+                    InstagramMediaRouting.Route.GALLERY_DL -> {
+                        val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                        createInstagramGalleryPreview(
+                            info = galleryResult.getOrNull(),
+                            warning = galleryResult.exceptionOrNull()?.localizedMessage,
+                        )
+                    }
+
+                    InstagramMediaRouting.Route.NOT_INSTAGRAM -> {
+                        createInstagramVideoPreview(
+                            info = null,
+                            warning = "This link is not recognized as an Instagram URL.",
+                        )
+                    }
+                }
+            }
+
+            if (instagramPreviewRequestUrl == previewUrl) {
+                instagramPreviewData = preview
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (instagramPreviewRequestUrl == previewUrl) {
+                instagramPreviewData =
+                    if (InstagramMediaRouting.routeFor(previewUrl) == InstagramMediaRouting.Route.YTDLP) {
+                        createInstagramVideoPreview(
+                            info = null,
+                            warning = error.localizedMessage
+                                ?: "Preview details are unavailable. You can still continue with yt-dlp.",
+                        )
+                    } else {
+                        createInstagramGalleryPreview(
+                            info = null,
+                            warning = error.localizedMessage
+                                ?: "Preview details are unavailable. You can still continue with Gallery-DL.",
+                        )
+                    }
+            }
+        } finally {
+            if (instagramPreviewRequestUrl == previewUrl) {
+                instagramPreviewLoading = false
+            }
+        }
+    }
 
     // Pre-fill URL from share intent
     val sharedUrl by dialogViewModel.sharedUrlFlow.collectAsState()
@@ -911,56 +1058,17 @@ fun NewHomePage(
                         when {
                             resolvedUrl != null -> {
                                 view.slightHapticFeedback()
-                                when (InstagramMediaRouting.routeFor(resolvedUrl)) {
-                                    InstagramMediaRouting.Route.YTDLP -> {
-                                        // Reels, IGTV and Live Replay are video-first URLs: keep them
-                                        // on the existing yt-dlp download/format-selection flow.
-                                        dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
-                                    }
-                                    InstagramMediaRouting.Route.PROBE_WITH_YTDLP -> {
-                                        // /p/ can be a photo, carousel, or video post. Probe it with
-                                        // yt-dlp first so video posts use the video engine while
-                                        // image-only posts remain in Gallery-DL.
-                                        scope.launch {
-                                            val hasVideo = withContext(Dispatchers.IO) {
-                                                DownloadUtil.fetchVideoInfoFromUrl(
-                                                    url = resolvedUrl,
-                                                    taskKey = "InstagramRoute_${UUID.randomUUID()}",
-                                                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
-                                                ).getOrNull()?.let { info ->
-                                                    InstagramMediaRouting.hasVideoStream(
-                                                        formats = info.formats,
-                                                        directVideoCodec = info.vcodec,
-                                                    )
-                                                } == true
-                                            }
-                                            if (hasVideo) {
-                                                dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
-                                            } else {
-                                                GalleryDlBehaviorPreference.setPendingHomeUrl(resolvedUrl)
-                                                onNavigateToGalleryDl()
-                                            }
-                                        }
-                                    }
-                                    InstagramMediaRouting.Route.GALLERY_DL -> {
-                                        // Profiles, photo posts and carousels remain handled by Gallery-DL.
-                                        if (InstagramMediaRouting.isInstagramUrl(resolvedUrl)) {
-                                            GalleryDlBehaviorPreference.setPendingHomeUrl(resolvedUrl)
-                                            onNavigateToGalleryDl()
-                                        } else {
-                                            // Non-Instagram URLs (including supported Telegram posts)
-                                            // stay on the normal yt-dlp route.
-                                            dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
-                                        }
-                                    }
-                                    InstagramMediaRouting.Route.NOT_INSTAGRAM -> {
-                                        // Telegram public video-post URLs stay on the existing yt-dlp path.
-                                        // yt-dlp's TelegramEmbedIE handles t.me/<channel>/<message-id>; Gallery-DL has no Telegram extractor.
-                                        dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
-                                    }
+                                if (InstagramMediaRouting.isInstagramUrl(resolvedUrl)) {
+                                    // Inspect metadata first; the popup's Download action continues
+                                    // through the same yt-dlp / Gallery-DL engine selection.
+                                    instagramPreviewRequestUrl = resolvedUrl
+                                    keyboardController?.hide()
+                                } else {
+                                    // Non-Instagram links (including Telegram) keep the normal yt-dlp flow.
+                                    dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
+                                    urlText = ""
+                                    keyboardController?.hide()
                                 }
-                                urlText = ""
-                                keyboardController?.hide()
                             }
                             urlText.isBlank() -> context.makeToast(R.string.url_empty)
                             else -> context.makeToast("Could not detect a valid URL")
@@ -1014,6 +1122,194 @@ fun NewHomePage(
                 )
             }
         }
+    }
+
+    if (instagramPreviewRequestUrl != null) {
+        val previewUrl = instagramPreviewRequestUrl.orEmpty()
+        val preview = instagramPreviewData
+
+        AlertDialog(
+            onDismissRequest = {
+                instagramPreviewRequestUrl = null
+                instagramPreviewData = null
+            },
+            icon = {
+                Icon(
+                    imageVector = Icons.Outlined.Link,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            title = {
+                Text(
+                    text = "Instagram Preview",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 440.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (instagramPreviewLoading) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(
+                            text = "Preparing preview…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (preview != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (preview.downloadRoute == InstagramMediaRouting.Route.YTDLP) {
+                                        Icons.Outlined.VideoLibrary
+                                    } else {
+                                        Icons.Outlined.Image
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = preview.mediaLabel,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "Download engine · ${preview.engineLabel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (preview.thumbnailUrl.startsWith("https://") || preview.thumbnailUrl.startsWith("http://")) {
+                            AsyncImage(
+                                model = preview.thumbnailUrl,
+                                contentDescription = "Instagram media preview",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(180.dp)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                contentScale = ContentScale.Crop,
+                            )
+                        }
+
+                        Text(
+                            text = preview.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (preview.author.isNotBlank()) {
+                            Text(
+                                text = "@${preview.author.removePrefix("@")}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        preview.itemCountLabel?.let { count ->
+                            Text(
+                                text = count,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        if (preview.description.isNotBlank()) {
+                            Text(
+                                text = preview.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        preview.warning?.takeIf(String::isNotBlank)?.let { warning ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                            ) {
+                                Text(
+                                    text = warning,
+                                    modifier = Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = previewUrl,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !instagramPreviewLoading,
+                    onClick = {
+                        val selectedPreview = instagramPreviewData
+                        val selectedUrl = instagramPreviewRequestUrl
+                        if (selectedPreview != null && !selectedUrl.isNullOrBlank()) {
+                            instagramPreviewRequestUrl = null
+                            instagramPreviewData = null
+                            urlText = ""
+                            keyboardController?.hide()
+
+                            when (selectedPreview.downloadRoute) {
+                                InstagramMediaRouting.Route.YTDLP -> {
+                                    dialogViewModel.postAction(Action.ShowSheet(listOf(selectedUrl)))
+                                }
+                                else -> {
+                                    GalleryDlBehaviorPreference.setPendingHomeUrl(selectedUrl)
+                                    onNavigateToGalleryDl()
+                                }
+                            }
+                        }
+                    },
+                ) {
+                    Text("Download")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        instagramPreviewRequestUrl = null
+                        instagramPreviewData = null
+                    },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+        )
     }
 
     // Download Dialog
