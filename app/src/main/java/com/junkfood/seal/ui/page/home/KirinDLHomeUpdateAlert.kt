@@ -63,19 +63,15 @@ fun KirinDLHomeUpdateAlert() {
         if (!PreferenceUtil.isAutoUpdateEnabled()) return@LaunchedEffect
 
         // Restore a valid cached Stable release immediately, then refresh it when due.
-        val cachedRelease = UpdateUtil.restoreCachedAvailableUpdate(context)
+        UpdateUtil.restoreCachedAvailableUpdate(context)
         if (
             UpdateUtil.shouldRunAutomaticUpdateCheck(
                 context = context,
                 intervalMs = DEFAULT_INTERVAL,
             )
         ) {
-            // checkForUpdateResult keeps the cached StateFlow value intact if the network fails.
-            UpdateUtil.checkForUpdateResult(context).onFailure {
-                if (cachedRelease != null) {
-                    // The cached release was already restored into availableAppUpdate above.
-                }
-            }
+            // A failed network request leaves the previously restored cached release available.
+            UpdateUtil.checkForUpdateResult(context)
         }
     }
 
