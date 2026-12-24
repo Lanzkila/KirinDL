@@ -158,6 +158,7 @@ import com.junkfood.seal.util.GalleryDlStore
 import com.junkfood.seal.util.GalleryDlBehaviorPreference
 import com.junkfood.seal.util.GalleryDlRunner
 import com.junkfood.seal.util.InstagramMediaRouting
+import com.junkfood.seal.util.TikTokMediaRouting
 // import com.junkfood.seal.util.instaloader.InstagramProfileRouting // disabled; Gallery-DL handles all Instagram URL types
 import com.junkfood.seal.util.HOME_RECENT_LIMIT
 import com.junkfood.seal.util.HOME_TRANSFER_DETAILS
@@ -213,14 +214,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
-private data class InstagramPreviewData(
+private enum class HomePreviewEngine {
+    YTDLP,
+    GALLERY_DL,
+}
+
+private enum class HomePreviewPlatform(val title: String) {
+    INSTAGRAM("Instagram Preview"),
+    TIKTOK("TikTok Preview"),
+}
+
+private data class HomePreviewRequest(
+    val platform: HomePreviewPlatform,
+    val url: String,
+)
+
+private data class SocialMediaPreviewData(
     val title: String,
     val author: String,
     val thumbnailUrl: String,
     val description: String,
     val mediaLabel: String,
     val engineLabel: String,
-    val downloadRoute: InstagramMediaRouting.Route,
+    val downloadEngine: HomePreviewEngine,
     val itemCountLabel: String? = null,
     val warning: String? = null,
 )
@@ -228,7 +244,7 @@ private data class InstagramPreviewData(
 private fun createInstagramVideoPreview(
     info: VideoInfo?,
     warning: String? = null,
-): InstagramPreviewData = InstagramPreviewData(
+): SocialMediaPreviewData = SocialMediaPreviewData(
     title = info?.title?.takeIf(String::isNotBlank) ?: "Instagram video",
     author = info?.uploaderId?.takeIf(String::isNotBlank)
         ?: info?.uploader?.takeIf(String::isNotBlank)
@@ -237,14 +253,14 @@ private fun createInstagramVideoPreview(
     description = info?.description?.takeIf(String::isNotBlank).orEmpty(),
     mediaLabel = "Video / Reel",
     engineLabel = "yt-dlp",
-    downloadRoute = InstagramMediaRouting.Route.YTDLP,
+    downloadEngine = HomePreviewEngine.YTDLP,
     warning = warning,
 )
 
 private fun createInstagramGalleryPreview(
     info: GalleryDlRunner.ExtractorInfo?,
     warning: String? = null,
-): InstagramPreviewData = InstagramPreviewData(
+): SocialMediaPreviewData = SocialMediaPreviewData(
     title = info?.title?.takeIf(String::isNotBlank) ?: "Instagram media",
     author = info?.author?.takeIf(String::isNotBlank).orEmpty(),
     thumbnailUrl = info?.thumbnailUrl?.takeIf(String::isNotBlank)
@@ -254,11 +270,56 @@ private fun createInstagramGalleryPreview(
     mediaLabel = info?.label?.takeIf(String::isNotBlank)
         ?: if (info?.isCollection == true) "Instagram collection" else "Instagram media",
     engineLabel = "Gallery-DL",
-    downloadRoute = InstagramMediaRouting.Route.GALLERY_DL,
+    downloadEngine = HomePreviewEngine.GALLERY_DL,
     itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
         ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
     warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
 )
+
+private fun createTikTokVideoPreview(
+    info: VideoInfo?,
+    warning: String? = null,
+): SocialMediaPreviewData = SocialMediaPreviewData(
+    title = info?.title?.takeIf(String::isNotBlank) ?: "TikTok video",
+    author = info?.uploaderId?.takeIf(String::isNotBlank)
+        ?: info?.uploader?.takeIf(String::isNotBlank)
+        ?: info?.channel?.takeIf(String::isNotBlank).orEmpty(),
+    thumbnailUrl = info?.thumbnail?.takeIf(String::isNotBlank).orEmpty(),
+    description = info?.description?.takeIf(String::isNotBlank).orEmpty(),
+    mediaLabel = "TikTok video",
+    engineLabel = "yt-dlp",
+    downloadEngine = HomePreviewEngine.YTDLP,
+    warning = warning,
+)
+
+private fun createTikTokGalleryPreview(
+    info: GalleryDlRunner.ExtractorInfo?,
+    warning: String? = null,
+): SocialMediaPreviewData = SocialMediaPreviewData(
+    title = info?.title?.takeIf(String::isNotBlank) ?: "TikTok media",
+    author = info?.author?.takeIf(String::isNotBlank).orEmpty(),
+    thumbnailUrl = info?.thumbnailUrl?.takeIf(String::isNotBlank)
+        ?: info?.previewItems?.firstOrNull()?.thumbnailUrl.orEmpty(),
+    description = info?.mediaType?.takeIf(String::isNotBlank)
+        ?: info?.label?.takeIf(String::isNotBlank).orEmpty(),
+    mediaLabel = info?.label?.takeIf(String::isNotBlank)
+        ?: if (info?.isCollection == true) "TikTok collection" else "TikTok photo / collection",
+    engineLabel = "Gallery-DL",
+    downloadEngine = HomePreviewEngine.GALLERY_DL,
+    itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
+        ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
+    warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
+)
+
+private fun galleryPreviewWarning(
+    result: Result<GalleryDlRunner.ExtractorInfo>,
+    fallback: String? = null,
+): String? {
+    val info = result.getOrNull()
+    return result.exceptionOrNull()?.localizedMessage
+        ?: info?.takeUnless { it.supported }?.preflightError?.takeIf(String::isNotBlank)
+        ?: fallback
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,98 +347,168 @@ fun NewHomePage(
     var showExitDialog by remember { mutableStateOf(false) }
     var urlText by remember { mutableStateOf("") }
     val keyboardController = LocalSoftwareKeyboardController.current
-    var instagramPreviewRequestUrl by remember { mutableStateOf<String?>(null) }
-    var instagramPreviewData by remember { mutableStateOf<InstagramPreviewData?>(null) }
-    var instagramPreviewLoading by remember { mutableStateOf(false) }
+    var socialPreviewRequest by remember { mutableStateOf<HomePreviewRequest?>(null) }
+    var socialPreviewData by remember { mutableStateOf<SocialMediaPreviewData?>(null) }
+    var socialPreviewLoading by remember { mutableStateOf(false) }
 
-    LaunchedEffect(instagramPreviewRequestUrl) {
-        val previewUrl = instagramPreviewRequestUrl ?: return@LaunchedEffect
-        instagramPreviewLoading = true
-        instagramPreviewData = null
+    LaunchedEffect(socialPreviewRequest) {
+        val request = socialPreviewRequest ?: return@LaunchedEffect
+        val previewUrl = request.url
+        socialPreviewLoading = true
+        socialPreviewData = null
 
         try {
             val requestJob = currentCoroutineContext()[Job]
             val preview = withContext(Dispatchers.IO) {
-                when (InstagramMediaRouting.routeFor(previewUrl)) {
-                    InstagramMediaRouting.Route.YTDLP -> {
-                        val result = DownloadUtil.fetchVideoInfoFromUrl(
-                            url = previewUrl,
-                            taskKey = "InstagramPreview_${UUID.randomUUID()}",
-                            preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
-                            cancellationCheck = { requestJob?.ensureActive() },
-                        )
-                        createInstagramVideoPreview(
-                            info = result.getOrNull(),
-                            warning = result.exceptionOrNull()?.localizedMessage
-                                ?: if (result.isFailure) "Preview details are unavailable. You can still continue with yt-dlp." else null,
-                        )
-                    }
+                when (request.platform) {
+                    HomePreviewPlatform.INSTAGRAM -> {
+                        when (InstagramMediaRouting.routeFor(previewUrl)) {
+                            InstagramMediaRouting.Route.YTDLP -> {
+                                val result = DownloadUtil.fetchVideoInfoFromUrl(
+                                    url = previewUrl,
+                                    taskKey = "InstagramPreview_${UUID.randomUUID()}",
+                                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                                    cancellationCheck = { requestJob?.ensureActive() },
+                                )
+                                createInstagramVideoPreview(
+                                    info = result.getOrNull(),
+                                    warning = result.exceptionOrNull()?.localizedMessage
+                                        ?: if (result.isFailure) "Preview details are unavailable. You can still continue with yt-dlp." else null,
+                                )
+                            }
 
-                    InstagramMediaRouting.Route.PROBE_WITH_YTDLP -> {
-                        val videoResult = DownloadUtil.fetchVideoInfoFromUrl(
-                            url = previewUrl,
-                            taskKey = "InstagramPreview_${UUID.randomUUID()}",
-                            preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
-                            cancellationCheck = { requestJob?.ensureActive() },
-                        )
-                        val videoInfo = videoResult.getOrNull()
-                        if (videoInfo != null && InstagramMediaRouting.hasVideoStream(
-                                formats = videoInfo.formats,
-                                directVideoCodec = videoInfo.vcodec,
-                            )
-                        ) {
-                            createInstagramVideoPreview(videoInfo)
-                        } else {
-                            val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
-                            createInstagramGalleryPreview(
-                                info = galleryResult.getOrNull(),
-                                warning = galleryResult.exceptionOrNull()?.localizedMessage,
-                            )
+                            InstagramMediaRouting.Route.PROBE_WITH_YTDLP -> {
+                                val videoResult = DownloadUtil.fetchVideoInfoFromUrl(
+                                    url = previewUrl,
+                                    taskKey = "InstagramPreview_${UUID.randomUUID()}",
+                                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                                    cancellationCheck = { requestJob?.ensureActive() },
+                                )
+                                val videoInfo = videoResult.getOrNull()
+                                if (videoInfo != null && InstagramMediaRouting.hasVideoStream(
+                                        formats = videoInfo.formats,
+                                        directVideoCodec = videoInfo.vcodec,
+                                    )
+                                ) {
+                                    createInstagramVideoPreview(videoInfo)
+                                } else {
+                                    val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                                    createInstagramGalleryPreview(
+                                        info = galleryResult.getOrNull(),
+                                        warning = galleryPreviewWarning(
+                                            galleryResult,
+                                            videoResult.exceptionOrNull()?.localizedMessage,
+                                        ),
+                                    )
+                                }
+                            }
+
+                            InstagramMediaRouting.Route.GALLERY_DL -> {
+                                val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                                createInstagramGalleryPreview(
+                                    info = galleryResult.getOrNull(),
+                                    warning = galleryPreviewWarning(galleryResult),
+                                )
+                            }
+
+                            InstagramMediaRouting.Route.NOT_INSTAGRAM -> {
+                                createInstagramVideoPreview(
+                                    info = null,
+                                    warning = "This link is not recognized as an Instagram URL.",
+                                )
+                            }
                         }
                     }
 
-                    InstagramMediaRouting.Route.GALLERY_DL -> {
-                        val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
-                        createInstagramGalleryPreview(
-                            info = galleryResult.getOrNull(),
-                            warning = galleryResult.exceptionOrNull()?.localizedMessage,
-                        )
-                    }
+                    HomePreviewPlatform.TIKTOK -> {
+                        when (TikTokMediaRouting.routeFor(previewUrl)) {
+                            TikTokMediaRouting.Route.YTDLP -> {
+                                val result = DownloadUtil.fetchVideoInfoFromUrl(
+                                    url = previewUrl,
+                                    taskKey = "TikTokPreview_${UUID.randomUUID()}",
+                                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                                    cancellationCheck = { requestJob?.ensureActive() },
+                                )
+                                createTikTokVideoPreview(
+                                    info = result.getOrNull(),
+                                    warning = result.exceptionOrNull()?.localizedMessage
+                                        ?: if (result.isFailure) "Preview details are unavailable. You can still continue with yt-dlp." else null,
+                                )
+                            }
 
-                    InstagramMediaRouting.Route.NOT_INSTAGRAM -> {
-                        createInstagramVideoPreview(
-                            info = null,
-                            warning = "This link is not recognized as an Instagram URL.",
-                        )
+                            TikTokMediaRouting.Route.GALLERY_DL -> {
+                                val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                                createTikTokGalleryPreview(
+                                    info = galleryResult.getOrNull(),
+                                    warning = galleryPreviewWarning(galleryResult),
+                                )
+                            }
+
+                            TikTokMediaRouting.Route.PROBE_WITH_YTDLP -> {
+                                val videoResult = DownloadUtil.fetchVideoInfoFromUrl(
+                                    url = previewUrl,
+                                    taskKey = "TikTokPreview_${UUID.randomUUID()}",
+                                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                                    cancellationCheck = { requestJob?.ensureActive() },
+                                )
+                                val videoInfo = videoResult.getOrNull()
+                                if (videoInfo != null && InstagramMediaRouting.hasVideoStream(
+                                        formats = videoInfo.formats,
+                                        directVideoCodec = videoInfo.vcodec,
+                                    )
+                                ) {
+                                    createTikTokVideoPreview(videoInfo)
+                                } else {
+                                    val galleryResult = GalleryDlRunner.inspectUrl(context, previewUrl)
+                                    createTikTokGalleryPreview(
+                                        info = galleryResult.getOrNull(),
+                                        warning = galleryPreviewWarning(
+                                            galleryResult,
+                                            videoResult.exceptionOrNull()?.localizedMessage,
+                                        ),
+                                    )
+                                }
+                            }
+
+                            TikTokMediaRouting.Route.NOT_TIKTOK -> {
+                                createTikTokVideoPreview(
+                                    info = null,
+                                    warning = "This link is not recognized as a TikTok URL.",
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            if (instagramPreviewRequestUrl == previewUrl) {
-                instagramPreviewData = preview
+            if (socialPreviewRequest == request) {
+                socialPreviewData = preview
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            if (instagramPreviewRequestUrl == previewUrl) {
-                instagramPreviewData =
-                    if (InstagramMediaRouting.routeFor(previewUrl) == InstagramMediaRouting.Route.YTDLP) {
-                        createInstagramVideoPreview(
-                            info = null,
-                            warning = error.localizedMessage
-                                ?: "Preview details are unavailable. You can still continue with yt-dlp.",
-                        )
-                    } else {
-                        createInstagramGalleryPreview(
-                            info = null,
-                            warning = error.localizedMessage
-                                ?: "Preview details are unavailable. You can still continue with Gallery-DL.",
-                        )
+            if (socialPreviewRequest == request) {
+                val warning = error.localizedMessage ?: "Preview details are unavailable."
+                socialPreviewData =
+                    when (request.platform) {
+                        HomePreviewPlatform.INSTAGRAM ->
+                            if (InstagramMediaRouting.routeFor(previewUrl) == InstagramMediaRouting.Route.YTDLP) {
+                                createInstagramVideoPreview(info = null, warning = warning)
+                            } else {
+                                createInstagramGalleryPreview(info = null, warning = warning)
+                            }
+
+                        HomePreviewPlatform.TIKTOK ->
+                            if (TikTokMediaRouting.routeFor(previewUrl) == TikTokMediaRouting.Route.YTDLP) {
+                                createTikTokVideoPreview(info = null, warning = warning)
+                            } else {
+                                createTikTokGalleryPreview(info = null, warning = warning)
+                            }
                     }
             }
         } finally {
-            if (instagramPreviewRequestUrl == previewUrl) {
-                instagramPreviewLoading = false
+            if (socialPreviewRequest == request) {
+                socialPreviewLoading = false
             }
         }
     }
@@ -1058,16 +1189,29 @@ fun NewHomePage(
                         when {
                             resolvedUrl != null -> {
                                 view.slightHapticFeedback()
-                                if (InstagramMediaRouting.isInstagramUrl(resolvedUrl)) {
-                                    // Inspect metadata first; the popup's Download action continues
-                                    // through the same yt-dlp / Gallery-DL engine selection.
-                                    instagramPreviewRequestUrl = resolvedUrl
-                                    keyboardController?.hide()
-                                } else {
-                                    // Non-Instagram links (including Telegram) keep the normal yt-dlp flow.
-                                    dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
-                                    urlText = ""
-                                    keyboardController?.hide()
+                                when {
+                                    InstagramMediaRouting.isInstagramUrl(resolvedUrl) -> {
+                                        socialPreviewRequest = HomePreviewRequest(
+                                            platform = HomePreviewPlatform.INSTAGRAM,
+                                            url = resolvedUrl,
+                                        )
+                                        keyboardController?.hide()
+                                    }
+
+                                    TikTokMediaRouting.isTikTokUrl(resolvedUrl) -> {
+                                        socialPreviewRequest = HomePreviewRequest(
+                                            platform = HomePreviewPlatform.TIKTOK,
+                                            url = resolvedUrl,
+                                        )
+                                        keyboardController?.hide()
+                                    }
+
+                                    else -> {
+                                        // Non-Instagram/TikTok links (including Telegram) keep the normal yt-dlp flow.
+                                        dialogViewModel.postAction(Action.ShowSheet(listOf(resolvedUrl)))
+                                        urlText = ""
+                                        keyboardController?.hide()
+                                    }
                                 }
                             }
                             urlText.isBlank() -> context.makeToast(R.string.url_empty)
@@ -1124,14 +1268,15 @@ fun NewHomePage(
         }
     }
 
-    if (instagramPreviewRequestUrl != null) {
-        val previewUrl = instagramPreviewRequestUrl.orEmpty()
-        val preview = instagramPreviewData
+    if (socialPreviewRequest != null) {
+        val previewRequest = socialPreviewRequest
+        val previewUrl = previewRequest?.url.orEmpty()
+        val preview = socialPreviewData
 
         AlertDialog(
             onDismissRequest = {
-                instagramPreviewRequestUrl = null
-                instagramPreviewData = null
+                socialPreviewRequest = null
+                socialPreviewData = null
             },
             icon = {
                 Icon(
@@ -1142,7 +1287,7 @@ fun NewHomePage(
             },
             title = {
                 Text(
-                    text = "Instagram Preview",
+                    text = previewRequest?.platform?.title ?: "Media Preview",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1155,7 +1300,7 @@ fun NewHomePage(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (instagramPreviewLoading) {
+                    if (socialPreviewLoading) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(
                             text = "Preparing preview…",
@@ -1176,7 +1321,7 @@ fun NewHomePage(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Icon(
-                                    imageVector = if (preview.downloadRoute == InstagramMediaRouting.Route.YTDLP) {
+                                    imageVector = if (preview.downloadEngine == HomePreviewEngine.YTDLP) {
                                         Icons.Outlined.VideoLibrary
                                     } else {
                                         Icons.Outlined.Image
@@ -1206,7 +1351,7 @@ fun NewHomePage(
                         if (preview.thumbnailUrl.startsWith("https://") || preview.thumbnailUrl.startsWith("http://")) {
                             AsyncImage(
                                 model = preview.thumbnailUrl,
-                                contentDescription = "Instagram media preview",
+                                contentDescription = "${previewRequest?.platform?.name ?: "Social"} media preview",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(180.dp)
@@ -1272,21 +1417,22 @@ fun NewHomePage(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !instagramPreviewLoading,
+                    enabled = !socialPreviewLoading,
                     onClick = {
-                        val selectedPreview = instagramPreviewData
-                        val selectedUrl = instagramPreviewRequestUrl
+                        val selectedPreview = socialPreviewData
+                        val selectedRequest = socialPreviewRequest
+                        val selectedUrl = selectedRequest?.url
                         if (selectedPreview != null && !selectedUrl.isNullOrBlank()) {
-                            instagramPreviewRequestUrl = null
-                            instagramPreviewData = null
+                            socialPreviewRequest = null
+                            socialPreviewData = null
                             urlText = ""
                             keyboardController?.hide()
 
-                            when (selectedPreview.downloadRoute) {
-                                InstagramMediaRouting.Route.YTDLP -> {
+                            when (selectedPreview.downloadEngine) {
+                                HomePreviewEngine.YTDLP -> {
                                     dialogViewModel.postAction(Action.ShowSheet(listOf(selectedUrl)))
                                 }
-                                else -> {
+                                HomePreviewEngine.GALLERY_DL -> {
                                     GalleryDlBehaviorPreference.setPendingHomeUrl(selectedUrl)
                                     onNavigateToGalleryDl()
                                 }
@@ -1300,8 +1446,8 @@ fun NewHomePage(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        instagramPreviewRequestUrl = null
-                        instagramPreviewData = null
+                        socialPreviewRequest = null
+                        socialPreviewData = null
                     },
                 ) {
                     Text(stringResource(R.string.cancel))
