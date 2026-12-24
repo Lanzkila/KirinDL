@@ -608,17 +608,17 @@ private fun SavedSourcesIntroCard() {
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
-                        "Browse saved feeds, channels, playlists, collections and galleries.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    // Text(
+                    //     "Browse saved feeds, channels, playlists, collections and galleries.",
+                    //     style = MaterialTheme.typography.bodySmall,
+                    //     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // )
                 }
             }
-            Text(
-                "Supports HTTP(S) collection sources through yt-dlp or gallery-dl. Direct single-video URLs stay in Home or Kirin Search.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            // Text(
+            //     "Supports HTTP(S) collection sources through yt-dlp or gallery-dl. Direct single-video URLs stay in Home or Kirin Search.",
+            //     style = MaterialTheme.typography.bodyMedium,
+            // )
         }
     }
 }
