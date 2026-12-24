@@ -1105,9 +1105,9 @@ fun NewHomePage(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Morphe home update alert dimatikan sementara.
-            // Semua kod disimpan berasingan dalam MorpheHomeUpdateAlert.kt.
-            // Aktifkan semula dengan menambah item { MorpheHomeUpdateAlert() } di sini.
+            item(key = "kirindl_home_stable_update") {
+                KirinDLHomeUpdateAlert()
+            }
 
             // KirinDL branding
             item {
