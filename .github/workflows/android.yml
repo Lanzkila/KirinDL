@@ -270,7 +270,7 @@ jobs:
 
               base_notes = base_notes_file.read_text(encoding="utf-8")
               heading_pattern = (
-                  rf"(?m)^#\\s+KirinDL\\s+v?{re.escape(base_version)}\\s*$"
+                  rf"(?m)^#\s+KirinDL\s+v?{re.escape(base_version)}\s*$"
               )
               updated_notes, count = re.subn(
                   heading_pattern,
