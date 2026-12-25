@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Prepare KirinDL v3.2.7.1 release notes and version (`cde51264`)
 - Fix missing Compose remember import (`8db262cd`)
 - Resolve notification update version before showing details (`f03afdbd`)
 - Reuse AppEntry update dialog from Home alert (`1da5f6c6`)
