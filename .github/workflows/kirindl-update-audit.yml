@@ -249,11 +249,13 @@ jobs:
                   and re.search(r"(?m)^  push:", event_section) is not None,
                   "Release workflow supports manual dispatch and the assistant-friendly push trigger",
               )
+              trigger_entries = {
+                  "- .github/triggers/release.trigger",
+                  "- '.github/triggers/release.trigger'",
+                  '- ".github/triggers/release.trigger"',
+              }
               check(
-                  re.search(
-                      r"(?m)^\\s+- ['\\"]?\\.github/triggers/release\\.trigger['\\"]?\\s*$",
-                      event_section,
-                  ) is not None,
+                  any(line.strip() in trigger_entries for line in event_section.splitlines()),
                   "Release workflow listens to the single release.trigger path",
               )
               check(
