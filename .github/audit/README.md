@@ -33,7 +33,7 @@ The audit checks:
 
 - The audit does not sign, build, or publish Release APKs.
 - It does not create or update GitHub Releases.
-- Do not edit a release trigger to start the audit; use the audit workflow's manual dispatch.
+- Do not edit the release workflow to start the audit; use the audit workflow's manual dispatch.
 - A passed audit covers the listed checks; it does not prove the absence of every runtime issue or replace phone testing.
 
 ## Useful links
