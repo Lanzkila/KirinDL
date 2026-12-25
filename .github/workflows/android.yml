@@ -1,34 +1,14 @@
 name: KirinDL Release
-run-name: ${{ inputs.run_title != '' && format('{0} — {1}', inputs.release_channel == 'stable' && 'Stable' || 'Pre-release', inputs.run_title) || (github.event.head_commit.message || (inputs.release_channel == 'stable' && 'Publish KirinDL Stable' || 'Publish KirinDL Pre-release')) }}
+run-name: ${{ inputs.run_title != '' && format('Pre-release — {0}', inputs.run_title) || 'Publish KirinDL Pre-release' }}
 
 on:
   workflow_dispatch:
     inputs:
-      publish_release:
-        description: "Publish the signed build as a GitHub Release after all checks pass"
-        required: true
-        default: true
-        type: boolean
-      release_channel:
-        description: "Publish as a Pre-release for phone testing or Stable"
-        required: true
-        default: "prerelease"
-        type: choice
-        options:
-          - prerelease
-          - stable
       run_title:
         description: "Optional custom title shown in the GitHub Actions run list only"
         required: false
         default: ""
         type: string
-
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/triggers/prerelease.trigger'
-      - '.github/triggers/stable.trigger'
 
 permissions:
   contents: write
@@ -72,61 +52,16 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Resolve release channel
+      - name: Set release channel
         id: channel
-        shell: python
-        env:
-          INPUT_RELEASE_CHANNEL: ${{ inputs.release_channel }}
-          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        shell: bash
         run: |
-          import os
-          import subprocess
-
-          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
-          if event_name == "push":
-              before = os.environ.get("GITHUB_EVENT_BEFORE", "").strip()
-              after = os.environ["GITHUB_SHA"]
-              if before and set(before) != {"0"}:
-                  changed_files = subprocess.check_output(
-                      ["git", "diff", "--name-only", before, after],
-                      text=True,
-                  ).splitlines()
-              else:
-                  changed_files = subprocess.check_output(
-                      ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", after],
-                      text=True,
-                  ).splitlines()
-
-              changed = set(changed_files)
-              trigger_channels = {
-                  ".github/triggers/prerelease.trigger": "prerelease",
-                  ".github/triggers/stable.trigger": "stable",
-              }
-              selected = [
-                  channel
-                  for path, channel in trigger_channels.items()
-                  if path in changed
-              ]
-              if len(selected) != 1:
-                  raise SystemExit(
-                      "A release push must modify exactly one trigger file: "
-                      ".github/triggers/prerelease.trigger OR "
-                      ".github/triggers/stable.trigger"
-                  )
-              channel = selected[0]
-          else:
-              channel = (os.environ.get("INPUT_RELEASE_CHANNEL") or "prerelease").strip().lower()
-
-          if channel not in {"stable", "prerelease"}:
-              raise SystemExit(f"Unsupported KirinDL release channel: {channel}")
-
-          is_prerelease = channel == "prerelease"
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"channel={channel}\n")
-              out.write(f"prerelease={'true' if is_prerelease else 'false'}\n")
-              out.write(f"make_latest={'false' if is_prerelease else 'true'}\n")
-
-          print(f"KirinDL release channel: {channel}")
+          {
+            echo "channel=prerelease"
+            echo "prerelease=true"
+            echo "make_latest=false"
+          } >> "$GITHUB_OUTPUT"
+          echo "KirinDL release channel: Pre-release"
 
       - name: Resolve next release version
         id: version
@@ -293,7 +228,6 @@ jobs:
           print(f"Staged KirinDL release version {release_version} ({version_code})")
 
       - name: Validate release notes
-        if: ${{ github.event_name == 'push' || inputs.publish_release }}
         shell: bash
         env:
           RELEASE_NOTES_PATH: ${{ steps.version.outputs.release_notes_path }}
@@ -425,7 +359,6 @@ jobs:
           echo "Verified Universal, ARM64-v8a, ARMv7, x86 and x86_64 Release APKs."
 
       - name: Publish GitHub Release
-        if: ${{ github.event_name == 'push' || inputs.publish_release }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
