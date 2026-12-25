@@ -37,6 +37,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -544,17 +545,9 @@ private fun CenterFilterPanel(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CenterMetrics(
-                active = active,
-                queued = queued,
-                paused = paused,
-                failed = failed,
-                downloaded = downloaded,
-            )
-
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
@@ -575,6 +568,11 @@ private fun CenterFilterPanel(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
 
             Row(
@@ -630,6 +628,19 @@ private fun CenterFilterPanel(
                     }
                 }
             }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+
+            CenterMetrics(
+                active = active,
+                queued = queued,
+                paused = paused,
+                failed = failed,
+                downloaded = downloaded,
+            )
         }
     }
 }
