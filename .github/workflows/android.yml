@@ -27,7 +27,8 @@ on:
     branches:
       - main
     paths:
-      - '.github/triggers/release.trigger'
+      - '.github/triggers/prerelease.trigger'
+      - '.github/triggers/stable.trigger'
 
 permissions:
   contents: write
@@ -76,13 +77,43 @@ jobs:
         shell: python
         env:
           INPUT_RELEASE_CHANNEL: ${{ inputs.release_channel }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           import os
+          import subprocess
 
           event_name = os.environ.get("GITHUB_EVENT_NAME", "")
           if event_name == "push":
-              # The existing release.trigger path is the Stable publishing route.
-              channel = "stable"
+              before = os.environ.get("GITHUB_EVENT_BEFORE", "").strip()
+              after = os.environ["GITHUB_SHA"]
+              if before and set(before) != {"0"}:
+                  changed_files = subprocess.check_output(
+                      ["git", "diff", "--name-only", before, after],
+                      text=True,
+                  ).splitlines()
+              else:
+                  changed_files = subprocess.check_output(
+                      ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", after],
+                      text=True,
+                  ).splitlines()
+
+              changed = set(changed_files)
+              trigger_channels = {
+                  ".github/triggers/prerelease.trigger": "prerelease",
+                  ".github/triggers/stable.trigger": "stable",
+              }
+              selected = [
+                  channel
+                  for path, channel in trigger_channels.items()
+                  if path in changed
+              ]
+              if len(selected) != 1:
+                  raise SystemExit(
+                      "A release push must modify exactly one trigger file: "
+                      ".github/triggers/prerelease.trigger OR "
+                      ".github/triggers/stable.trigger"
+                  )
+              channel = selected[0]
           else:
               channel = (os.environ.get("INPUT_RELEASE_CHANNEL") or "prerelease").strip().lower()
 
