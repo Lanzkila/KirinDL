@@ -188,6 +188,8 @@ object NotificationUtil {
         val intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_UPDATE_DIALOG, true)
+                .putExtra(MainActivity.EXTRA_UPDATE_RELEASE_TAG, release.tagName ?: release.name)
         val pendingIntent =
             PendingIntent.getActivity(
                 context,
