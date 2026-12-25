@@ -123,10 +123,10 @@ with YoutubeDL({'quiet': True, 'extractor_args': {'bilibili': {'kirin_cdn_attemp
         self.assertEqual(
             result.returncode,
             0,
-            'yt-dlp CLI plugin discovery failed.\\n'
-            f'Search root: {BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT}\\n'
-            f'STDOUT:\\n{result.stdout}\\n'
-            f'STDERR:\\n{result.stderr}',
+            'yt-dlp CLI plugin discovery failed.\n'
+            f'Search root: {BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT}\n'
+            f'STDOUT:\n{result.stdout}\n'
+            f'STDERR:\n{result.stderr}',
         )
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
