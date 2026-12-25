@@ -181,6 +181,7 @@ import com.junkfood.seal.util.BatteryUtil
 import com.junkfood.seal.util.VideoInfo
 import com.junkfood.seal.util.PreferenceUtil.getInt
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
+import com.junkfood.seal.util.UpdateUtil
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -441,6 +442,7 @@ fun NewHomePage(
     onNavigateToThumbnailDownload: () -> Unit = {},
     onNavigateToCommentDownload: () -> Unit = {},
     onNavigateToGalleryDl: () -> Unit = {},
+    onOpenAppUpdate: (UpdateUtil.Release) -> Unit = {},
     dialogViewModel: DownloadDialogViewModel,
     downloader: DownloaderV2 = koinInject(),
 ) {
@@ -1266,7 +1268,7 @@ fun NewHomePage(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "kirindl_home_stable_update") {
-                KirinDLHomeUpdateAlert()
+                KirinDLHomeUpdateAlert(onOpenUpdate = onOpenAppUpdate)
             }
 
             // KirinDL branding
