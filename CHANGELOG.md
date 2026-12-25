@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Redesign social media pre-download preview (`d52a0290`)
 - Prepare KirinDL v3.2.7.1 release notes and version (`cde51264`)
 - Fix missing Compose remember import (`8db262cd`)
 - Resolve notification update version before showing details (`f03afdbd`)
@@ -16,67 +17,6 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 - Handle update notification launches after app unlock (`7eaa4ea5`)
 - Open shared update dialog from notification (`5f9d2310`)
 - Wire shared app update dialog requests (`4ccd1dcf`)
-- Handle Twitter Spaces and preview fallback correctly (`27ded09f`)
-- Add Twitch and Twitter media preview popups (`a7d37dfb`)
-- Respect automatic update preference on Home (`b9c52f77`)
-- Remove obsolete Morphe Home update alert (`34530344`)
-- Simplify cached Home update refresh (`f4b2d81e`)
-- Clean Home update alert state handling (`b5958c67`)
-- Show KirinDL Stable update alert on Home (`8e566873`)
-- Add native KirinDL Home Stable update alert (`77ad182e`)
-- Refine circular wave path rendering (`f3203da6`)
-- Use KirinDL wave indicator in App Update (`d7ea3e5c`)
-- Use animated wave progress for in-app updates (`6baee09c`)
-- Add KirinDL animated wave update indicator (`3acda484`)
-- Remove old nested yt-dlp plugin asset path (`a549926c`)
-- Update Bilibili plugin asset path (`041bdaa6`)
-- Shorten bundled yt-dlp plugin asset path (`03b29e6d`)
-- Cover TikTok shared profile URL routing (`df5a4060`)
-- Route TikTok profile share URLs through Gallery-DL (`bc37f187`)
-- Share video stream detection across social previews (`7d511650`)
-- Recognize legacy TikTok video path routing (`9e16cb8c`)
-- Add TikTok preview popup and preserve Instagram routing (`3a8a31c1`)
-- Test TikTok video and photo engine routing (`1110750c`)
-- Add TikTok media engine routing for Home preview (`21f381b7`)
-- Add native Instagram preview popup before download (`e819ec34`)
-- Keep dynamic Home footer compatible with minSdk 24 (`1a73782e`)
-- Match Home copyright year logic with Android reference (`833da586`)
-- Add dynamic copyright year footer to Home (`84334363`)
-- Comment out Topic songs helper text (`e003120c`)
-- Make Kirin Search source tabs equal width (`953131b5`)
-- Comment out Global Feed intro descriptions (`903a772b`)
-
-## 2026-12-23
-
-### ✦ Recent changes
-
-- fix(about): separate Stable and Pre-release notes from same repo (`f76ee769`)
-- restore: keep Stable and Pre-release update features (`80156452`)
-- revert: restore app code and clear v3.2.7 release notes (`62202d4c`)
-
-## 2026-12-22
-
-### ✦ Recent changes
-
-- Fix About pre-release notes source to use KirinDL fork (`b1f5711f`)
-- Restore About pre-release notes card (`876443f8`)
-- Add About-only Dev pre-release notes reader (`5ca70b0b`)
-- Set KirinDL 3.2.7 Android version code (`9c2c4769`)
-- Bump KirinDL Stable version to 3.2.7 (`1371c079`)
-- Keep Android status bar icons white in dark app theme (`31c6e8c5`)
-- Format status bar theme imports (`333ed918`)
-- Fix Android status bar icon contrast with app surface (`d7bbb34b`)
-- ui(about): remove Dev pre-release notes from Stable About page (`54b2d1be`)
-- ui(settings): remove Stable to Dev update channel selector (`f3f0003a`)
-- refactor(updater): disconnect Stable app from Dev release channel (`4cf56e30`)
-
-## 2026-12-03
-
-### ✦ Recent changes
-
-- fix(update): select matching Stable or Dev update channel after app switch (`fa654510`)
-- ci: separate Dev prerelease pipeline from Stable repository (`da4c98aa`)
-- fix(update): route Dev pre-releases to the dedicated repository (`2720acac`)
 
 <!-- KIRIN-AUTO-CHANGELOG:END -->
 
