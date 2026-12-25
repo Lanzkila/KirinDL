@@ -1,5 +1,5 @@
 name: KirinDL Release
-run-name: ${{ inputs.run_title != '' && format('Pre-release — {0}', inputs.run_title) || 'Publish KirinDL Pre-release' }}
+run-name: ${{ inputs.run_title != '' && format('Pre-release — {0}', inputs.run_title) || (github.event.head_commit.message || 'Publish KirinDL Pre-release') }}
 
 on:
   workflow_dispatch:
@@ -9,6 +9,13 @@ on:
         required: false
         default: ""
         type: string
+
+  # Assistant-friendly trigger: changing this single file starts a Pre-release build.
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/triggers/release.trigger'
 
 permissions:
   contents: write
