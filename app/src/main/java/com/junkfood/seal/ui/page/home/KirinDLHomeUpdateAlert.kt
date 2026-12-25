@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.junkfood.seal.ui.page.UpdateDialog
 import com.junkfood.seal.util.DEFAULT_INTERVAL
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.UpdateUtil
@@ -45,7 +44,7 @@ private const val KEY_DISMISSED_STABLE_RELEASE = "dismissed_stable_release"
  * remains an independent manual entry point, so dismissing this alert never blocks a manual check.
  */
 @Composable
-fun KirinDLHomeUpdateAlert() {
+fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release) -> Unit) {
     val context = LocalContext.current
     val automaticChecksEnabled = PreferenceUtil.isAutoUpdateEnabled()
     val availableUpdate by UpdateUtil.availableAppUpdate.collectAsStateWithLifecycle()
@@ -57,9 +56,6 @@ fun KirinDLHomeUpdateAlert() {
     var dismissedReleaseKey by remember(preferences) {
         mutableStateOf(preferences.getString(KEY_DISMISSED_STABLE_RELEASE, null))
     }
-    var selectedRelease by remember { mutableStateOf<UpdateUtil.Release?>(null) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
-
     LaunchedEffect(context, automaticChecksEnabled) {
         if (!automaticChecksEnabled) return@LaunchedEffect
 
@@ -89,8 +85,7 @@ fun KirinDLHomeUpdateAlert() {
         HomeUpdateAlertCard(
             release = stableRelease,
             onOpen = {
-                selectedRelease = stableRelease
-                showUpdateDialog = true
+                onOpenUpdate(stableRelease)
             },
             onDismiss = {
                 val key = stableReleaseKey(stableRelease)
@@ -100,25 +95,6 @@ fun KirinDLHomeUpdateAlert() {
         )
     }
 
-    selectedRelease?.takeIf { showUpdateDialog }?.let { release ->
-        UpdateDialog(
-            onDismissRequest = {
-                // Later/Cancel hides this Stable release on Home only. About can still find it.
-                val key = stableReleaseKey(release)
-                dismissedReleaseKey = key
-                preferences.edit().putString(KEY_DISMISSED_STABLE_RELEASE, key).apply()
-                showUpdateDialog = false
-                selectedRelease = null
-            },
-            release = release,
-            isUpdateAvailable = true,
-            useInAppUpdate = true,
-            onUpdateLaunched = {
-                // Do not dismiss the release: the user may cancel Android's package installer.
-                showUpdateDialog = false
-            },
-        )
-    }
 }
 
 @Composable
