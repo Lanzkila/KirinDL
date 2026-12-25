@@ -266,9 +266,13 @@ jobs:
               )
               publish_section = body.split("- name: Publish GitHub Release", 1)
               if len(publish_section) == 2:
-                  publish_step = publish_section[1].split("\n      - name:", 1)[0]
+                  publish_step_lines = publish_section[1].splitlines()
+                  for index, line in enumerate(publish_step_lines):
+                      if line.startswith("      - name:"):
+                          publish_step_lines = publish_step_lines[:index]
+                          break
                   check(
-                      re.search(r"(?m)^\\s+if:", publish_step) is None,
+                      not any(line.strip().startswith("if:") for line in publish_step_lines),
                       "Validated APKs are always published by the release workflow",
                   )
               else:
