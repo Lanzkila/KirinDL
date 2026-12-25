@@ -7,6 +7,12 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Reuse AppEntry update dialog from Home alert (`1da5f6c6`)
+- Route Home update card into shared update dialog (`c26aeec7`)
+- Host one update dialog for Home and notification entry points (`03fd0d15`)
+- Handle update notification launches after app unlock (`7eaa4ea5`)
+- Open shared update dialog from notification (`5f9d2310`)
+- Wire shared app update dialog requests (`4ccd1dcf`)
 - Handle Twitter Spaces and preview fallback correctly (`27ded09f`)
 - Add Twitch and Twitter media preview popups (`a7d37dfb`)
 - Respect automatic update preference on Home (`b9c52f77`)
