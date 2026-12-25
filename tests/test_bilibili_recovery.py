@@ -3,6 +3,7 @@ import copy
 import hashlib
 import importlib
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -16,8 +17,21 @@ from urllib.parse import urlsplit
 import yt_dlp
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BUNDLED_YTDLP_PLUGIN_ROOT = ROOT / 'app/src/main/assets/kirin'
-sys.path.insert(0, str(BUNDLED_YTDLP_PLUGIN_ROOT))
+BUNDLED_YTDLP_PLUGIN_PACKAGE_ROOT = ROOT / 'app/src/main/assets/kirin'
+PLUGIN_SEARCH_ROOT = pathlib.Path(
+    os.environ.get(
+        'KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT',
+        'app/src/main/assets',
+    )
+)
+if not PLUGIN_SEARCH_ROOT.is_absolute():
+    PLUGIN_SEARCH_ROOT = ROOT / PLUGIN_SEARCH_ROOT
+BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT = PLUGIN_SEARCH_ROOT.resolve()
+if not BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT.is_dir():
+    raise RuntimeError(
+        f'yt-dlp plugin search root does not exist: {BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT}'
+    )
+sys.path.insert(0, str(BUNDLED_YTDLP_PLUGIN_PACKAGE_ROOT))
 plugin = importlib.import_module('yt_dlp_plugins.extractor.kirin_bilibili')
 
 
@@ -86,8 +100,34 @@ with YoutubeDL({'quiet': True, 'extractor_args': {'bilibili': {'kirin_cdn_attemp
     formats = ie.extract_formats({'dash': {'video': [{'id': 80, 'baseUrl': 'https://a.test/1-100026.m4s', 'backupUrl': ['https://b.test/1-100026.m4s']}]}})
     assert formats[0]['url'].startswith('https://b.test/'), formats
 """
-        subprocess.run([sys.executable, '-c', script, str(BUNDLED_YTDLP_PLUGIN_ROOT)],
-                       check=True, capture_output=True, text=True)
+        expected_plugin = (
+            BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT
+            / 'kirin/yt_dlp_plugins/extractor/kirin_bilibili.py'
+        )
+        self.assertTrue(
+            expected_plugin.is_file(),
+            f'Bundled CLI plugin was not found at {expected_plugin}',
+        )
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                '-c',
+                script,
+                str(BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            'yt-dlp CLI plugin discovery failed.\\n'
+            f'Search root: {BUNDLED_YTDLP_PLUGIN_SEARCH_ROOT}\\n'
+            f'STDOUT:\\n{result.stdout}\\n'
+            f'STDERR:\\n{result.stderr}',
+        )
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
     def test_interrupted_video_resumes_on_mirror_and_merges_with_completed_audio(self):
