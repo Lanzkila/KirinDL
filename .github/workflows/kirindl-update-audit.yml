@@ -229,14 +229,14 @@ jobs:
           else:
               check(False, "sitemap.xml exists")
 
-          # Verify the single-repository, manual-only Pre-release workflow.
-          trigger_paths = sorted(
+          # Verify the assistant-friendly Pre-release trigger and single-repository release flow.
+          release_trigger = ".github/triggers/release.trigger"
+          check(release_trigger in tracked_names, "Release trigger file exists")
+          unexpected_triggers = sorted(
               name for name in tracked_names
-              if name.startswith(".github/triggers/")
+              if name.startswith(".github/triggers/") and name != release_trigger
           )
-          check(not trigger_paths, "No automatic release trigger files remain")
-          for name in (".kirin-release-trigger", ".kirin-prerelease-trigger", ".kirin-stable-test-trigger"):
-              check(name not in tracked_names, f"No old root trigger file remains: {name}")
+          check(not unexpected_triggers, "No duplicate or Stable release trigger files remain")
 
           workflow_path = ".github/workflows/android.yml"
           if workflow_path not in tracked_names:
@@ -246,19 +246,27 @@ jobs:
               event_section = body.split("permissions:", 1)[0]
               check(
                   "workflow_dispatch:" in event_section
-                  and re.search(r"(?m)^  (?:push|pull_request|schedule|release):", event_section) is None,
-                  "Release workflow runs only through manual dispatch",
+                  and re.search(r"(?m)^  push:", event_section) is not None,
+                  "Release workflow supports manual dispatch and the assistant-friendly push trigger",
+              )
+              check(
+                  re.search(
+                      r"(?m)^\\s+- ['\\"]?\\.github/triggers/release\\.trigger['\\"]?\\s*$",
+                      event_section,
+                  ) is not None,
+                  "Release workflow listens to the single release.trigger path",
               )
               check(
                   "channel=prerelease" in body
                   and "prerelease=true" in body
                   and "make_latest=false" in body,
-                  "Every manual release starts as a Pre-release and is not marked Latest",
+                  "Every release build is fixed as Pre-release and is not marked Latest",
               )
               check(
                   "release_channel:" not in body
-                  and "inputs.publish_release" not in body,
-                  "Release workflow has no Stable-build selector or skip-publish toggle",
+                  and "inputs.publish_release" not in body
+                  and ".github/triggers/stable.trigger" not in body,
+                  "Release workflow has no separate Stable-build path or selector",
               )
               check(
                   "prerelease: ${{ steps.channel.outputs.prerelease }}" in body
