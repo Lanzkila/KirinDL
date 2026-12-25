@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Move Download Center metrics above search (`9b535786`)
 - Redesign social media pre-download preview (`d52a0290`)
 - Prepare KirinDL v3.2.7.1 release notes and version (`cde51264`)
 - Fix missing Compose remember import (`8db262cd`)
