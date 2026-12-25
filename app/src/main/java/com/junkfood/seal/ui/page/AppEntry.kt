@@ -83,6 +83,8 @@ import com.junkfood.seal.ui.page.tools.GalleryDlPage
 import com.junkfood.seal.ui.page.tools.ThumbnailDownloadPage
 import com.junkfood.seal.ui.page.tools.VideoInfoDetailPage
 import com.junkfood.seal.ui.page.tools.VideoInfoDownloadPage
+import com.junkfood.seal.util.NotificationUtil
+import com.junkfood.seal.util.UpdateUtil
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import org.koin.androidx.compose.koinViewModel
@@ -93,14 +95,39 @@ private val TopDestinations =
     listOf(Route.HOME, Route.TASK_LIST, Route.SETTINGS_PAGE, Route.DOWNLOADS, Route.MORE_TOOLS)
 
 @Composable
-fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
+fun AppEntry(
+    dialogViewModel: DownloadDialogViewModel,
+    allowUpdateDialogs: Boolean = true,
+) {
 
     val navController = rememberNavController()
     val context = LocalContext.current
     val view = LocalView.current
     val windowWidth = LocalWindowWidthState.current
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
+    val pendingAppUpdateRequest by
+        UpdateUtil.appUpdateDialogRequest.collectAsStateWithLifecycle()
+    var appUpdateDialogRelease by remember {
+        mutableStateOf<UpdateUtil.Release?>(null)
+    }
     val cookiesViewModel: CookiesViewModel = koinViewModel()
+
+    LaunchedEffect(pendingAppUpdateRequest, allowUpdateDialogs) {
+        val request = pendingAppUpdateRequest ?: return@LaunchedEffect
+        if (!allowUpdateDialogs) return@LaunchedEffect
+
+        // The notification may arrive during the splash or authentication screen. Restore the
+        // persisted release first; only make a network request if no valid cached release exists.
+        val release =
+            UpdateUtil.restoreCachedAvailableUpdate(context)
+                ?: UpdateUtil.checkForUpdateResult(context).getOrNull()
+
+        if (release != null) {
+            appUpdateDialogRelease = release
+        }
+
+        UpdateUtil.consumeAppUpdateDialogRequest(request.requestId)
+    }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val versionReport = App.packageInfo.versionName.toString()
@@ -182,6 +209,9 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
                 animatedComposable(Route.HOME) {
                     NewHomePage(
                         dialogViewModel = dialogViewModel,
+                        onOpenAppUpdate = { release ->
+                            appUpdateDialogRelease = release
+                        },
                         onMenuOpen = {
                             view.slightHapticFeedback()
                             scope.launch { drawerState.open() }
@@ -395,6 +425,24 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
             AppUpdater()
             YtdlpUpdater()
             GalleryDlUpdater()
+        }
+
+        // Home cards and notification taps share this single release-details dialog.
+        appUpdateDialogRelease?.let { release ->
+            UpdateDialog(
+                onDismissRequest = {
+                    appUpdateDialogRelease = null
+                },
+                release = release,
+                isUpdateAvailable = true,
+                useInAppUpdate = true,
+                onUpdateLaunched = {
+                    appUpdateDialogRelease = null
+                    NotificationUtil.cancelAppUpdateAvailableNotification(
+                        clearRememberedVersion = false,
+                    )
+                },
+            )
         }
 
         // KirinDL: Android system Back closes the hamburger drawer before Home handles exit.
