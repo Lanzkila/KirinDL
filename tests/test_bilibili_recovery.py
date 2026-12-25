@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 import yt_dlp
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'app/src/main/assets/yt-dlp-plugins/kirin'))
+BUNDLED_YTDLP_PLUGIN_ROOT = ROOT / 'app/src/main/assets/kirin'
+sys.path.insert(0, str(BUNDLED_YTDLP_PLUGIN_ROOT))
 plugin = importlib.import_module('yt_dlp_plugins.extractor.kirin_bilibili')
 
 
@@ -85,7 +86,7 @@ with YoutubeDL({'quiet': True, 'extractor_args': {'bilibili': {'kirin_cdn_attemp
     formats = ie.extract_formats({'dash': {'video': [{'id': 80, 'baseUrl': 'https://a.test/1-100026.m4s', 'backupUrl': ['https://b.test/1-100026.m4s']}]}})
     assert formats[0]['url'].startswith('https://b.test/'), formats
 """
-        subprocess.run([sys.executable, '-c', script, str(ROOT / 'app/src/main/assets/yt-dlp-plugins')],
+        subprocess.run([sys.executable, '-c', script, str(BUNDLED_YTDLP_PLUGIN_ROOT)],
                        check=True, capture_output=True, text=True)
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
