@@ -11,12 +11,12 @@ This manual-only workflow checks repository integrity and Android regressions wi
 ## Single-repository release flow
 
 - `Lanzkila/KirinDL` is the only release repository. Stable and Pre-release releases both live here.
-- Run `.github/workflows/android.yml` manually and choose **Pre-release** (the default) to publish a signed testing APK to this repository.
+- Run `.github/workflows/android.yml` manually to publish a signed **Pre-release** testing APK to this repository. Pre-release is fixed as the only build channel.
 - Stable and Pre-release builds use the same `com.kirin.downloader` package ID and the same release signing configuration, so the test APK updates the installed app instead of installing a second app.
 - In **About**, Stable Release Notes reads releases with GitHub's Pre-release flag off. Pre-release Notes reads releases with that flag on.
 - The Stable app updater continues to offer Stable releases only.
-- After phone testing succeeds, edit that same GitHub Release and clear **Set as a pre-release**. Do not rebuild or upload the APK again; the same release moves into Stable notes and becomes eligible for Stable updates.
-- The existing `.github/triggers/release.trigger` path remains the Stable workflow trigger.
+- After phone testing succeeds, promote that same GitHub Release in the release editor by clearing **Set as a pre-release**. Do not rebuild, re-sign, or upload another APK; the same release assets move into Stable notes and become eligible for Stable updates.
+- The release workflow is manual-only and always publishes a Pre-release. It has no push trigger and no Stable build option.
 
 ## Run the audit
 
