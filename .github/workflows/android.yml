@@ -339,7 +339,12 @@ jobs:
             -alias "$KIRIN_KEY_ALIAS" >/dev/null
 
       - name: Test Bilibili plugin and interrupted transfer recovery
+        env:
+          # yt-dlp expects the parent of "kirin", not the "kirin" package directory.
+          KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT: app/src/main/assets
         run: |
+          set -euo pipefail
+          test -f "$KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT/kirin/yt_dlp_plugins/extractor/kirin_bilibili.py"
           python -m pip install yt-dlp==2026.8.19
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
