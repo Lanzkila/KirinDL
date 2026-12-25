@@ -243,9 +243,10 @@ jobs:
               check(False, f"Workflow exists: {workflow_path}")
           else:
               body = Path(workflow_path).read_text(encoding="utf-8")
+              event_section = body.split("permissions:", 1)[0]
               check(
-                  "workflow_dispatch:" in body
-                  and re.search(r"(?m)^  (?:push|pull_request|schedule|release):", body) is None,
+                  "workflow_dispatch:" in event_section
+                  and re.search(r"(?m)^  (?:push|pull_request|schedule|release):", event_section) is None,
                   "Release workflow runs only through manual dispatch",
               )
               check(
