@@ -216,7 +216,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
-private enum class HomePreviewEngine {
+internal enum class HomePreviewEngine {
     YTDLP,
     GALLERY_DL,
 }
@@ -233,7 +233,13 @@ private data class HomePreviewRequest(
     val url: String,
 )
 
-private data class SocialMediaPreviewData(
+internal data class SocialMediaPreviewItem(
+    val id: String,
+    val title: String,
+    val thumbnailUrl: String,
+)
+
+internal data class SocialMediaPreviewData(
     val title: String,
     val author: String,
     val thumbnailUrl: String,
@@ -242,6 +248,8 @@ private data class SocialMediaPreviewData(
     val engineLabel: String,
     val downloadEngine: HomePreviewEngine,
     val itemCountLabel: String? = null,
+    val details: List<String> = emptyList(),
+    val previewItems: List<SocialMediaPreviewItem> = emptyList(),
     val warning: String? = null,
 )
 
@@ -300,6 +308,7 @@ private fun createTwitchPreview(
         mediaLabel = mediaLabel,
         engineLabel = "yt-dlp",
         downloadEngine = HomePreviewEngine.YTDLP,
+        details = info?.previewDetails().orEmpty(),
         warning = warning,
     )
 }
@@ -326,6 +335,7 @@ private fun createTwitterVideoPreview(
         mediaLabel = mediaLabel,
         engineLabel = "yt-dlp",
         downloadEngine = HomePreviewEngine.YTDLP,
+        details = info?.previewDetails().orEmpty(),
         warning = warning,
     )
 }
@@ -346,6 +356,8 @@ private fun createTwitterGalleryPreview(
     downloadEngine = HomePreviewEngine.GALLERY_DL,
     itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
         ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
+    details = info?.previewDetails().orEmpty(),
+    previewItems = info?.toSocialPreviewItems().orEmpty(),
     warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
 )
 
@@ -362,6 +374,7 @@ private fun createInstagramVideoPreview(
     mediaLabel = "Video / Reel",
     engineLabel = "yt-dlp",
     downloadEngine = HomePreviewEngine.YTDLP,
+    details = info?.previewDetails().orEmpty(),
     warning = warning,
 )
 
@@ -381,6 +394,8 @@ private fun createInstagramGalleryPreview(
     downloadEngine = HomePreviewEngine.GALLERY_DL,
     itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
         ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
+    details = info?.previewDetails().orEmpty(),
+    previewItems = info?.toSocialPreviewItems().orEmpty(),
     warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
 )
 
@@ -397,6 +412,7 @@ private fun createTikTokVideoPreview(
     mediaLabel = "TikTok video",
     engineLabel = "yt-dlp",
     downloadEngine = HomePreviewEngine.YTDLP,
+    details = info?.previewDetails().orEmpty(),
     warning = warning,
 )
 
@@ -416,8 +432,63 @@ private fun createTikTokGalleryPreview(
     downloadEngine = HomePreviewEngine.GALLERY_DL,
     itemCountLabel = info?.estimatedItemCount?.takeIf { it > 0 }?.let { "$it items" }
         ?: info?.scannedItemCount?.takeIf { it > 0 }?.let { "$it preview items" },
+    details = info?.previewDetails().orEmpty(),
+    previewItems = info?.toSocialPreviewItems().orEmpty(),
     warning = warning ?: info?.preflightError?.takeIf(String::isNotBlank),
 )
+
+private fun formatPreviewDuration(info: VideoInfo): String? {
+    info.durationString?.trim()?.takeIf(String::isNotBlank)?.let { return it }
+    val totalSeconds = info.duration
+        ?.takeIf { it.isFinite() && it > 0.0 }
+        ?.toLong()
+        ?.takeIf { it > 0L }
+        ?: return null
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (hours > 0L) {
+        String.format(java.util.Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)
+    }
+}
+
+private fun Long.toPreviewCountLabel(): String = when {
+    this >= 1_000_000_000L -> String.format(java.util.Locale.ROOT, "%.1fB", this / 1_000_000_000.0)
+    this >= 1_000_000L -> String.format(java.util.Locale.ROOT, "%.1fM", this / 1_000_000.0)
+    this >= 1_000L -> String.format(java.util.Locale.ROOT, "%.1fK", this / 1_000.0)
+    else -> toString()
+}
+
+private fun VideoInfo.previewDetails(): List<String> = buildList {
+    formatPreviewDuration(this@previewDetails)?.let { add(it) }
+    val highestResolution = formats.orEmpty()
+        .mapNotNull { it.height?.toInt()?.takeIf { height -> height > 0 } }
+        .maxOrNull()
+        ?: height?.toInt()?.takeIf { it > 0 }
+    highestResolution?.let { add(it.toString() + "p") }
+    viewCount?.takeIf { it > 0L }?.let { add(it.toPreviewCountLabel() + " views") }
+}
+
+private fun GalleryDlRunner.ExtractorInfo.toSocialPreviewItems(): List<SocialMediaPreviewItem> =
+    previewItems
+        .asSequence()
+        .take(8)
+        .mapIndexed { index, item ->
+            SocialMediaPreviewItem(
+                id = item.id.ifBlank { index.toString() },
+                title = item.title.ifBlank { "Media " + (index + 1) },
+                thumbnailUrl = item.thumbnailUrl,
+            )
+        }
+        .toList()
+
+private fun GalleryDlRunner.ExtractorInfo.previewDetails(): List<String> = buildList {
+    mediaType.takeIf(String::isNotBlank)?.let { add(it) }
+    if (isCollection) add("Collection")
+    if (cookiesLoaded) add("Session ready")
+}
 
 private fun galleryPreviewWarning(
     result: Result<GalleryDlRunner.ExtractorInfo>,
@@ -1447,188 +1518,37 @@ fun NewHomePage(
         val previewUrl = previewRequest?.url.orEmpty()
         val preview = socialPreviewData
 
-        AlertDialog(
-            onDismissRequest = {
+        SocialMediaPreviewDialog(
+            platformTitle = previewRequest?.platform?.title ?: "Media Preview",
+            platformKey = previewRequest?.platform?.name.orEmpty(),
+            sourceUrl = previewUrl,
+            preview = preview,
+            isLoading = socialPreviewLoading,
+            onDismiss = {
                 socialPreviewRequest = null
                 socialPreviewData = null
             },
-            icon = {
-                Icon(
-                    imageVector = Icons.Outlined.Link,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            },
-            title = {
-                Text(
-                    text = previewRequest?.platform?.title ?: "Media Preview",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 440.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (socialPreviewLoading) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text(
-                            text = "Preparing preview…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            onDownload = {
+                val selectedPreview = socialPreviewData
+                val selectedRequest = socialPreviewRequest
+                val selectedUrl = selectedRequest?.url
+                if (selectedPreview != null && !selectedUrl.isNullOrBlank()) {
+                    socialPreviewRequest = null
+                    socialPreviewData = null
+                    urlText = ""
+                    keyboardController?.hide()
 
-                    if (preview != null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (preview.downloadEngine == HomePreviewEngine.YTDLP) {
-                                        Icons.Outlined.VideoLibrary
-                                    } else {
-                                        Icons.Outlined.Image
-                                    },
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = preview.mediaLabel,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = "Download engine · ${preview.engineLabel}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                }
-                            }
+                    when (selectedPreview.downloadEngine) {
+                        HomePreviewEngine.YTDLP -> {
+                            dialogViewModel.postAction(Action.ShowSheet(listOf(selectedUrl)))
                         }
-
-                        if (preview.thumbnailUrl.startsWith("https://") || preview.thumbnailUrl.startsWith("http://")) {
-                            AsyncImage(
-                                model = preview.thumbnailUrl,
-                                contentDescription = "${previewRequest?.platform?.name ?: "Social"} media preview",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(180.dp)
-                                    .clip(RoundedCornerShape(16.dp)),
-                                contentScale = ContentScale.Crop,
-                            )
-                        }
-
-                        Text(
-                            text = preview.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (preview.author.isNotBlank()) {
-                            Text(
-                                text = "@${preview.author.removePrefix("@")}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        preview.itemCountLabel?.let { count ->
-                            Text(
-                                text = count,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        if (preview.description.isNotBlank()) {
-                            Text(
-                                text = preview.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        preview.warning?.takeIf(String::isNotBlank)?.let { warning ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                            ) {
-                                Text(
-                                    text = warning,
-                                    modifier = Modifier.padding(12.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                )
-                            }
+                        HomePreviewEngine.GALLERY_DL -> {
+                            GalleryDlBehaviorPreference.setPendingHomeUrl(selectedUrl)
+                            onNavigateToGalleryDl()
                         }
                     }
-
-                    Text(
-                        text = previewUrl,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             },
-            confirmButton = {
-                TextButton(
-                    enabled = !socialPreviewLoading,
-                    onClick = {
-                        val selectedPreview = socialPreviewData
-                        val selectedRequest = socialPreviewRequest
-                        val selectedUrl = selectedRequest?.url
-                        if (selectedPreview != null && !selectedUrl.isNullOrBlank()) {
-                            socialPreviewRequest = null
-                            socialPreviewData = null
-                            urlText = ""
-                            keyboardController?.hide()
-
-                            when (selectedPreview.downloadEngine) {
-                                HomePreviewEngine.YTDLP -> {
-                                    dialogViewModel.postAction(Action.ShowSheet(listOf(selectedUrl)))
-                                }
-                                HomePreviewEngine.GALLERY_DL -> {
-                                    GalleryDlBehaviorPreference.setPendingHomeUrl(selectedUrl)
-                                    onNavigateToGalleryDl()
-                                }
-                            }
-                        }
-                    },
-                ) {
-                    Text("Download")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        socialPreviewRequest = null
-                        socialPreviewData = null
-                    },
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
         )
     }
 
