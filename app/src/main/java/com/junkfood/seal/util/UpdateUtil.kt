@@ -23,6 +23,7 @@ import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.regex.Pattern
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -68,6 +69,34 @@ object UpdateUtil {
 
     private val _availableAppUpdate = MutableStateFlow<Release?>(null)
     val availableAppUpdate: StateFlow<Release?> = _availableAppUpdate.asStateFlow()
+
+    /**
+     * A durable one-shot request used when the app is opened from the update notification.
+     * StateFlow keeps the request until AppEntry is ready (after splash/onboarding/lock).
+     */
+    data class AppUpdateDialogRequest internal constructor(
+        val releaseTag: String?,
+        val requestId: Long,
+    )
+
+    private val updateDialogRequestSequence = AtomicLong()
+    private val _appUpdateDialogRequest = MutableStateFlow<AppUpdateDialogRequest?>(null)
+    val appUpdateDialogRequest: StateFlow<AppUpdateDialogRequest?> =
+        _appUpdateDialogRequest.asStateFlow()
+
+    fun requestAppUpdateDialog(releaseTag: String? = null) {
+        _appUpdateDialogRequest.value =
+            AppUpdateDialogRequest(
+                releaseTag = releaseTag?.trim()?.takeIf(String::isNotEmpty),
+                requestId = updateDialogRequestSequence.incrementAndGet(),
+            )
+    }
+
+    fun consumeAppUpdateDialogRequest(requestId: Long) {
+        if (_appUpdateDialogRequest.value?.requestId == requestId) {
+            _appUpdateDialogRequest.value = null
+        }
+    }
 
     private fun getClient(): OkHttpClient =
         OkHttpClient.Builder()
