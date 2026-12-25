@@ -1,13 +1,13 @@
 name: Sync KirinDL Release Notes
 
-# Editing release-notes/vX.Y.Z.N.md updates the existing published release
+# Editing release-notes/vX.Y/vX.Y.Z.N.md updates the existing published release
 # description without rebuilding, resigning, or replacing any APKs.
 on:
   push:
     branches:
       - main
     paths:
-      - 'release-notes/v*.md'
+      - 'release-notes/v*/*.md'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -41,11 +41,13 @@ jobs:
               echo "::error::Invalid version tag: $INPUT_TAG"
               exit 1
             }
-            files+=("release-notes/$INPUT_TAG.md")
+            version="${INPUT_TAG#v}"
+            IFS='.' read -r major minor _ <<< "$version"
+            files+=("release-notes/v${major}.${minor}/$INPUT_TAG.md")
           else
             while IFS= read -r file; do
               [[ -n "$file" ]] && files+=("$file")
-            done < <(git diff --name-only "$PREVIOUS_SHA" "$GITHUB_SHA" -- 'release-notes/v*.md')
+            done < <(git diff --name-only "$PREVIOUS_SHA" "$GITHUB_SHA" -- 'release-notes/v*/*.md')
           fi
 
           for file in "${files[@]}"; do

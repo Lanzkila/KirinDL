@@ -201,7 +201,7 @@ jobs:
               + build * 10
               + 400
           )
-          release_notes_path = f"release-notes/v{version}.md"
+          release_notes_path = f"release-notes/v{major}.{minor}/v{version}.md"
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"version={version}\n")
@@ -258,10 +258,10 @@ jobs:
           gradle_file.write_text(gradle, encoding="utf-8")
 
           release_version = os.environ["RELEASE_VERSION"]
-          release_notes_file = Path(f"release-notes/v{release_version}.md")
+          release_notes_file = Path(f"release-notes/v{major}.{minor}/v{release_version}.md")
           if not release_notes_file.is_file():
               base_version = ".".join(parts[:3])
-              base_notes_file = Path(f"release-notes/v{base_version}.md")
+              base_notes_file = Path(f"release-notes/v{major}.{minor}/v{base_version}.md")
               if build == "0" or not base_notes_file.is_file():
                   raise SystemExit(
                       f"Release notes are missing: {release_notes_file}; "
@@ -302,7 +302,7 @@ jobs:
           set -euo pipefail
           [[ -s "$RELEASE_NOTES_PATH" ]] || {
             echo "::error::Release notes are missing or empty: $RELEASE_NOTES_PATH"
-            echo "::error::Releases must use release-notes/v$RELEASE_VERSION.md"
+            echo "::error::Expected release notes path: $RELEASE_NOTES_PATH"
             exit 1
           }
           grep -Fq "KirinDL v$RELEASE_VERSION" "$RELEASE_NOTES_PATH" || {
