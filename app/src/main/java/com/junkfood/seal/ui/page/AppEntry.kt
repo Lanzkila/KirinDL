@@ -117,10 +117,21 @@ fun AppEntry(
         if (!allowUpdateDialogs) return@LaunchedEffect
 
         // The notification may arrive during the splash or authentication screen. Restore the
-        // persisted release first; only make a network request if no valid cached release exists.
+        // persisted release first and refresh if the notification refers to an older release.
+        fun normalizedReleaseTag(value: String?): String =
+            value.orEmpty().trim().removePrefix("v").removePrefix("V").lowercase()
+
+        val cachedRelease = UpdateUtil.restoreCachedAvailableUpdate(context)
+        val requestedTag = normalizedReleaseTag(request.releaseTag)
+        val cachedTag = normalizedReleaseTag(cachedRelease?.tagName ?: cachedRelease?.name)
         val release =
-            UpdateUtil.restoreCachedAvailableUpdate(context)
-                ?: UpdateUtil.checkForUpdateResult(context).getOrNull()
+            when {
+                cachedRelease == null ->
+                    UpdateUtil.checkForUpdateResult(context).getOrNull()
+                requestedTag.isBlank() || cachedTag == requestedTag -> cachedRelease
+                else ->
+                    UpdateUtil.checkForUpdateResult(context).getOrNull() ?: cachedRelease
+            }
 
         if (release != null) {
             appUpdateDialogRelease = release
