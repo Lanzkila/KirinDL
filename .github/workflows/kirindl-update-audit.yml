@@ -229,14 +229,23 @@ jobs:
           else:
               check(False, "sitemap.xml exists")
 
-          # Verify the assistant-friendly Pre-release trigger and single-repository release flow.
-          release_trigger = ".github/triggers/release.trigger"
-          check(release_trigger in tracked_names, "Release trigger file exists")
-          unexpected_triggers = sorted(
+          # Verify both assistant-friendly release triggers and the channel resolver.
+          trigger_channels = {
+              ".github/triggers/prerelease.trigger": "prerelease",
+              ".github/triggers/stable.trigger": "stable",
+          }
+          for trigger_path in trigger_channels:
+              check(trigger_path in tracked_names, f"Release trigger exists: {trigger_path}")
+          actual_trigger_paths = {
               name for name in tracked_names
-              if name.startswith(".github/triggers/") and name != release_trigger
+              if name.startswith(".github/triggers/")
+          }
+          check(
+              actual_trigger_paths == set(trigger_channels),
+              "Only the Pre-release and Stable assistant trigger files exist",
           )
-          check(not unexpected_triggers, "No duplicate or Stable release trigger files remain")
+          for name in (".kirin-release-trigger", ".kirin-prerelease-trigger", ".kirin-stable-test-trigger"):
+              check(name not in tracked_names, f"No obsolete root trigger file remains: {name}")
 
           workflow_path = ".github/workflows/android.yml"
           if workflow_path not in tracked_names:
@@ -247,47 +256,46 @@ jobs:
               check(
                   "workflow_dispatch:" in event_section
                   and re.search(r"(?m)^  push:", event_section) is not None,
-                  "Release workflow supports manual dispatch and the assistant-friendly push trigger",
+                  "Release workflow supports manual dispatch and trigger-file pushes",
               )
-              trigger_entries = {
-                  "- .github/triggers/release.trigger",
-                  "- '.github/triggers/release.trigger'",
-                  '- ".github/triggers/release.trigger"',
+              active_trigger_paths = {
+                  line.strip()[2:].strip().strip("'\\\"")
+                  for line in event_section.splitlines()
+                  if line.strip().startswith("- ")
+                  and ".github/triggers/" in line
+                  and not line.strip().startswith("#")
               }
               check(
-                  any(line.strip() in trigger_entries for line in event_section.splitlines()),
-                  "Release workflow listens to the single release.trigger path",
+                  active_trigger_paths == set(trigger_channels),
+                  "Release workflow listens to both and only the two assistant trigger paths",
               )
+              resolver_section = body.split("- name: Resolve release channel", 1)
+              if len(resolver_section) == 2:
+                  resolver = resolver_section[1].split("- name: Resolve next release version", 1)[0]
+                  check(
+                      all(path in resolver and f'"{channel}"' in resolver for path, channel in trigger_channels.items()),
+                      "Release channel resolver maps each trigger to its matching channel",
+                  )
+                  check(
+                      "A release push must modify exactly one trigger file" in resolver,
+                      "A push changing both trigger files is rejected",
+                  )
+              else:
+                  check(False, "Release channel resolver exists")
               check(
-                  "channel=prerelease" in body
-                  and "prerelease=true" in body
-                  and "make_latest=false" in body,
-                  "Every release build is fixed as Pre-release and is not marked Latest",
-              )
-              check(
-                  "release_channel:" not in body
-                  and "inputs.publish_release" not in body
-                  and ".github/triggers/stable.trigger" not in body,
-                  "Release workflow has no separate Stable-build path or selector",
+                  "release_channel:" in body and 'default: "prerelease"' in body
+                  and "- prerelease" in body and "- stable" in body,
+                  "Manual release workflow supports both channels and defaults to Pre-release",
               )
               check(
                   "prerelease: ${{ steps.channel.outputs.prerelease }}" in body
                   and "make_latest: ${{ steps.channel.outputs.make_latest }}" in body,
-                  "GitHub Release uses the fixed Pre-release channel settings",
+                  "GitHub Release uses the resolved channel and Latest state",
               )
-              publish_section = body.split("- name: Publish GitHub Release", 1)
-              if len(publish_section) == 2:
-                  publish_step_lines = publish_section[1].splitlines()
-                  for index, line in enumerate(publish_step_lines):
-                      if line.startswith("      - name:"):
-                          publish_step_lines = publish_step_lines[:index]
-                          break
-                  check(
-                      not any(line.strip().startswith("if:") for line in publish_step_lines),
-                      "Validated APKs are always published by the release workflow",
-                  )
-              else:
-                  check(False, "GitHub Release publish step exists")
+              check(
+                  "github.event_name == 'push' || inputs.publish_release" in body,
+                  "Push-triggered releases publish without relying on manual-only inputs",
+              )
 
           about_path = Path("app/src/main/java/com/junkfood/seal/ui/page/settings/about/AboutPage.kt")
           updater_path = Path("app/src/main/java/com/junkfood/seal/util/UpdateUtil.kt")
