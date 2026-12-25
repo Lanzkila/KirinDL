@@ -13,7 +13,6 @@ Android downloader powered by **yt-dlp** and **gallery-dl**, with batch workflow
 [![Forks](https://img.shields.io/github/forks/Lanzkila/KirinDL?style=flat-square&logo=github)](https://github.com/Lanzkila/KirinDL/forks)
 [![Downloads](https://img.shields.io/github/downloads/Lanzkila/KirinDL/total?style=flat-square&logo=github&label=Downloads)](https://github.com/Lanzkila/KirinDL/releases)
 [![Release](https://img.shields.io/github/v/release/Lanzkila/KirinDL?style=flat-square&label=KirinDL&cacheSeconds=60)](https://github.com/Lanzkila/KirinDL/releases)
-
 [![License](https://img.shields.io/github/license/Lanzkila/KirinDL?style=flat-square)](LICENSE)
 
 [![yt-dlp stable](https://img.shields.io/github/v/release/yt-dlp/yt-dlp?style=flat-square&label=yt-dlp%20stable)](https://github.com/yt-dlp/yt-dlp/releases/latest)
