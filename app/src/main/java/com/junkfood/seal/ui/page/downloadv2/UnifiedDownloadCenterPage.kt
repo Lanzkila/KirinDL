@@ -274,7 +274,8 @@ fun UnifiedDownloadCenterPage(
         }
 
     val activeCount = allRecords.count { it.status == CenterStatus.Active }
-    val queueCount = allRecords.count { it.status == CenterStatus.Queue || it.status == CenterStatus.Paused }
+    val queueCount = allRecords.count { it.status == CenterStatus.Queue }
+    val pausedCount = allRecords.count { it.status == CenterStatus.Paused }
     val failedCount = allRecords.count { it.status == CenterStatus.Failed }
     val doneCount = allRecords.count { it.status == CenterStatus.Done }
 
@@ -371,16 +372,12 @@ fun UnifiedDownloadCenterPage(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
             item {
-                CenterMetrics(
+                CenterFilterPanel(
                     active = activeCount,
                     queued = queueCount,
+                    paused = pausedCount,
                     failed = failedCount,
-                    done = doneCount,
-                )
-            }
-
-            item {
-                CenterFilterPanel(
+                    downloaded = doneCount,
                     engine = engine,
                     onEngineChange = { engine = it },
                     status = status,
@@ -479,22 +476,25 @@ fun UnifiedDownloadCenterPage(
 }
 
 @Composable
-private fun CenterMetrics(active: Int, queued: Int, failed: Int, done: Int) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+private fun CenterMetrics(
+    active: Int,
+    queued: Int,
+    paused: Int,
+    failed: Int,
+    downloaded: Int,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CenterMetricCompact("Active", active)
-            CenterMetricCompact("Queue", queued)
-            CenterMetricCompact("Failed", failed)
-            CenterMetricCompact("Done", done)
-        }
+        CenterMetricCompact("Active", active)
+        CenterMetricCompact("Queue", queued)
+        CenterMetricCompact("Paused", paused)
+        CenterMetricCompact("Failed", failed)
+        CenterMetricCompact("Downloaded", downloaded)
     }
 }
 
@@ -520,6 +520,11 @@ private fun CenterMetricCompact(label: String, value: Int) {
 
 @Composable
 private fun CenterFilterPanel(
+    active: Int,
+    queued: Int,
+    paused: Int,
+    failed: Int,
+    downloaded: Int,
     engine: CenterEngine,
     onEngineChange: (CenterEngine) -> Unit,
     status: CenterStatus,
@@ -542,6 +547,14 @@ private fun CenterFilterPanel(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            CenterMetrics(
+                active = active,
+                queued = queued,
+                paused = paused,
+                failed = failed,
+                downloaded = downloaded,
+            )
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
