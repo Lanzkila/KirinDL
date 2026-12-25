@@ -52,6 +52,9 @@ class MainActivity : AppCompatActivity() {
         }
         enableEdgeToEdge()
 
+        // Notification taps are retained until AppEntry is ready to present the dialog.
+        handleAppUpdateDialogIntent(intent)
+
         // Handle shared URL from intent on cold launch
         intent.getSharedURL()?.let { url ->
             dialogViewModel.setSharedUrl(url)
@@ -63,11 +66,13 @@ class MainActivity : AppCompatActivity() {
                 var showSplash by remember { mutableStateOf(true) }
                 var showOnboarding by remember { mutableStateOf(!ONBOARDING_COMPLETED.getBoolean()) }
                 var isLocked by remember { mutableStateOf(false) }
+                var isSecurityStateReady by remember { mutableStateOf(false) }
                 LaunchedEffect(showOnboarding) {
                     if (!showOnboarding) {
                         isLocked = AuthenticationManager.isSecurityEnabled() &&
                                 AuthenticationManager.isAuthenticationNeeded()
                     }
+                    isSecurityStateReady = true
                 }
 
                 SettingsProvider(windowWidthSizeClass = windowSizeClass.widthSizeClass) {
@@ -88,13 +93,17 @@ class MainActivity : AppCompatActivity() {
                                 showOnboarding -> {
                                     OnboardingScreen(
                                         onFinish = {
+                                            isSecurityStateReady = false
                                             ONBOARDING_COMPLETED.updateBoolean(true)
                                             showOnboarding = false
                                         }
                                     )
                                 }
                                 else -> {
-                                    AppEntry(dialogViewModel = dialogViewModel)
+                                    AppEntry(
+                                        dialogViewModel = dialogViewModel,
+                                        allowUpdateDialogs = isSecurityStateReady && !isLocked,
+                                    )
                                     // Startup update check and popup are disabled temporarily.
                                     // StartupUpdatePopup()
 
@@ -148,10 +157,23 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        handleAppUpdateDialogIntent(intent)
         val url = intent.getSharedURL()
         if (url != null) {
             dialogViewModel.setSharedUrl(url)
         }
+    }
+
+    private fun handleAppUpdateDialogIntent(sourceIntent: Intent?) {
+        val launchIntent = sourceIntent ?: return
+        if (!launchIntent.getBooleanExtra(EXTRA_OPEN_UPDATE_DIALOG, false)) return
+
+        UpdateUtil.requestAppUpdateDialog(
+            launchIntent.getStringExtra(EXTRA_UPDATE_RELEASE_TAG),
+        )
+        launchIntent.removeExtra(EXTRA_OPEN_UPDATE_DIALOG)
+        launchIntent.removeExtra(EXTRA_UPDATE_RELEASE_TAG)
     }
 
     private fun Intent.getSharedURL(): String? {
@@ -181,6 +203,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        const val EXTRA_OPEN_UPDATE_DIALOG = "com.junkfood.seal.extra.OPEN_UPDATE_DIALOG"
+        const val EXTRA_UPDATE_RELEASE_TAG = "com.junkfood.seal.extra.UPDATE_RELEASE_TAG"
         private var sharedUrlCached = ""
     }
 }
