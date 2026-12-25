@@ -257,7 +257,40 @@ jobs:
               raise SystemExit("Unable to stage app versionCode")
           gradle_file.write_text(gradle, encoding="utf-8")
 
-          print(f"Staged KirinDL release version {os.environ['RELEASE_VERSION']} ({version_code})")
+          release_version = os.environ["RELEASE_VERSION"]
+          release_notes_file = Path(f"release-notes/v{release_version}.md")
+          if not release_notes_file.is_file():
+              base_version = ".".join(parts[:3])
+              base_notes_file = Path(f"release-notes/v{base_version}.md")
+              if build == "0" or not base_notes_file.is_file():
+                  raise SystemExit(
+                      f"Release notes are missing: {release_notes_file}; "
+                      f"no matching base notes found at {base_notes_file}"
+                  )
+
+              base_notes = base_notes_file.read_text(encoding="utf-8")
+              heading_pattern = (
+                  rf"(?m)^#\\s+KirinDL\\s+v?{re.escape(base_version)}\\s*$"
+              )
+              updated_notes, count = re.subn(
+                  heading_pattern,
+                  f"# KirinDL v{release_version}",
+                  base_notes,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(
+                      f"Could not update the release-notes heading from v{base_version} "
+                      f"to v{release_version}"
+                  )
+
+              release_notes_file.write_text(updated_notes, encoding="utf-8")
+              print(
+                  f"Generated {release_notes_file} from {base_notes_file} "
+                  "for the next channel build."
+              )
+
+          print(f"Staged KirinDL release version {release_version} ({version_code})")
 
       - name: Validate release notes
         if: ${{ github.event_name == 'push' || inputs.publish_release }}
