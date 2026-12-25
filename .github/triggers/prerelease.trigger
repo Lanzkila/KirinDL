@@ -1,9 +1,15 @@
-Trigger KirinDL Pre-release rebuild for phone testing.
-Release notes baseline: release-notes/v3.2.7.md
+Trigger KirinDL Pre-release build v3.2.7.1.
+Release notes: release-notes/v3.2/v3.2.7.1.md
 Requested: 2026-12-25 (Asia/Kuala_Lumpur).
-Retry: Rebuild the missing Pre-release after the release entry was removed.
-Purpose: Restore the new KirinDL test release for Home update alert visibility,
-release details, in-app APK download, and the KirinDL circular wave progress indicator.
-Publish as GitHub Pre-release only; never mark this build as Latest.
-Run the release workflow regression tests, Bilibili interrupted-transfer recovery tests,
+
+Purpose:
+- Rebuild the current KirinDL follow-up version after the Download Center layout and
+  social-media preview updates have been committed.
+- Include the prepared shared app-update dialog and Home Stable-update behavior.
+
+Release channel: GitHub Pre-release only.
+Never mark this release as Latest and do not publish a Stable release.
+
+Run the release regression tests, Bilibili interrupted-transfer recovery tests,
 APK package/version validation, signing verification, and SHA-256 generation.
+Upload the signed APK variants directly to the GitHub Release.
