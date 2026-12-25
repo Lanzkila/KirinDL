@@ -229,12 +229,12 @@ jobs:
           else:
               check(False, "sitemap.xml exists")
 
-          # Verify the single-repository Stable/Pre-release workflow and About filters.
-          trigger_paths = [
-              ".github/triggers/release.trigger",
-          ]
-          for name in trigger_paths:
-              check(name in tracked_names, f"Workflow trigger exists: {name}")
+          # Verify the single-repository, manual-only Pre-release workflow.
+          trigger_paths = sorted(
+              name for name in tracked_names
+              if name.startswith(".github/triggers/")
+          )
+          check(not trigger_paths, "No automatic release trigger files remain")
           for name in (".kirin-release-trigger", ".kirin-prerelease-trigger", ".kirin-stable-test-trigger"):
               check(name not in tracked_names, f"No old root trigger file remains: {name}")
 
@@ -243,26 +243,36 @@ jobs:
               check(False, f"Workflow exists: {workflow_path}")
           else:
               body = Path(workflow_path).read_text(encoding="utf-8")
-              check(".github/triggers/release.trigger" in body, "Release workflow references release.trigger")
-              active_trigger_paths = {
-                  line.strip()[2:].strip().strip("'\"")
-                  for line in body.splitlines()
-                  if line.strip().startswith("- ")
-                  and ".github/triggers/" in line
-                  and not line.strip().startswith("#")
-              }
               check(
-                  ".github/triggers/release.trigger" in active_trigger_paths,
-                  "Release workflow actively listens to release.trigger",
+                  "workflow_dispatch:" in body
+                  and re.search(r"(?m)^  (?:push|pull_request|schedule|release):", body) is None,
+                  "Release workflow runs only through manual dispatch",
               )
               check(
-                  "release_channel:" in body and 'default: "prerelease"' in body,
-                  "Manual release workflow supports both channels and defaults to Pre-release",
+                  "channel=prerelease" in body
+                  and "prerelease=true" in body
+                  and "make_latest=false" in body,
+                  "Every manual release starts as a Pre-release and is not marked Latest",
               )
               check(
-                  "prerelease: ${{ steps.channel.outputs.prerelease }}" in body,
-                  "GitHub Release uses the selected Pre-release state",
+                  "release_channel:" not in body
+                  and "inputs.publish_release" not in body,
+                  "Release workflow has no Stable-build selector or skip-publish toggle",
               )
+              check(
+                  "prerelease: ${{ steps.channel.outputs.prerelease }}" in body
+                  and "make_latest: ${{ steps.channel.outputs.make_latest }}" in body,
+                  "GitHub Release uses the fixed Pre-release channel settings",
+              )
+              publish_section = body.split("- name: Publish GitHub Release", 1)
+              if len(publish_section) == 2:
+                  publish_step = publish_section[1].split("\n      - name:", 1)[0]
+                  check(
+                      re.search(r"(?m)^\\s+if:", publish_step) is None,
+                      "Validated APKs are always published by the release workflow",
+                  )
+              else:
+                  check(False, "GitHub Release publish step exists")
 
           about_path = Path("app/src/main/java/com/junkfood/seal/ui/page/settings/about/AboutPage.kt")
           updater_path = Path("app/src/main/java/com/junkfood/seal/util/UpdateUtil.kt")
