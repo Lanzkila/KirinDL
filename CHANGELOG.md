@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Resolve notification update version before showing details (`f03afdbd`)
 - Reuse AppEntry update dialog from Home alert (`1da5f6c6`)
 - Route Home update card into shared update dialog (`c26aeec7`)
 - Host one update dialog for Home and notification entry points (`03fd0d15`)
