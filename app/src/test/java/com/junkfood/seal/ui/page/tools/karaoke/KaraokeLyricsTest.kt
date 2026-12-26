@@ -72,4 +72,67 @@ class KaraokeLyricsTest {
     fun rejectsUntimedLyrics() {
         KaraokeLyrics.parse("This line does not have an LRC timestamp")
     }
+
+    @Test
+    fun importsSrtCuesAndExportsBackToSrt() {
+        val source = "1\n00:00:01,000 --> 00:00:03,000\nFirst line\n\n" +
+            "2\n00:00:04,500 --> 00:00:06,000\nSecond line"
+        val parsed = LyricsSubtitleCodec.parse(source, LyricsSubtitleFormat.SRT)
+
+        assertEquals(listOf(1_000L, 4_500L), parsed.lines.map { it.timestampMs })
+        assertEquals(listOf("First line", "Second line"), parsed.lines.map { it.text })
+
+        val exported = LyricsSubtitleCodec.serialize(parsed, LyricsSubtitleFormat.SRT)
+        assertTrue(exported.contains("00:00:01,000 --> 00:00:04,500"))
+        assertTrue(exported.contains("00:00:04,500 --> 00:00:07,500"))
+    }
+
+    @Test
+    fun importsWebVttAndExportsWebVttHeader() {
+        val parsed = LyricsSubtitleCodec.parse(
+            "WEBVTT\n\nintro\n00:01.200 --> 00:03.000 align:start\nHello there",
+            LyricsSubtitleFormat.VTT,
+        )
+
+        assertEquals(1_200L, parsed.lines.single().timestampMs)
+        assertTrue(
+            LyricsSubtitleCodec.serialize(parsed, LyricsSubtitleFormat.VTT)
+                .startsWith("WEBVTT\n\n")
+        )
+    }
+
+    @Test
+    fun importsAssDialogueAndPreservesCommaInLyricText() {
+        val source = "[Events]\n" +
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" +
+            "Dialogue: 0,0:00:01.20,0:00:03.00,Default,,0,0,0,,Hello, world"
+        val parsed = LyricsSubtitleCodec.parse(source, LyricsSubtitleFormat.ASS)
+
+        assertEquals(1_200L, parsed.lines.single().timestampMs)
+        assertEquals("Hello, world", parsed.lines.single().text)
+        val exported = LyricsSubtitleCodec.serialize(parsed, LyricsSubtitleFormat.ASS)
+        assertTrue(exported.contains("Dialogue: 0,0:00:01.20,0:00:04.20"))
+    }
+
+    @Test
+    fun importsSsaMarkedDialogueAndExportsLegacySsaHeader() {
+        val source = "[Events]\n" +
+            "Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" +
+            "Dialogue: Marked=0,0:00:02.30,0:00:04.00,Default,,0,0,0,,SSA line"
+        val parsed = LyricsSubtitleCodec.parse(source, LyricsSubtitleFormat.SSA)
+
+        assertEquals(2_300L, parsed.lines.single().timestampMs)
+        val exported = LyricsSubtitleCodec.serialize(parsed, LyricsSubtitleFormat.SSA)
+        assertTrue(exported.contains("ScriptType: v4.00"))
+        assertTrue(exported.contains("[V4 Styles]"))
+        assertTrue(exported.contains("Dialogue: Marked=0,0:00:02.30"))
+    }
+
+    @Test
+    fun detectsSubtitleFormatFromExtensionAndHeader() {
+        assertEquals(LyricsSubtitleFormat.SRT, LyricsSubtitleCodec.detect("song.srt", ""))
+        assertEquals(LyricsSubtitleFormat.VTT, LyricsSubtitleCodec.detect("unknown.txt", "WEBVTT\n"))
+        assertEquals(LyricsSubtitleFormat.LRC, LyricsSubtitleCodec.detect("song.lrc", "[00:01.00]Line"))
+    }
+
 }
