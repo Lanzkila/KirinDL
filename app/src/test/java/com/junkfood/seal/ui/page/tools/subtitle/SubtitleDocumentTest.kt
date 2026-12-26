@@ -49,11 +49,11 @@ class SubtitleDocumentTest {
     }
     @Test
     fun shiftsSrtTimestampsAndPreservesWindowsLineEndings() {
-        val input = "1\\r\\n00:00:01,000 --> 00:00:03,000\\r\\nHello\\r\\n"
+        val input = "1\r\n00:00:01,000 --> 00:00:03,000\r\nHello\r\n"
         val result = SubtitleDocument.shiftTimestamps(input, SubtitleFormat.SRT, 1_000L)
 
         assertEquals(1, result.shiftedCueCount)
-        assertEquals("1\\r\\n00:00:02,000 --> 00:00:04,000\\r\\nHello\\r\\n", result.content)
+        assertEquals("1\r\n00:00:02,000 --> 00:00:04,000\r\nHello\r\n", result.content)
         assertTrue(SubtitleDocument.validate(result.content, SubtitleFormat.SRT).isValid)
     }
 
