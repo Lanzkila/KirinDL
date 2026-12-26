@@ -135,4 +135,40 @@ class KaraokeLyricsTest {
         assertEquals(LyricsSubtitleFormat.LRC, LyricsSubtitleCodec.detect("song.lrc", "[00:01.00]Line"))
     }
 
+
+    @Test
+    fun exportsAllSrtCuesThatShareTheSameTimestamp() {
+        val document = KaraokeLyricsDocument(
+            metadata = emptyList(),
+            lines = listOf(
+                KaraokeLyricLine(1_000L, "First"),
+                KaraokeLyricLine(1_000L, "Second"),
+                KaraokeLyricLine(4_000L, "Third"),
+            ),
+        )
+        val exported = LyricsSubtitleCodec.serialize(document, LyricsSubtitleFormat.SRT)
+
+        assertEquals(
+            2,
+            exported.lineSequence().count { it == "00:00:01,000 --> 00:00:04,000" },
+        )
+    }
+
+    @Test
+    fun assVideoOutputRetainsSimultaneousLyricLines() {
+        val document = KaraokeLyricsDocument(
+            metadata = emptyList(),
+            lines = listOf(
+                KaraokeLyricLine(1_000L, "First"),
+                KaraokeLyricLine(1_000L, "Second"),
+                KaraokeLyricLine(3_500L, "Third"),
+            ),
+        )
+        val ass = KaraokeLyrics.toAss(document, durationMs = 8_000L)
+        val dialogueLines = ass.lineSequence().filter { it.startsWith("Dialogue:") }.toList()
+
+        assertEquals(3, dialogueLines.size)
+        assertTrue(dialogueLines.take(2).all { it.contains(",0:00:03.50,") })
+    }
+
 }
