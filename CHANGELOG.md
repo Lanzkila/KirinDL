@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- fix(update): restore Cancel Later Update dialog flow (`10a34dc9`)
 - chore(update): remove unused release version local (`c2d8e0ff`)
 - test(update): harden installed release notes matching (`cb98df51`)
 - fix(update): restore manual channels and release notes (`65602af1`)
