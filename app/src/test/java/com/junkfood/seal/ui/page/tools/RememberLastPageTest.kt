@@ -51,4 +51,36 @@ class RememberLastPageTest {
         remembered.toggle(MoreToolsDropdownSection.KARAOKE)
         assertEquals(MoreToolsDropdownSection.KARAOKE, remembered.expandedSection)
     }
+    @Test
+    fun subtitleDropdownStatePersistsAcrossPageRecreation() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("more_tools_last_page", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+
+        val remembered = RememberLastPage(context)
+        remembered.toggle(MoreToolsDropdownSection.SUBTITLE)
+        assertEquals(MoreToolsDropdownSection.SUBTITLE, remembered.expandedSection)
+
+        val restored = RememberLastPage(context)
+        assertEquals(MoreToolsDropdownSection.SUBTITLE, restored.expandedSection)
+    }
+
+    @Test
+    fun selectingSubtitleReplacesThePreviouslyExpandedKaraokeCategory() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("more_tools_last_page", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+
+        val remembered = RememberLastPage(context)
+        remembered.toggle(MoreToolsDropdownSection.KARAOKE)
+        assertEquals(MoreToolsDropdownSection.KARAOKE, remembered.expandedSection)
+
+        remembered.toggle(MoreToolsDropdownSection.SUBTITLE)
+        assertEquals(MoreToolsDropdownSection.SUBTITLE, remembered.expandedSection)
+    }
+
 }
