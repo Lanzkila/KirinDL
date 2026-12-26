@@ -86,9 +86,9 @@ internal object SubtitleDocument {
                     if (start == null || end == null) match.value else {
                         shiftedCount++
                         match.groupValues[1] +
-                            formatClock(shift(start, offsetMs), match.groupValues[2].count(':') == 2, match.groupValues[3]) +
+                            formatClock(shift(start, offsetMs), match.groupValues[2].count { it == ':' } == 2, match.groupValues[3]) +
                             match.groupValues[5] +
-                            formatClock(shift(end, offsetMs), match.groupValues[6].count(':') == 2, match.groupValues[7]) +
+                            formatClock(shift(end, offsetMs), match.groupValues[6].count { it == ':' } == 2, match.groupValues[7]) +
                             match.groupValues[9]
                     }
                 }
