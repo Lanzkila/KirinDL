@@ -63,7 +63,7 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
             dialogMessage = "No valid cue timestamps were found to shift."
         } else {
             subtitleText = result.content
-            statusMessage = "\${result.shiftedCueCount} cue(s) shifted."
+            statusMessage = "${result.shiftedCueCount} cue(s) shifted."
         }
     }
 
@@ -81,7 +81,7 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
                         subtitleText = file.text
                         sourceName = file.displayName
                         format = detectedFormat
-                        statusMessage = "Loaded \${file.displayName}"
+                        statusMessage = "Loaded ${file.displayName}"
                     }
                 } catch (exception: Exception) {
                     dialogMessage = exception.message ?: "Unable to read the selected subtitle file."
@@ -146,7 +146,7 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
                 Button(
                     onClick = {
                         val suggestedName = sourceName.substringBeforeLast('.', "subtitle") +
-                            ".\${format.extension}"
+                            ".${format.extension}"
                         saveLauncher.launch(suggestedName)
                     },
                     enabled = !isBusy && subtitleText.isNotBlank(),
@@ -158,7 +158,7 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
 
             if (sourceName.isNotBlank()) {
                 Text(
-                    "Source: $sourceName · \${format.extension.uppercase()}",
+                    "Source: $sourceName · ${format.extension.uppercase()}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
