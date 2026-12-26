@@ -43,8 +43,9 @@ object KaraokeEngine {
         initializeFfmpeg(appContext)
         onProgress(KaraokeProgress("Preparing audio", 0f, input.name))
 
+        val destination = outputDirectory()
         val tempInput = copyUriToTemp(appContext, input.uri, input.name, "vocal_input")
-        val output = uniqueOutputFile(outputDirectory(), input.name, mode.outputSuffix, "wav")
+        val output = uniqueOutputFile(destination, input.name, mode.outputSuffix, "wav")
         try {
             val duration = readDurationSeconds(tempInput)
             val filter = when (mode) {
@@ -73,10 +74,10 @@ object KaraokeEngine {
                         "Select a stereo audio file; mono audio has no separate center/side channels."
                 )
             }
-            verifyOutput(output)
-            MediaScannerConnection.scanFile(appContext, arrayOf(output.absolutePath), null, null)
-            onProgress(KaraokeProgress("Done", 1f, output.name))
-            output.absolutePath
+            verifyOutput(outputFile)
+            MediaScannerConnection.scanFile(appContext, arrayOf(outputFile.absolutePath), null, null)
+            onProgress(KaraokeProgress("Done", 1f, outputFile.name))
+            outputFile.absolutePath
         } catch (error: Throwable) {
             output.delete()
             throw error
@@ -109,19 +110,22 @@ object KaraokeEngine {
             val durationMs = (durationSeconds * 1_000.0).toLong()
             require(durationMs > 0L) { "The selected audio file has no readable duration" }
 
-            tempBackground = if (background != null) {
+            val backgroundFile = if (background != null) {
                 copyUriToTemp(appContext, background.uri, background.name, "karaoke_background")
             } else {
                 createDefaultBackground(appContext.cacheDir).also { generatedBackground = it }
             }
+            tempBackground = backgroundFile
 
             val tempDirectory = File(appContext.cacheDir, "kirin_karaoke").apply { mkdirs() }
-            assFile = File.createTempFile("karaoke_lyrics_", ".ass", tempDirectory)
-            assFile.writeText(KaraokeLyrics.toAss(lyrics, durationMs), Charsets.UTF_8)
+            val lyricsFile = File.createTempFile("karaoke_lyrics_", ".ass", tempDirectory)
+            assFile = lyricsFile
+            lyricsFile.writeText(KaraokeLyrics.toAss(lyrics, durationMs), Charsets.UTF_8)
 
             val subtitleFilter = detectSubtitleFilter(appContext)
-            output = uniqueOutputFile(outputDirectory(), audio.name, "Karaoke", "mp4")
-            val filterPath = escapeFilterPath(assFile.absolutePath)
+            val outputFile = uniqueOutputFile(outputDirectory(), audio.name, "Karaoke", "mp4")
+            output = outputFile
+            val filterPath = escapeFilterPath(lyricsFile.absolutePath)
             val videoFilter =
                 "scale=1280:720:force_original_aspect_ratio=increase," +
                     "crop=1280:720," + subtitleFilter + "=filename='" + filterPath + "'"
@@ -129,7 +133,7 @@ object KaraokeEngine {
             val command = listOf(
                 "-y", "-hide_banner", "-nostdin",
                 "-loop", "1", "-framerate", "30",
-                "-i", tempBackground.absolutePath,
+                "-i", backgroundFile.absolutePath,
                 "-i", tempAudio.absolutePath,
                 "-map", "0:v:0", "-map", "1:a:0",
                 "-vf", videoFilter,
@@ -137,7 +141,7 @@ object KaraokeEngine {
                 "-crf", "23", "-pix_fmt", "yuv420p", "-r", "30",
                 "-c:a", "aac", "-b:a", "192k",
                 "-shortest", "-movflags", "+faststart",
-                output.absolutePath,
+                outputFile.absolutePath,
             )
 
             onProgress(KaraokeProgress("Rendering karaoke video", 0f, audio.name))
