@@ -2,6 +2,7 @@ package com.junkfood.seal.ui.page
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +72,7 @@ fun UpdateDialog(
     release: UpdateUtil.Release,
     isUpdateAvailable: Boolean = true,
     onBackgroundUpdate: (() -> Unit)? = null,
+    onLater: () -> Unit = onDismissRequest,
     useInAppUpdate: Boolean = false,
     onUpdateLaunched: () -> Unit = onDismissRequest,
 ) {
@@ -145,6 +148,7 @@ fun UpdateDialog(
         isDownloading = isDownloading,
         downloadProgress = downloadProgress,
         onCancelDownload = ::cancelDownload,
+        onLater = onLater,
         onConfirmUpdate = {
             when {
                 canDownloadInApp -> startDownload()
@@ -189,6 +193,7 @@ fun UpdateDialogImpl(
     isDownloading: Boolean = false,
     downloadProgress: Int? = null,
     onCancelDownload: (() -> Unit)? = null,
+    onLater: () -> Unit = onDismissRequest,
     onConfirmUpdate: () -> Unit,
     releaseNote: String,
 ) {
@@ -217,16 +222,31 @@ fun UpdateDialogImpl(
             )
         },
         confirmButton = {
-            Button(onClick = onConfirmUpdate, enabled = !isDownloading) {
-                Text(
-                    when {
-                        isDownloading && downloadProgress != null -> "Downloading ${downloadProgress}%"
-                        isDownloading -> "Downloading…"
-                        backgroundUpdateMode -> "Update"
-                        isUpdateAvailable -> "Open update"
-                        else -> "Open release"
+            if (isUpdateAvailable) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!isDownloading) {
+                        TextButton(onClick = onLater) {
+                            Text("Later")
+                        }
                     }
-                )
+                    Button(onClick = onConfirmUpdate, enabled = !isDownloading) {
+                        Text(
+                            when {
+                                isDownloading && downloadProgress != null -> "Downloading ${downloadProgress}%"
+                                isDownloading -> "Downloading…"
+                                backgroundUpdateMode -> "Update"
+                                else -> "Open update"
+                            }
+                        )
+                    }
+                }
+            } else {
+                Button(onClick = onConfirmUpdate, enabled = !isDownloading) {
+                    Text("Open release")
+                }
             }
         },
         dismissButton = {
@@ -239,8 +259,7 @@ fun UpdateDialogImpl(
             ) {
                 Text(
                     text = when {
-                        isDownloading -> "Cancel"
-                        isUpdateAvailable -> "Later"
+                        isUpdateAvailable || isDownloading -> "Cancel"
                         else -> stringResource(id = R.string.dismiss)
                     }
                 )

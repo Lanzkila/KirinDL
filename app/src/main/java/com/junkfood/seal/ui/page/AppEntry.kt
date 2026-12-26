@@ -111,6 +111,7 @@ fun AppEntry(
     var appUpdateDialogRelease by remember {
         mutableStateOf<UpdateUtil.Release?>(null)
     }
+    var onLaterHomeUpdate by remember { mutableStateOf<(() -> Unit)?>(null) }
     val cookiesViewModel: CookiesViewModel = koinViewModel()
 
     LaunchedEffect(pendingAppUpdateRequest, allowUpdateDialogs) {
@@ -135,6 +136,7 @@ fun AppEntry(
             }
 
         if (release != null) {
+            onLaterHomeUpdate = null
             appUpdateDialogRelease = release
         }
 
@@ -221,8 +223,9 @@ fun AppEntry(
                 animatedComposable(Route.HOME) {
                     NewHomePage(
                         dialogViewModel = dialogViewModel,
-                        onOpenAppUpdate = { release ->
+                        onOpenAppUpdate = { release, onLater ->
                             appUpdateDialogRelease = release
+                            onLaterHomeUpdate = onLater
                         },
                         onMenuOpen = {
                             view.slightHapticFeedback()
@@ -444,12 +447,19 @@ fun AppEntry(
             UpdateDialog(
                 onDismissRequest = {
                     appUpdateDialogRelease = null
+                    onLaterHomeUpdate = null
+                },
+                onLater = {
+                    onLaterHomeUpdate?.invoke()
+                    appUpdateDialogRelease = null
+                    onLaterHomeUpdate = null
                 },
                 release = release,
                 isUpdateAvailable = true,
                 useInAppUpdate = true,
                 onUpdateLaunched = {
                     appUpdateDialogRelease = null
+                    onLaterHomeUpdate = null
                     NotificationUtil.cancelAppUpdateAvailableNotification(
                         clearRememberedVersion = false,
                     )

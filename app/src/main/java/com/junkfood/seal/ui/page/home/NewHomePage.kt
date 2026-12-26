@@ -513,7 +513,7 @@ fun NewHomePage(
     onNavigateToThumbnailDownload: () -> Unit = {},
     onNavigateToCommentDownload: () -> Unit = {},
     onNavigateToGalleryDl: () -> Unit = {},
-    onOpenAppUpdate: (UpdateUtil.Release) -> Unit = {},
+    onOpenAppUpdate: (UpdateUtil.Release, () -> Unit) -> Unit = { _, _ -> },
     dialogViewModel: DownloadDialogViewModel,
     downloader: DownloaderV2 = koinInject(),
 ) {

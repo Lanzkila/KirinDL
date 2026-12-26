@@ -44,7 +44,7 @@ private const val KEY_DISMISSED_STABLE_RELEASE = "dismissed_stable_release"
  * remains an independent manual entry point, so dismissing this alert never blocks a manual check.
  */
 @Composable
-fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release) -> Unit) {
+fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release, () -> Unit) -> Unit) {
     val context = LocalContext.current
     val automaticChecksEnabled = PreferenceUtil.isAutoUpdateEnabled()
     val availableUpdate by UpdateUtil.availableAppUpdate.collectAsStateWithLifecycle()
@@ -85,7 +85,11 @@ fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release) -> Unit) {
         HomeUpdateAlertCard(
             release = stableRelease,
             onOpen = {
-                onOpenUpdate(stableRelease)
+                onOpenUpdate(stableRelease) {
+                    val key = stableReleaseKey(stableRelease)
+                    dismissedReleaseKey = key
+                    preferences.edit().putString(KEY_DISMISSED_STABLE_RELEASE, key).apply()
+                }
             },
             onDismiss = {
                 val key = stableReleaseKey(stableRelease)
