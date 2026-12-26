@@ -105,7 +105,12 @@ fun LyricsSynchronizerPage(onNavigateBack: () -> Unit) {
                         Text("Import")
                     }
                     Button(
-                        onClick = { savePicker.launch("lyrics.${state.outputFormat.extension}") },
+                        onClick = {
+                            val baseName = state.sourceName
+                                .substringBeforeLast('.', state.sourceName)
+                                .ifBlank { "lyrics" }
+                            savePicker.launch("$baseName.${state.outputFormat.extension}")
+                        },
                         enabled = parsed != null && !state.isBusy,
                         modifier = Modifier.weight(1f),
                     ) {
