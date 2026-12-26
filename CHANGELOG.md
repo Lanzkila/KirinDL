@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- ui(global-feed): hide redundant playlist intro card (`b1ee8e78`)
 - ui(global-feed): disable duplicate icon label (`31e75c63`)
 - ui(home): disable dynamic copyright year footer (`7ecd5921`)
 - fix(ci): add Google Maven Central mirror fallback (`ad6ba254`)
