@@ -118,6 +118,7 @@ internal object LyricsSubtitleCodec {
         val lines = document.lines.filter { it.text.isNotBlank() }.sortedBy { it.timestampMs }
         require(lines.isNotEmpty()) { "No non-empty lyric lines are available" }
 
+        val endTimes = cueEndTimes(lines)
         return buildString {
             if (isVtt) append("WEBVTT\n\n")
             lines.forEachIndexed { index, line ->
@@ -125,7 +126,7 @@ internal object LyricsSubtitleCodec {
                 val decimal = if (isVtt) '.' else ','
                 append(formatClock(line.timestampMs, decimal))
                     .append(" --> ")
-                    .append(formatClock(cueEndTime(lines, index), decimal))
+                    .append(formatClock(endTimes[index], decimal))
                     .append('\n')
                 append(line.text.replace('\r', ' ').replace('\n', ' '))
                 append("\n\n")
@@ -137,6 +138,7 @@ internal object LyricsSubtitleCodec {
         val lines = document.lines.filter { it.text.isNotBlank() }.sortedBy { it.timestampMs }
         require(lines.isNotEmpty()) { "No non-empty lyric lines are available" }
 
+        val endTimes = cueEndTimes(lines)
         return buildString {
             appendLine("[Script Info]")
             appendLine("ScriptType: v4.00")
@@ -160,7 +162,7 @@ internal object LyricsSubtitleCodec {
                 append("Dialogue: Marked=0,")
                     .append(formatAssTime(line.timestampMs))
                     .append(',')
-                    .append(formatAssTime(cueEndTime(lines, index)))
+                    .append(formatAssTime(endTimes[index]))
                     .append(",Default,,0,0,0,,")
                     .append(sanitizeAssText(line.text))
                     .append('\n')
@@ -168,15 +170,25 @@ internal object LyricsSubtitleCodec {
         }.trimEnd()
     }
 
-    private fun cueEndTime(lines: List<KaraokeLyricLine>, index: Int): Long {
-        val start = lines[index].timestampMs.coerceAtLeast(0L)
-        val nextStart = lines.drop(index + 1).firstOrNull { it.timestampMs > start }?.timestampMs
-        if (nextStart != null) return nextStart
-        return if (start > Long.MAX_VALUE - DEFAULT_CUE_DURATION_MS) {
-            Long.MAX_VALUE
-        } else {
-            start + DEFAULT_CUE_DURATION_MS
+    private fun cueEndTimes(lines: List<KaraokeLyricLine>): LongArray {
+        val endTimes = LongArray(lines.size)
+        var nextGreaterTimestamp: Long? = null
+
+        for (index in lines.indices.reversed()) {
+            val start = lines[index].timestampMs.coerceAtLeast(0L)
+            val immediateNext = lines.getOrNull(index + 1)?.timestampMs
+            if (immediateNext != null && immediateNext > start) {
+                nextGreaterTimestamp = immediateNext
+            }
+            endTimes[index] = nextGreaterTimestamp ?: if (
+                start > Long.MAX_VALUE - DEFAULT_CUE_DURATION_MS
+            ) {
+                Long.MAX_VALUE
+            } else {
+                start + DEFAULT_CUE_DURATION_MS
+            }
         }
+        return endTimes
     }
 
     private fun exportDuration(document: KaraokeLyricsDocument): Long {
