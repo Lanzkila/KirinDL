@@ -92,6 +92,7 @@ import com.junkfood.seal.ui.page.tools.karaoke.KaraokeVideoMakerPage
 import com.junkfood.seal.ui.page.tools.karaoke.LyricsSynchronizerPage
 import com.junkfood.seal.ui.page.tools.karaoke.VocalSeparatorPage
 import com.junkfood.seal.ui.page.tools.mediaconverter.MediaConverterPage
+import com.junkfood.seal.ui.page.tools.subtitle.SubtitleEditorPage
 import com.junkfood.seal.ui.theme.GradientBrushes
 import com.junkfood.seal.ui.theme.GradientDarkColors
 import com.junkfood.seal.util.makeToast
@@ -120,6 +121,7 @@ private const val TOOL_CHAPTER_CLIP_MAKER = 12
 private const val TOOL_VOCAL_SEPARATOR = 13
 private const val TOOL_LYRICS_SYNCHRONIZER = 14
 private const val TOOL_KARAOKE_VIDEO_MAKER = 15
+private const val TOOL_SUBTITLE_EDITOR = 16
 
 // Converter tools stay at the top because they are full utilities rather than small actions.
 // Existing IDs remain stable so old click routing is not changed.
@@ -145,6 +147,14 @@ private val tools = listOf(
         titleRes = R.string.subtitle_downloader_tool,
         shortDescRes = R.string.subtitle_downloader_tool_short_desc,
         descRes = R.string.subtitle_downloader_tool_desc,
+        icon = Icons.Outlined.Subtitles,
+        isComingSoon = false,
+    ),
+    ToolItem(
+        id = TOOL_SUBTITLE_EDITOR,
+        titleRes = R.string.subtitle_editor_tool,
+        shortDescRes = R.string.subtitle_editor_tool_short_desc,
+        descRes = R.string.subtitle_editor_tool_desc,
         icon = Icons.Outlined.Subtitles,
         isComingSoon = false,
     ),
@@ -249,7 +259,11 @@ private val tools = listOf(
 private val galleryTools = tools.filter { it.id == TOOL_MANGA_CONVERTER || it.id == 5 }
 private val karaokeToolIds = setOf(TOOL_VOCAL_SEPARATOR, TOOL_LYRICS_SYNCHRONIZER, TOOL_KARAOKE_VIDEO_MAKER)
 private val karaokeTools = tools.filter { it.id in karaokeToolIds }
-private val videoTools = tools.filterNot { it.id == TOOL_MANGA_CONVERTER || it.id == 5 || it.id in karaokeToolIds }
+private val subtitleToolIds = setOf(TOOL_SUBTITLE_DOWNLOADER, TOOL_SUBTITLE_EDITOR)
+private val subtitleTools = tools.filter { it.id in subtitleToolIds }
+private val videoTools = tools.filterNot {
+    it.id == TOOL_MANGA_CONVERTER || it.id == 5 || it.id in karaokeToolIds || it.id in subtitleToolIds
+}
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -271,6 +285,10 @@ fun MoreToolsPage(
     when (activeUtility) {
         TOOL_SUBTITLE_DOWNLOADER -> {
             SubtitleDownloaderPage(onNavigateBack = { activeUtility = null })
+            return
+        }
+        TOOL_SUBTITLE_EDITOR -> {
+            SubtitleEditorPage(onNavigateBack = { activeUtility = null })
             return
         }
         TOOL_PLAYLIST_EXTRACTOR -> {
@@ -326,6 +344,8 @@ fun MoreToolsPage(
         rememberedToolDropdown.expandedSection == MoreToolsDropdownSection.GALLERY
     val karaokeToolsExpanded =
         rememberedToolDropdown.expandedSection == MoreToolsDropdownSection.KARAOKE
+    val subtitleToolsExpanded =
+        rememberedToolDropdown.expandedSection == MoreToolsDropdownSection.SUBTITLE
 
     val backgroundColor = if (useGradientColors) {
         GradientDarkColors.Background
@@ -338,6 +358,7 @@ fun MoreToolsPage(
             TOOL_MEDIA_CONVERTER -> activeConverter = TOOL_MEDIA_CONVERTER
             TOOL_MANGA_CONVERTER -> activeConverter = TOOL_MANGA_CONVERTER
             TOOL_SUBTITLE_DOWNLOADER -> activeUtility = TOOL_SUBTITLE_DOWNLOADER
+            TOOL_SUBTITLE_EDITOR -> activeUtility = TOOL_SUBTITLE_EDITOR
             TOOL_PLAYLIST_EXTRACTOR -> activeUtility = TOOL_PLAYLIST_EXTRACTOR
             TOOL_MEDIA_INSPECTOR -> activeUtility = TOOL_MEDIA_INSPECTOR
             TOOL_METADATA_EDITOR -> activeUtility = TOOL_METADATA_EDITOR
@@ -471,6 +492,36 @@ fun MoreToolsPage(
             if (karaokeToolsExpanded) {
                 karaokeTools.forEach { tool ->
                     item(key = "karaoke-tool-${tool.id}") {
+                        val index = tools.indexOf(tool)
+                        ToolCard(
+                            tool = tool,
+                            index = index,
+                            accentStyle = AccentStyle.entries[index % AccentStyle.entries.size],
+                            useGradientColors = useGradientColors,
+                            onClick = { openTool(tool) },
+                            onLongClick = { infoDialogTool = tool },
+                            onInfoClick = { infoDialogTool = tool },
+                        )
+                    }
+                }
+            }
+
+            item(key = "subtitle-tools-dropdown", span = { GridItemSpan(maxLineSpan) }) {
+                ToolCategoryDropdown(
+                    title = "Subtitle Tools",
+                    description = "Download and edit subtitle files",
+                    icon = Icons.Outlined.Subtitles,
+                    toolCount = subtitleTools.size,
+                    expanded = subtitleToolsExpanded,
+                    useGradientColors = useGradientColors,
+                    accentStyle = AccentStyle.PRIMARY,
+                    onClick = { rememberedToolDropdown.toggle(MoreToolsDropdownSection.SUBTITLE) },
+                )
+            }
+
+            if (subtitleToolsExpanded) {
+                subtitleTools.forEach { tool ->
+                    item(key = "subtitle-tool-${tool.id}") {
                         val index = tools.indexOf(tool)
                         ToolCard(
                             tool = tool,
