@@ -59,7 +59,7 @@ class AppUpdateReleaseSelectionTest {
 
         val selected = UpdateUtil.selectCurrentReleaseForNotes(
             listOf(olderStable, installedPreRelease, newerPreRelease),
-            "3.2.7.1".toVersion(),
+            "3.2.7.1",
         )
 
         assertEquals(installedPreRelease, selected)
@@ -72,7 +72,7 @@ class AppUpdateReleaseSelectionTest {
 
         val selected = UpdateUtil.selectCurrentReleaseForNotes(
             listOf(draft, invalid),
-            "3.2.7.1".toVersion(),
+            "3.2.7.1",
         )
 
         assertNull(selected)

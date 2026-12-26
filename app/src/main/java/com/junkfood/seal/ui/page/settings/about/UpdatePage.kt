@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.settings.about
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -190,6 +191,7 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
                     PreferenceSingleChoiceItem(
                         text = stringResource(id = R.string.stable_channel),
                         selected = updateChannel == STABLE,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     ) {
                         updateChannel = STABLE
                         UPDATE_CHANNEL.updateInt(updateChannel)
@@ -203,6 +205,7 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
                     PreferenceSingleChoiceItem(
                         text = stringResource(id = R.string.pre_release_channel),
                         selected = updateChannel == PRE_RELEASE,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     ) {
                         updateChannel = PRE_RELEASE
                         UPDATE_CHANNEL.updateInt(updateChannel)

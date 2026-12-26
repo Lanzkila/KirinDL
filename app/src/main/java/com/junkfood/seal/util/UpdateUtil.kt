@@ -217,9 +217,10 @@ object UpdateUtil {
      */
     internal fun selectCurrentReleaseForNotes(
         releases: List<Release>,
-        currentVersion: Version,
-    ): Release? =
-        releases.asSequence()
+        installedVersionName: String,
+    ): Release? {
+        val currentVersion = installedVersionName.toVersionOrNull() ?: return null
+        return releases.asSequence()
             .filter { it.draft != true }
             .filter { release ->
                 (release.tagName ?: release.name)
@@ -227,6 +228,7 @@ object UpdateUtil {
                     ?.compareTo(currentVersion) == 0
             }
             .maxByOrNull { it.publishedAt ?: it.createdAt.orEmpty() }
+    }
 
     private fun isReleaseUpdateAvailable(current: Version, latest: Version): Boolean =
         current < latest
@@ -746,7 +748,7 @@ object UpdateUtil {
         withContext(Dispatchers.IO) {
             runCatching {
                 val currentVersion = context.getCurrentVersion()
-                selectCurrentReleaseForNotes(getReleaseList(), currentVersion)
+                selectCurrentReleaseForNotes(getReleaseList(), context.getCurrentVersionName())
                     ?: throw IOException("Release notes for installed KirinDL version were not found")
             }
         }
