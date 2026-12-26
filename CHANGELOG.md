@@ -7,6 +7,8 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- ui(navigation): accent DL in drawer wordmark (`9319f972`)
+- refactor(theme): share adaptive brand accent helper (`a4a36a3d`)
 - ui(home): add adaptive accent to KirinDL wordmark (`0c16101e`)
 - ui(download-center): show search field below app bar (`268d0d0b`)
 - ui(download-center): move search into expandable app bar (`074ef4ce`)
