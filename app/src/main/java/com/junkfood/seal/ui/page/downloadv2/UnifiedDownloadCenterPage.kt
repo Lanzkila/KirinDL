@@ -1,5 +1,10 @@
 package com.junkfood.seal.ui.page.downloadv2
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -283,128 +288,135 @@ fun UnifiedDownloadCenterPage(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (isSearchExpanded) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                            trailingIcon =
-                                if (searchQuery.isNotBlank()) {
-                                    {
-                                        IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
-                                        }
-                                    }
+            Column {
+                TopAppBar(
+                    title = { Text("Download Center") },
+                    navigationIcon = { BackButton(onNavigateBack) },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                if (isSearchExpanded) {
+                                    isSearchExpanded = false
+                                    searchQuery = ""
                                 } else {
-                                    null
-                                },
-                            placeholder = { Text("Search downloads") },
-                            shape = MaterialTheme.shapes.medium,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            ),
-                        )
-                    } else {
-                        Text("Download Center")
-                    }
-                },
-                navigationIcon = { BackButton(onNavigateBack) },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            if (isSearchExpanded) {
-                                isSearchExpanded = false
-                                searchQuery = ""
-                            } else {
-                                isSearchExpanded = true
-                            }
-                        },
-                    ) {
-                        Icon(
-                            if (isSearchExpanded) Icons.Outlined.Clear else Icons.Outlined.Search,
-                            contentDescription = if (isSearchExpanded) "Close search" else "Search downloads",
-                        )
-                    }
-                    IconButton(onClick = { refreshKey++ }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
-                    }
-                    Box {
-                        IconButton(onClick = { showActionsMenu = true }) {
-                            Icon(Icons.Outlined.MoreVert, contentDescription = "Download Center actions")
-                        }
-                        DropdownMenu(
-                            expanded = showActionsMenu,
-                            onDismissRequest = { showActionsMenu = false },
+                                    isSearchExpanded = true
+                                }
+                            },
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("Media Queue") },
-                                leadingIcon = { Icon(Icons.Outlined.FileDownload, null) },
-                                onClick = {
-                                    showActionsMenu = false
-                                    onOpenMediaQueue()
-                                },
+                            Icon(
+                                if (isSearchExpanded) Icons.Outlined.Clear else Icons.Outlined.Search,
+                                contentDescription = if (isSearchExpanded) "Close search" else "Search downloads",
                             )
-                            DropdownMenuItem(
-                                text = { Text("Media History") },
-                                leadingIcon = { Icon(Icons.Outlined.History, null) },
-                                onClick = {
-                                    showActionsMenu = false
-                                    onOpenMediaHistory()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Gallery DL") },
-                                leadingIcon = { Icon(Icons.Outlined.Folder, null) },
-                                onClick = {
-                                    showActionsMenu = false
-                                    onOpenGallery()
-                                },
-                            )
-                            if (failedCount > 0) {
-                                DropdownMenuItem(
-                                    text = { Text("Retry Failed") },
-                                    leadingIcon = { Icon(Icons.Outlined.Replay, null) },
-                                    onClick = {
-                                        showActionsMenu = false
-                                        val failedMedia =
-                                            taskMap
-                                                .filterValues { state ->
-                                                    state.downloadState is Task.DownloadState.Error ||
-                                                        state.downloadState is Task.DownloadState.Canceled
-                                                }
-                                                .keys
-                                                .toList()
-                                        failedMedia.forEach(downloader::restart)
-                                        if (failedMedia.isEmpty()) {
-                                            context.makeToast("No failed Media tasks to retry")
-                                        } else {
-                                            context.makeToast(
-                                                "Retrying ${failedMedia.size} Media task${if (failedMedia.size == 1) "" else "s"}",
-                                            )
-                                        }
-                                    },
-                                )
+                        }
+                        IconButton(onClick = { refreshKey++ }) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
+                        }
+                        Box {
+                            IconButton(onClick = { showActionsMenu = true }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "Download Center actions")
                             }
-                            if (doneCount > 0) {
+                            DropdownMenu(
+                                expanded = showActionsMenu,
+                                onDismissRequest = { showActionsMenu = false },
+                            ) {
                                 DropdownMenuItem(
-                                    text = { Text("Clear Completed") },
-                                    leadingIcon = { Icon(Icons.Outlined.Clear, null) },
+                                    text = { Text("Media Queue") },
+                                    leadingIcon = { Icon(Icons.Outlined.FileDownload, null) },
                                     onClick = {
                                         showActionsMenu = false
-                                        showClearCompletedDialog = true
+                                        onOpenMediaQueue()
                                     },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Media History") },
+                                    leadingIcon = { Icon(Icons.Outlined.History, null) },
+                                    onClick = {
+                                        showActionsMenu = false
+                                        onOpenMediaHistory()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Gallery DL") },
+                                    leadingIcon = { Icon(Icons.Outlined.Folder, null) },
+                                    onClick = {
+                                        showActionsMenu = false
+                                        onOpenGallery()
+                                    },
+                                )
+                                if (failedCount > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("Retry Failed") },
+                                        leadingIcon = { Icon(Icons.Outlined.Replay, null) },
+                                        onClick = {
+                                            showActionsMenu = false
+                                            val failedMedia =
+                                                taskMap
+                                                    .filterValues { state ->
+                                                        state.downloadState is Task.DownloadState.Error ||
+                                                            state.downloadState is Task.DownloadState.Canceled
+                                                    }
+                                                    .keys
+                                                    .toList()
+                                            failedMedia.forEach(downloader::restart)
+                                            if (failedMedia.isEmpty()) {
+                                                context.makeToast("No failed Media tasks to retry")
+                                            } else {
+                                                context.makeToast(
+                                                    "Retrying ${failedMedia.size} Media task${if (failedMedia.size == 1) "" else "s"}",
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+                                if (doneCount > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("Clear Completed") },
+                                        leadingIcon = { Icon(Icons.Outlined.Clear, null) },
+                                        onClick = {
+                                            showActionsMenu = false
+                                            showClearCompletedDialog = true
+                                        },
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                )
+                AnimatedVisibility(
+                    visible = isSearchExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon =
+                            if (searchQuery.isNotBlank()) {
+                                {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        placeholder = { Text("Search downloads") },
+                        shape = MaterialTheme.shapes.medium,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                    )
+                }
+            }
         }
     ) { padding ->
         Box(
