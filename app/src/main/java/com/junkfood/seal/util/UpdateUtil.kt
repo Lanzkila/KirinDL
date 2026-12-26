@@ -18,6 +18,7 @@ import com.junkfood.seal.App
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.util.PreferenceUtil.getInt
 import com.junkfood.seal.util.PreferenceUtil.getLong
+import com.junkfood.seal.util.PreferenceUtil.updateInt
 import com.junkfood.seal.util.PreferenceUtil.updateLong
 import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
@@ -161,7 +162,7 @@ object UpdateUtil {
     private fun getReleaseList(): List<Release> {
         val request =
             Request.Builder()
-                .url("https://api.github.com/repos/${OWNER}/${REPO}/releases")
+                .url("https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100")
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "KirinDL Android update checker")
                 .build()
@@ -178,12 +179,54 @@ object UpdateUtil {
     }
 
     private fun getLatestRelease(): Release =
-        getReleaseList()
-            .asSequence()
-            .filter { it.draft != true && it.preRelease != true }
-            .filter { (it.tagName ?: it.name).toVersionOrNull() != null }
-            .maxByOrNull { (it.tagName ?: it.name).toVersionOrNull()!! }
-            ?: throw IOException("No Stable KirinDL release found")
+        selectLatestReleaseForChannel(getReleaseList(), UPDATE_CHANNEL.getInt())
+            ?: throw IOException(
+                if (UPDATE_CHANNEL.getInt() == PRE_RELEASE) {
+                    "No KirinDL Stable or Pre-release build found"
+                } else {
+                    "No Stable KirinDL release found"
+                }
+            )
+
+    /**
+     * Selects the newest published, versioned release for the chosen update channel.
+     * Stable excludes GitHub Pre-releases. The Pre-release channel can see both Stable
+     * and Pre-release releases, matching the v3.2.6 channel behavior.
+     */
+    internal fun selectLatestReleaseForChannel(
+        releases: List<Release>,
+        updateChannel: Int,
+    ): Release? {
+        val includePreRelease = updateChannel == PRE_RELEASE
+        return releases.asSequence()
+            .filter { it.draft != true }
+            .filter { includePreRelease || it.preRelease != true }
+            .mapNotNull { release ->
+                val version = (release.tagName ?: release.name).toVersionOrNull()
+                    ?: return@mapNotNull null
+                release to version
+            }
+            .maxByOrNull { it.second }
+            ?.first
+    }
+
+    /**
+     * Finds notes for the installed numeric version regardless of GitHub's channel flag.
+     * This is required because an installed build such as 3.2.7.1 is published as a
+     * Pre-release even though its version parser represents it as a four-part Stable version.
+     */
+    internal fun selectCurrentReleaseForNotes(
+        releases: List<Release>,
+        currentVersion: Version,
+    ): Release? =
+        releases.asSequence()
+            .filter { it.draft != true }
+            .filter { release ->
+                (release.tagName ?: release.name)
+                    .toVersionOrNull()
+                    ?.compareTo(currentVersion) == 0
+            }
+            .maxByOrNull { it.publishedAt ?: it.createdAt.orEmpty() }
 
     private fun isReleaseUpdateAvailable(current: Version, latest: Version): Boolean =
         current < latest
@@ -631,10 +674,12 @@ object UpdateUtil {
         val prefs = context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
         val installed = context.getCurrentVersionName()
         val checkedVersion = prefs.getString(KEY_LAST_CHECKED_VERSION, null)
+        val checkedChannel = prefs.getInt(KEY_LAST_CHECKED_CHANNEL, Int.MIN_VALUE)
+        val currentChannel = UPDATE_CHANNEL.getInt()
         val lastChecked = APP_UPDATE_CHECK_TIME.getLong()
         val now = System.currentTimeMillis()
 
-        if (checkedVersion != installed) return true
+        if (checkedVersion != installed || checkedChannel != currentChannel) return true
         if (lastChecked <= 0L || now < lastChecked) return true
         return now - lastChecked >= intervalMs
     }
@@ -643,7 +688,7 @@ object UpdateUtil {
         context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LAST_CHECKED_VERSION, context.getCurrentVersionName())
-            .remove(KEY_LAST_CHECKED_CHANNEL)
+            .putInt(KEY_LAST_CHECKED_CHANNEL, UPDATE_CHANNEL.getInt())
             .apply()
         APP_UPDATE_CHECK_TIME.updateLong(System.currentTimeMillis())
     }
@@ -680,9 +725,11 @@ object UpdateUtil {
         val raw = prefs.getString(KEY_AVAILABLE_RELEASE_JSON, null) ?: return null
         val cached = runCatching { jsonFormat.decodeFromString<Release>(raw) }.getOrNull()
         val cachedVersion = (cached?.tagName ?: cached?.name).toVersionOrNull()
+        val stableChannel = UPDATE_CHANNEL.getInt() != PRE_RELEASE
         if (
             cached == null ||
-                cached.preRelease == true ||
+                cached.draft == true ||
+                (stableChannel && cached.preRelease == true) ||
                 cachedVersion == null ||
                 !isReleaseUpdateAvailable(context.getCurrentVersion(), cachedVersion)
         ) {
@@ -699,11 +746,8 @@ object UpdateUtil {
         withContext(Dispatchers.IO) {
             runCatching {
                 val currentVersion = context.getCurrentVersion()
-                getReleaseList().firstOrNull { release ->
-                    release.draft != true &&
-                        release.preRelease != true &&
-                        (release.tagName ?: release.name).toVersion().compareTo(currentVersion) == 0
-                } ?: throw IOException("Current Stable KirinDL release notes were not found")
+                selectCurrentReleaseForNotes(getReleaseList(), currentVersion)
+                    ?: throw IOException("Release notes for installed KirinDL version were not found")
             }
         }
     suspend fun getLatestStableReleaseResult(): Result<Release> =
