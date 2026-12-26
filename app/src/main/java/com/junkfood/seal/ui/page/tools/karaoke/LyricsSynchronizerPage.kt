@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,6 +46,7 @@ fun LyricsSynchronizerPage(onNavigateBack: () -> Unit) {
 
     var newTimestamp by remember { mutableStateOf("00:00.00") }
     var newLyric by remember { mutableStateOf("") }
+    var formatMenuExpanded by remember { mutableStateOf(false) }
 
     val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.load(context, it) }
@@ -80,24 +83,65 @@ fun LyricsSynchronizerPage(onNavigateBack: () -> Unit) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "Import an .lrc file or create one from scratch. Timestamps use minutes, seconds and centiseconds.",
+                    "Import or create timed lyrics. Supports LRC, SRT, VTT, ASS and SSA. Subtitle styling and original cue end times are not retained in the lyric editor.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { openPicker.launch(arrayOf("text/*", "application/octet-stream")) },
+                        onClick = {
+                            openPicker.launch(
+                                arrayOf(
+                                    "text/*",
+                                    "application/octet-stream",
+                                    "application/x-subrip",
+                                    "application/x-ass",
+                                )
+                            )
+                        },
                         enabled = !state.isBusy,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Import LRC")
+                        Text("Import")
                     }
                     Button(
-                        onClick = { savePicker.launch("karaoke.lrc") },
+                        onClick = { savePicker.launch("lyrics.${state.outputFormat.extension}") },
                         enabled = parsed != null && !state.isBusy,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Export LRC")
+                        Text("Export ${state.outputFormat.extension.uppercase()}")
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Export format",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    androidx.compose.foundation.layout.Box {
+                        OutlinedButton(
+                            onClick = { formatMenuExpanded = true },
+                            enabled = !state.isBusy,
+                        ) {
+                            Text(state.outputFormat.label)
+                        }
+                        DropdownMenu(
+                            expanded = formatMenuExpanded,
+                            onDismissRequest = { formatMenuExpanded = false },
+                        ) {
+                            LyricsSubtitleFormat.entries.forEach { format ->
+                                DropdownMenuItem(
+                                    text = { Text(format.label) },
+                                    onClick = {
+                                        viewModel.setOutputFormat(format)
+                                        formatMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 if (state.sourceName.isNotBlank()) {
@@ -110,7 +154,7 @@ fun LyricsSynchronizerPage(onNavigateBack: () -> Unit) {
                 OutlinedTextField(
                     value = state.lyricsText,
                     onValueChange = viewModel::setDraft,
-                    label = { Text("LRC content") },
+                    label = { Text("Timed lyric content (LRC editor)") },
                     enabled = !state.isBusy,
                     minLines = 7,
                     maxLines = 16,
