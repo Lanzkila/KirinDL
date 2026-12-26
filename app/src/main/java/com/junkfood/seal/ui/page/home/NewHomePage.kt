@@ -1345,9 +1345,10 @@ fun NewHomePage(
                     // KirinDL branding
             item {
                 val titleBackground = MaterialTheme.colorScheme.background
-                val titleAccent = remember(MaterialTheme.colorScheme.tertiary, titleBackground) {
+                val titleAccentBase = MaterialTheme.colorScheme.tertiary
+                val titleAccent = remember(titleAccentBase, titleBackground) {
                     readableBrandAccentColor(
-                        accent = MaterialTheme.colorScheme.tertiary,
+                        accent = titleAccentBase,
                         background = titleBackground,
                     )
                 }
@@ -1373,12 +1374,6 @@ fun NewHomePage(
                             color = titleAccent,
                         )
                     }
-                }
-            }
-
-.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
                 }
             }
 
