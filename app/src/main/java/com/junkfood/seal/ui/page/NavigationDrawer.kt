@@ -211,10 +211,12 @@ fun NavigationDrawer(
 @Composable
 fun DrawerHeader(modifier: Modifier = Modifier) {
     val isDarkTheme = LocalDarkTheme.current.isDarkTheme()
-    val brandAccent = remember(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.background) {
+    val brandAccentBase = MaterialTheme.colorScheme.tertiary
+    val brandBackground = MaterialTheme.colorScheme.background
+    val brandAccent = remember(brandAccentBase, brandBackground) {
         readableBrandAccentColor(
-            accent = MaterialTheme.colorScheme.tertiary,
-            background = MaterialTheme.colorScheme.background,
+            accent = brandAccentBase,
+            background = brandBackground,
         )
     }
     val headerGradient =
