@@ -74,10 +74,10 @@ object KaraokeEngine {
                         "Select a stereo audio file; mono audio has no separate center/side channels."
                 )
             }
-            verifyOutput(outputFile)
-            MediaScannerConnection.scanFile(appContext, arrayOf(outputFile.absolutePath), null, null)
-            onProgress(KaraokeProgress("Done", 1f, outputFile.name))
-            outputFile.absolutePath
+            verifyOutput(output)
+            MediaScannerConnection.scanFile(appContext, arrayOf(output.absolutePath), null, null)
+            onProgress(KaraokeProgress("Done", 1f, output.name))
+            output.absolutePath
         } catch (error: Throwable) {
             output.delete()
             throw error
