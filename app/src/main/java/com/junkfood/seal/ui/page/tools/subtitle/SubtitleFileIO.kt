@@ -35,6 +35,9 @@ internal object SubtitleFileIO {
     }
 
     suspend fun write(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
+        if (text.toByteArray(Charsets.UTF_8).size > MAX_FILE_BYTES) {
+            throw IOException("Subtitle files must be 2 MB or smaller.")
+        }
         context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use {
             it.write(text)
         } ?: throw IOException("Unable to create the destination subtitle file.")
