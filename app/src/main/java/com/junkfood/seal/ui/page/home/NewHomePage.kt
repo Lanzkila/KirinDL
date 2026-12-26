@@ -1,5 +1,7 @@
 package com.junkfood.seal.ui.page.home
 
+import kotlin.math.max
+import kotlin.math.min
 import android.Manifest
 import android.net.Uri
 import android.app.Activity
@@ -116,6 +118,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -1338,22 +1342,41 @@ fun NewHomePage(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item(key = "kirindl_home_stable_update") {
-                KirinDLHomeUpdateAlert(onOpenUpdate = onOpenAppUpdate)
-            }
-
-            // KirinDL branding
+                    // KirinDL branding
             item {
+                val titleBackground = MaterialTheme.colorScheme.background
+                val titleAccent = remember(MaterialTheme.colorScheme.tertiary, titleBackground) {
+                    readableBrandAccentColor(
+                        accent = MaterialTheme.colorScheme.tertiary,
+                        background = titleBackground,
+                    )
+                }
+                val titleStyle = MaterialTheme.typography.headlineLarge
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "KirinDL",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Kirin",
+                            style = titleStyle,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = "DL",
+                            style = titleStyle,
+                            fontWeight = FontWeight.Bold,
+                            color = titleAccent,
+                        )
+                    }
+                }
+            }
+
+.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -3548,4 +3571,24 @@ private fun QuickToolIcon(
             modifier = Modifier.size(22.dp),
         )
     }
+}
+
+
+private fun readableBrandAccentColor(accent: Color, background: Color): Color {
+    val backgroundLuminance = background.luminance()
+    val candidates = listOf(
+        accent,
+        lerp(accent, Color.White, 0.18f),
+        lerp(accent, Color.White, 0.30f),
+        lerp(accent, Color.White, 0.42f),
+        lerp(accent, Color.Black, 0.12f),
+        lerp(accent, Color.Black, 0.24f),
+    )
+
+    return candidates.maxByOrNull { candidate ->
+        val foregroundLuminance = candidate.luminance()
+        val lighter = max(foregroundLuminance, backgroundLuminance)
+        val darker = min(foregroundLuminance, backgroundLuminance)
+        (lighter + 0.05f) / (darker + 0.05f)
+    } ?: accent
 }
