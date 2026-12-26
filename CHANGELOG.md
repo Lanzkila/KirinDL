@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- test(update): harden installed release notes matching (`cb98df51`)
 - fix(update): restore manual channels and release notes (`65602af1`)
 
 ## 2026-12-25
