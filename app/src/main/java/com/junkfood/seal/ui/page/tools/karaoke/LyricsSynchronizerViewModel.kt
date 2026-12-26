@@ -18,6 +18,7 @@ class LyricsSynchronizerViewModel {
     data class UiState(
         val lyricsText: String = "",
         val sourceName: String = "",
+        val outputFormat: LyricsSubtitleFormat = LyricsSubtitleFormat.LRC,
         val isBusy: Boolean = false,
         val message: String? = null,
         val errorMessage: String? = null,
@@ -33,29 +34,36 @@ class LyricsSynchronizerViewModel {
         mutableState.update { it.copy(lyricsText = value, message = null, errorMessage = null) }
     }
 
+    fun setOutputFormat(format: LyricsSubtitleFormat) {
+        if (state.value.isBusy) return
+        mutableState.update { it.copy(outputFormat = format, message = null, errorMessage = null) }
+    }
+
     fun load(context: Context, uri: Uri) {
         if (state.value.isBusy) return
         job?.cancel()
         job = scope.launch {
             mutableState.update { it.copy(isBusy = true, message = null, errorMessage = null) }
             try {
-                val content = KaraokeFileIO.readText(context, uri)
-                val parsed = KaraokeLyrics.parse(content)
+                val file = KaraokeFileIO.readDocument(context, uri)
+                val detectedFormat = LyricsSubtitleCodec.detect(file.displayName, file.text)
+                val parsed = LyricsSubtitleCodec.parse(file.text, detectedFormat)
                 mutableState.update {
                     it.copy(
                         lyricsText = KaraokeLyrics.serialize(parsed),
-                        sourceName = uri.lastPathSegment?.substringAfterLast('/') ?: "Imported LRC",
+                        sourceName = file.displayName,
+                        outputFormat = detectedFormat,
                         isBusy = false,
-                        message = "Loaded " + parsed.lines.size + " lyric lines",
+                        message = "Loaded " + parsed.lines.size + " lyric lines from " + detectedFormat.label,
                     )
                 }
             } catch (_: CancellationException) {
                 mutableState.update { it.copy(isBusy = false) }
-            } catch (error: Throwable) {
+            } catch (error: Exception) {
                 mutableState.update {
                     it.copy(
                         isBusy = false,
-                        errorMessage = error.message ?: "Unable to read the LRC file",
+                        errorMessage = error.message ?: "Unable to read the lyrics or subtitle file",
                     )
                 }
             } finally {
@@ -86,7 +94,7 @@ class LyricsSynchronizerViewModel {
                     errorMessage = null,
                 )
             }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to add lyric line") }
         }
     }
@@ -103,17 +111,22 @@ class LyricsSynchronizerViewModel {
                     errorMessage = null,
                 )
             }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to shift lyric timing") }
         }
     }
 
     fun save(context: Context, uri: Uri) {
         if (state.value.isBusy) return
+        val currentState = state.value
+        val format = currentState.outputFormat
         val formatted = try {
-            KaraokeLyrics.serialize(KaraokeLyrics.parse(state.value.lyricsText))
-        } catch (error: Throwable) {
-            mutableState.update { it.copy(errorMessage = error.message ?: "The LRC document is invalid") }
+            val document = KaraokeLyrics.parse(currentState.lyricsText)
+            LyricsSubtitleCodec.serialize(document, format)
+        } catch (error: Exception) {
+            mutableState.update {
+                it.copy(errorMessage = error.message ?: "The lyrics document is invalid")
+            }
             return
         }
 
@@ -125,14 +138,17 @@ class LyricsSynchronizerViewModel {
                     it.copy(
                         isBusy = false,
                         sourceName = uri.lastPathSegment?.substringAfterLast('/') ?: "Karaoke lyrics",
-                        message = "LRC file exported successfully",
+                        message = format.label + " file exported successfully",
                     )
                 }
             } catch (_: CancellationException) {
                 mutableState.update { it.copy(isBusy = false) }
-            } catch (error: Throwable) {
+            } catch (error: Exception) {
                 mutableState.update {
-                    it.copy(isBusy = false, errorMessage = error.message ?: "Unable to save the LRC file")
+                    it.copy(
+                        isBusy = false,
+                        errorMessage = error.message ?: "Unable to save the lyrics or subtitle file",
+                    )
                 }
             } finally {
                 job = null
