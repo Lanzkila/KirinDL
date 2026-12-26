@@ -242,8 +242,8 @@ internal object SubtitleDocument {
     }
 
     private fun replaceAssTimePadding(original: String, replacement: String): String {
-        val leading = original.takeWhile(Char::isWhitespace)
-        val trailing = original.takeLastWhile(Char::isWhitespace)
+        val leading = original.takeWhile { it.isWhitespace() }
+        val trailing = original.takeLastWhile { it.isWhitespace() }
         return leading + replacement + trailing
     }
 
