@@ -2,6 +2,11 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
+        // Google-hosted Maven Central mirror reduces CI failures when Maven Central rate-limits requests.
+        maven {
+            name = "GoogleMavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
     }
 }
@@ -13,6 +18,11 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Keep Maven Central as fallback; use its Google Cloud mirror first for CI dependency downloads.
+        maven {
+            name = "GoogleMavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
         mavenLocal()
     }
