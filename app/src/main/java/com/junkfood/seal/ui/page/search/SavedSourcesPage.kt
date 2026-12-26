@@ -35,7 +35,7 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.PlaylistPlay
+// import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
@@ -476,9 +476,9 @@ private fun SavedSourcesList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            SavedSourcesIntroCard()
-        }
+        // item {
+        //     SavedSourcesIntroCard()
+        // }
 
         if (lastOpenedSource != null) {
             item {
@@ -601,7 +601,7 @@ private fun SavedSourcesIntroCard() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Outlined.PlaylistPlay, contentDescription = null)
+                // Icon(Icons.Outlined.PlaylistPlay, contentDescription = null)
 //                Column {
 //                    Text(
 //                        "Global Feed",
