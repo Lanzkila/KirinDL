@@ -138,6 +138,7 @@ fun UnifiedDownloadCenterPage(
     var status by rememberSaveable { mutableStateOf(CenterStatus.All) }
     var sort by rememberSaveable { mutableStateOf(CenterSort.ActiveFirst) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var showClearCompletedDialog by remember { mutableStateOf(false) }
     var showActionsMenu by remember { mutableStateOf(false) }
 
@@ -283,9 +284,52 @@ fun UnifiedDownloadCenterPage(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Download Center") },
+                title = {
+                    if (isSearchExpanded) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                            trailingIcon =
+                                if (searchQuery.isNotBlank()) {
+                                    {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                            placeholder = { Text("Search downloads") },
+                            shape = MaterialTheme.shapes.medium,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        )
+                    } else {
+                        Text("Download Center")
+                    }
+                },
                 navigationIcon = { BackButton(onNavigateBack) },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            if (isSearchExpanded) {
+                                isSearchExpanded = false
+                                searchQuery = ""
+                            } else {
+                                isSearchExpanded = true
+                            }
+                        },
+                    ) {
+                        Icon(
+                            if (isSearchExpanded) Icons.Outlined.Clear else Icons.Outlined.Search,
+                            contentDescription = if (isSearchExpanded) "Close search" else "Search downloads",
+                        )
+                    }
                     IconButton(onClick = { refreshKey++ }) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
                     }
@@ -385,8 +429,6 @@ fun UnifiedDownloadCenterPage(
                     onStatusChange = { status = it },
                     sort = sort,
                     onSortChange = { sort = it },
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
                 )
             }
 
@@ -532,8 +574,6 @@ private fun CenterFilterPanel(
     onStatusChange: (CenterStatus) -> Unit,
     sort: CenterSort,
     onSortChange: (CenterSort) -> Unit,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
 ) {
     var engineMenu by remember { mutableStateOf(false) }
     var statusMenu by remember { mutableStateOf(false) }
@@ -548,33 +588,6 @@ private fun CenterFilterPanel(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon =
-                    if (searchQuery.isNotBlank()) {
-                        {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
-                            }
-                        }
-                    } else null,
-                placeholder = { Text("Search downloads") },
-                shape = MaterialTheme.shapes.medium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
