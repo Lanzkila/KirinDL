@@ -108,7 +108,7 @@ internal object SubtitleDocument {
             }
             SubtitleFormat.VTT -> {
                 val header = if (base.isEmpty()) "WEBVTT\n\n" else "$base$separator"
-                "\${header}00:00:00.000 --> 00:00:03.000\nNew subtitle"
+                "${header}00:00:00.000 --> 00:00:03.000\nNew subtitle"
             }
             SubtitleFormat.ASS, SubtitleFormat.SSA -> appendAssCue(base)
         }
@@ -134,7 +134,7 @@ internal object SubtitleDocument {
                     formatAssTime(shift(parseAssTime(values[endIndex].trim())!!, offsetMs)),
                 )
                 shiftedCount++
-                "$prefix\${values.joinToString(",")}"
+                "$prefix${values.joinToString(",")}"
             }
         }
         return SubtitleShiftResult(updated, shiftedCount)
@@ -181,7 +181,7 @@ internal object SubtitleDocument {
                 else -> ""
             }
         }
-        val line = "Dialogue: \${values.joinToString(",")}"
+        val line = "Dialogue: ${values.joinToString(",")}"
         return if (content.isEmpty()) line else "$content\n$line"
     }
 
