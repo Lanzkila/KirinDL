@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- ui(home): add adaptive accent to KirinDL wordmark (`0c16101e`)
 - ui(download-center): show search field below app bar (`268d0d0b`)
 - ui(download-center): move search into expandable app bar (`074ef4ce`)
 - ui(global-feed): hide redundant playlist intro card (`b1ee8e78`)
