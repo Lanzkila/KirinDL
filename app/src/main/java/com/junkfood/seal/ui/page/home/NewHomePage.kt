@@ -3574,7 +3574,7 @@ private fun QuickToolIcon(
 }
 
 
-private fun readableBrandAccentColor(accent: Color, background: Color): Color {
+internal fun readableBrandAccentColor(accent: Color, background: Color): Color {
     val backgroundLuminance = background.luminance()
     val candidates = listOf(
         accent,
