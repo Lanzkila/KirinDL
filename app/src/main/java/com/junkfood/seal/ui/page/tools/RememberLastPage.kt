@@ -17,7 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 internal enum class MoreToolsDropdownSection(val storageValue: String) {
     NONE("none"),
     VIDEO("video"),
-    GALLERY("gallery");
+    GALLERY("gallery"),
+    KARAOKE("karaoke");
 
     companion object {
         fun fromStorage(value: String?): MoreToolsDropdownSection =
