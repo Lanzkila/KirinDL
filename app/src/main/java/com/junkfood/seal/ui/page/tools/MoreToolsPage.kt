@@ -151,14 +151,6 @@ private val tools = listOf(
         isComingSoon = false,
     ),
     ToolItem(
-        id = TOOL_SUBTITLE_EDITOR,
-        titleRes = R.string.subtitle_editor_tool,
-        shortDescRes = R.string.subtitle_editor_tool_short_desc,
-        descRes = R.string.subtitle_editor_tool_desc,
-        icon = Icons.Outlined.Subtitles,
-        isComingSoon = false,
-    ),
-    ToolItem(
         id = TOOL_PLAYLIST_EXTRACTOR,
         titleRes = R.string.playlist_extractor_tool,
         shortDescRes = R.string.playlist_extractor_tool_short_desc,
@@ -252,6 +244,14 @@ private val tools = listOf(
         shortDescRes = R.string.gallery_dl_short_desc,
         descRes = R.string.gallery_dl_desc,
         icon = Icons.Outlined.AutoAwesome,
+        isComingSoon = false,
+    ),
+    ToolItem(
+        id = TOOL_SUBTITLE_EDITOR,
+        titleRes = R.string.subtitle_editor_tool,
+        shortDescRes = R.string.subtitle_editor_tool_short_desc,
+        descRes = R.string.subtitle_editor_tool_desc,
+        icon = Icons.Outlined.Subtitles,
         isComingSoon = false,
     ),
 )
