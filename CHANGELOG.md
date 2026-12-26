@@ -3,6 +3,12 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-26
+
+### ✦ Recent changes
+
+- fix(update): restore manual channels and release notes (`65602af1`)
+
 ## 2026-12-25
 
 ### ✦ Recent changes
