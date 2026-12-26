@@ -42,6 +42,8 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -86,6 +88,9 @@ import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.ConfirmButton
 import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.ui.page.tools.mangaconverter.MangaConverterPage
+import com.junkfood.seal.ui.page.tools.karaoke.KaraokeVideoMakerPage
+import com.junkfood.seal.ui.page.tools.karaoke.LyricsSynchronizerPage
+import com.junkfood.seal.ui.page.tools.karaoke.VocalSeparatorPage
 import com.junkfood.seal.ui.page.tools.mediaconverter.MediaConverterPage
 import com.junkfood.seal.ui.theme.GradientBrushes
 import com.junkfood.seal.ui.theme.GradientDarkColors
@@ -112,6 +117,9 @@ private const val TOOL_PLAYLIST_EXTRACTOR = 9
 private const val TOOL_MEDIA_INSPECTOR = 10
 private const val TOOL_METADATA_EDITOR = 11
 private const val TOOL_CHAPTER_CLIP_MAKER = 12
+private const val TOOL_VOCAL_SEPARATOR = 13
+private const val TOOL_LYRICS_SYNCHRONIZER = 14
+private const val TOOL_KARAOKE_VIDEO_MAKER = 15
 
 // Converter tools stay at the top because they are full utilities rather than small actions.
 // Existing IDs remain stable so old click routing is not changed.
@@ -173,6 +181,30 @@ private val tools = listOf(
         isComingSoon = false,
     ),
     ToolItem(
+        id = TOOL_VOCAL_SEPARATOR,
+        titleRes = R.string.vocal_separator_tool,
+        shortDescRes = R.string.vocal_separator_tool_short_desc,
+        descRes = R.string.vocal_separator_tool_desc,
+        icon = Icons.Outlined.MicOff,
+        isComingSoon = false,
+    ),
+    ToolItem(
+        id = TOOL_LYRICS_SYNCHRONIZER,
+        titleRes = R.string.lyrics_synchronizer_tool,
+        shortDescRes = R.string.lyrics_synchronizer_tool_short_desc,
+        descRes = R.string.lyrics_synchronizer_tool_desc,
+        icon = Icons.Outlined.Subtitles,
+        isComingSoon = false,
+    ),
+    ToolItem(
+        id = TOOL_KARAOKE_VIDEO_MAKER,
+        titleRes = R.string.karaoke_video_maker_tool,
+        shortDescRes = R.string.karaoke_video_maker_tool_short_desc,
+        descRes = R.string.karaoke_video_maker_tool_desc,
+        icon = Icons.Outlined.VideoLibrary,
+        isComingSoon = false,
+    ),
+    ToolItem(
         id = 1,
         titleRes = R.string.batch_url_import,
         shortDescRes = R.string.batch_url_import_short_desc,
@@ -215,7 +247,9 @@ private val tools = listOf(
 )
 
 private val galleryTools = tools.filter { it.id == TOOL_MANGA_CONVERTER || it.id == 5 }
-private val videoTools = tools.filterNot { it.id == TOOL_MANGA_CONVERTER || it.id == 5 }
+private val karaokeToolIds = setOf(TOOL_VOCAL_SEPARATOR, TOOL_LYRICS_SYNCHRONIZER, TOOL_KARAOKE_VIDEO_MAKER)
+private val karaokeTools = tools.filter { it.id in karaokeToolIds }
+private val videoTools = tools.filterNot { it.id == TOOL_MANGA_CONVERTER || it.id == 5 || it.id in karaokeToolIds }
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -255,6 +289,18 @@ fun MoreToolsPage(
             ChapterClipMakerPage(onNavigateBack = { activeUtility = null })
             return
         }
+        TOOL_VOCAL_SEPARATOR -> {
+            VocalSeparatorPage(onNavigateBack = { activeUtility = null })
+            return
+        }
+        TOOL_LYRICS_SYNCHRONIZER -> {
+            LyricsSynchronizerPage(onNavigateBack = { activeUtility = null })
+            return
+        }
+        TOOL_KARAOKE_VIDEO_MAKER -> {
+            KaraokeVideoMakerPage(onNavigateBack = { activeUtility = null })
+            return
+        }
     }
     when (activeConverter) {
         TOOL_MEDIA_CONVERTER -> {
@@ -278,6 +324,8 @@ fun MoreToolsPage(
         rememberedToolDropdown.expandedSection == MoreToolsDropdownSection.VIDEO
     val galleryToolsExpanded =
         rememberedToolDropdown.expandedSection == MoreToolsDropdownSection.GALLERY
+    val karaokeToolsExpanded =
+        rememberedToolDropdown.expandedSection == MoreToolsDropdownSection.KARAOKE
 
     val backgroundColor = if (useGradientColors) {
         GradientDarkColors.Background
@@ -294,6 +342,9 @@ fun MoreToolsPage(
             TOOL_MEDIA_INSPECTOR -> activeUtility = TOOL_MEDIA_INSPECTOR
             TOOL_METADATA_EDITOR -> activeUtility = TOOL_METADATA_EDITOR
             TOOL_CHAPTER_CLIP_MAKER -> activeUtility = TOOL_CHAPTER_CLIP_MAKER
+            TOOL_VOCAL_SEPARATOR -> activeUtility = TOOL_VOCAL_SEPARATOR
+            TOOL_LYRICS_SYNCHRONIZER -> activeUtility = TOOL_LYRICS_SYNCHRONIZER
+            TOOL_KARAOKE_VIDEO_MAKER -> activeUtility = TOOL_KARAOKE_VIDEO_MAKER
             1 -> onNavigateToBatchUrlImport?.invoke()
             2 -> onNavigateToVideoInfoDownload?.invoke()
             3 -> onNavigateToCommentDownload?.invoke()
@@ -390,6 +441,36 @@ fun MoreToolsPage(
             if (galleryToolsExpanded) {
                 galleryTools.forEach { tool ->
                     item(key = "gallery-tool-${tool.id}") {
+                        val index = tools.indexOf(tool)
+                        ToolCard(
+                            tool = tool,
+                            index = index,
+                            accentStyle = AccentStyle.entries[index % AccentStyle.entries.size],
+                            useGradientColors = useGradientColors,
+                            onClick = { openTool(tool) },
+                            onLongClick = { infoDialogTool = tool },
+                            onInfoClick = { infoDialogTool = tool },
+                        )
+                    }
+                }
+            }
+
+            item(key = "karaoke-tools-dropdown", span = { GridItemSpan(maxLineSpan) }) {
+                ToolCategoryDropdown(
+                    title = "Karaoke Tools",
+                    description = "Vocal processing, synchronized lyrics and karaoke video",
+                    icon = Icons.Outlined.MusicNote,
+                    toolCount = karaokeTools.size,
+                    expanded = karaokeToolsExpanded,
+                    useGradientColors = useGradientColors,
+                    accentStyle = AccentStyle.SECONDARY,
+                    onClick = { rememberedToolDropdown.toggle(MoreToolsDropdownSection.KARAOKE) },
+                )
+            }
+
+            if (karaokeToolsExpanded) {
+                karaokeTools.forEach { tool ->
+                    item(key = "karaoke-tool-${tool.id}") {
                         val index = tools.indexOf(tool)
                         ToolCard(
                             tool = tool,
