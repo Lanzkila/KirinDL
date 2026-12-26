@@ -155,10 +155,10 @@ object KaraokeEngine {
             if (exitCode != 0) {
                 throw IOException("Karaoke video rendering failed (FFmpeg exit code " + exitCode + ")")
             }
-            verifyOutput(output)
-            MediaScannerConnection.scanFile(appContext, arrayOf(output.absolutePath), null, null)
-            onProgress(KaraokeProgress("Done", 1f, output.name))
-            output.absolutePath
+            verifyOutput(outputFile)
+            MediaScannerConnection.scanFile(appContext, arrayOf(outputFile.absolutePath), null, null)
+            onProgress(KaraokeProgress("Done", 1f, outputFile.name))
+            outputFile.absolutePath
         } catch (error: Throwable) {
             output?.delete()
             throw error
