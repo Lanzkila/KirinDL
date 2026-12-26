@@ -747,7 +747,6 @@ object UpdateUtil {
     suspend fun getCurrentReleaseResult(context: Context = App.context): Result<Release> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val currentVersion = context.getCurrentVersion()
                 selectCurrentReleaseForNotes(getReleaseList(), context.getCurrentVersionName())
                     ?: throw IOException("Release notes for installed KirinDL version were not found")
             }
