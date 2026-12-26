@@ -7,6 +7,8 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- fix(navigation): resolve theme colors before remember (`26dd1dce`)
+- fix(home): repair adaptive wordmark source block (`cffb9ddc`)
 - ui(navigation): accent DL in drawer wordmark (`9319f972`)
 - refactor(theme): share adaptive brand accent helper (`a4a36a3d`)
 - ui(home): add adaptive accent to KirinDL wordmark (`0c16101e`)
