@@ -171,4 +171,23 @@ class KaraokeLyricsTest {
         assertTrue(dialogueLines.take(2).all { it.contains(",0:00:03.50,") })
     }
 
+
+    @Test
+    fun stripsAssOverrideTagsWhenImportingLyricText() {
+        val source = "[Events]\n" +
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" +
+            "Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,Hello, {\\i1}world{\\i0}"
+        val parsed = LyricsSubtitleCodec.parse(source, LyricsSubtitleFormat.ASS)
+
+        assertEquals("Hello, world", parsed.lines.single().text)
+    }
+
+    @Test
+    fun stripsWebVttMarkupFromLyricsText() {
+        val source = "WEBVTT\n\n00:01.000 --> 00:03.000\n<i>Hello</i> there"
+        val parsed = LyricsSubtitleCodec.parse(source, LyricsSubtitleFormat.VTT)
+
+        assertEquals("Hello there", parsed.lines.single().text)
+    }
+
 }
