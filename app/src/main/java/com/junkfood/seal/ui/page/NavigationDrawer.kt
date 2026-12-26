@@ -1,5 +1,8 @@
 package com.junkfood.seal.ui.page
 
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +77,7 @@ import com.junkfood.seal.ui.common.LocalDarkTheme
 import com.junkfood.seal.ui.common.LocalWindowWidthState
 import com.junkfood.seal.ui.common.Route
 import com.junkfood.seal.ui.common.ThemedIconColors
+import com.junkfood.seal.ui.page.home.readableBrandAccentColor
 import com.junkfood.seal.ui.page.security.LockScreen
 import com.junkfood.seal.util.AuthenticationManager
 import com.junkfood.seal.util.makeToast
@@ -207,6 +211,12 @@ fun NavigationDrawer(
 @Composable
 fun DrawerHeader(modifier: Modifier = Modifier) {
     val isDarkTheme = LocalDarkTheme.current.isDarkTheme()
+    val brandAccent = remember(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.background) {
+        readableBrandAccentColor(
+            accent = MaterialTheme.colorScheme.tertiary,
+            background = MaterialTheme.colorScheme.background,
+        )
+    }
     val headerGradient =
         Brush.verticalGradient(
             colors =
@@ -241,7 +251,12 @@ fun DrawerHeader(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(horizontalAlignment = Alignment.Start) {
                 Text(
-                    text = "KirinDL",
+                    text = buildAnnotatedString {
+                        append("Kirin")
+                        withStyle(SpanStyle(color = brandAccent)) {
+                            append("DL")
+                        }
+                    },
                     style =
                         MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.SemiBold,
