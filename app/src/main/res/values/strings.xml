@@ -720,6 +720,9 @@
     <string name="subtitle_downloader_tool">Subtitle Downloader</string>
     <string name="subtitle_downloader_tool_short_desc">Download subtitles without the video</string>
     <string name="subtitle_downloader_tool_desc">Fetch manual and auto-generated subtitle tracks, choose a language and export subtitles without downloading the video.</string>
+    <string name="subtitle_editor_tool">Subtitle Editor</string>
+    <string name="subtitle_editor_tool_short_desc">Edit SRT, VTT, ASS and SSA subtitle files</string>
+    <string name="subtitle_editor_tool_desc">Open and edit local SRT, WebVTT, ASS and SSA files. Search and replace text, add subtitle cues, shift cue timing and save an edited copy without overwriting the source.</string>
     <string name="playlist_extractor_tool">Playlist / Channel Extractor</string>
     <string name="playlist_extractor_tool_short_desc">Extract and queue collection links</string>
     <string name="playlist_extractor_tool_desc">Extract links from playlists and channels, select the entries you want, copy them or queue them directly for download.</string>
