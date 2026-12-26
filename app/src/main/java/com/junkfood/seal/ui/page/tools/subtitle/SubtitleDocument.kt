@@ -29,7 +29,7 @@ internal data class SubtitleShiftResult(
 
 internal object SubtitleDocument {
     private val timedCuePattern = Regex(
-        """(?m)^(\s*)((?:\d{1,2}:)?\d{2}:\d{2})([,.])(\d{3})(\s*-->\s*)((?:\d{1,2}:)?\d{2}:\d{2})([,.])(\d{3})([^\r\n]*)$"""
+        """(?m)^(\s*)((?:\d{1,2}:)?\d{2}:\d{2})([,.])(\d{3})(\s*-->\s*)((?:\d{1,2}:)?\d{2}:\d{2})([,.])(\d{3})([^\n]*)$"""
     )
     private val assDialoguePattern = Regex("""(?mi)^Dialogue:[^\r\n]*""")
     private val assTimePattern = Regex("""^(\d+):(\d{2}):(\d{2})\.(\d{2})$""")
