@@ -27,6 +27,8 @@ internal object LyricsSubtitleCodec {
     )
     private val assDialoguePattern = Regex("""(?mi)^\s*Dialogue:\s*(.*)$""")
     private val assTimePattern = Regex("""^(\d{1,2}):([0-5]\d):([0-5]\d)\.(\d{1,2})$""")
+    private val assOverridePattern = Regex("""\{\\[^}]*}""")
+    private val htmlTagPattern = Regex("""</?[^>]+>""")
 
     fun detect(fileName: String, content: String): LyricsSubtitleFormat {
         LyricsSubtitleFormat.fromExtension(fileName)?.let { return it }
@@ -79,7 +81,7 @@ internal object LyricsSubtitleCodec {
                 next++
             }
 
-            val text = textLines.joinToString(" ").trim()
+            val text = textLines.joinToString(" ").replace(htmlTagPattern, "").trim()
             if (text.isNotBlank()) lyricLines += KaraokeLyricLine(startMs, text)
         }
 
@@ -106,7 +108,12 @@ internal object LyricsSubtitleCodec {
             val values = match.groupValues[1].split(',', limit = fields.size)
             if (values.size != fields.size) return@mapNotNull null
             val timestamp = parseAssTime(values[startIndex].trim())
-            val text = values[textIndex].replace("\\N", " ").replace("\\n", " ").trim()
+            val text = values[textIndex]
+                .replace(assOverridePattern, "")
+                .replace("\\N", " ")
+                .replace("\\n", " ")
+                .replace("\\h", " ")
+                .trim()
             if (timestamp == null || text.isBlank()) null else KaraokeLyricLine(timestamp, text)
         }.toList()
 
