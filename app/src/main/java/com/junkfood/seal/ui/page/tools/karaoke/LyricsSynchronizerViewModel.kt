@@ -137,7 +137,6 @@ class LyricsSynchronizerViewModel {
                 mutableState.update {
                     it.copy(
                         isBusy = false,
-                        sourceName = uri.lastPathSegment?.substringAfterLast('/') ?: "Karaoke lyrics",
                         message = format.label + " file exported successfully",
                     )
                 }
