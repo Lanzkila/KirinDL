@@ -150,7 +150,7 @@ internal object SubtitleDocument {
         if (colon < 0) return null
         val prefix = line.substring(0, colon + 1)
         val payload = line.substring(colon + 1)
-        val indentation = payload.takeWhile(Char::isWhitespace)
+        val indentation = payload.takeWhile { it.isWhitespace() }
         val values = payload.trimStart().split(',', limit = fields.size).toMutableList()
         if (values.size != fields.size) return null
         if (parseAssTime(values[startIndex].trim()) == null || parseAssTime(values[endIndex].trim()) == null) return null
