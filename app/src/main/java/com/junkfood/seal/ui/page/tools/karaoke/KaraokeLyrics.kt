@@ -101,6 +101,18 @@ object KaraokeLyrics {
             .sortedBy { it.timestampMs }
         require(validLines.isNotEmpty()) { "No lyric lines fall within the audio duration" }
 
+        // Lines sharing a timestamp remain visible until the next strictly later lyric.
+        val endTimes = LongArray(validLines.size)
+        var nextGreaterTimestamp: Long? = null
+        for (index in validLines.indices.reversed()) {
+            val start = validLines[index].timestampMs
+            val immediateNext = validLines.getOrNull(index + 1)?.timestampMs
+            if (immediateNext != null && immediateNext > start) {
+                nextGreaterTimestamp = immediateNext
+            }
+            endTimes[index] = minOf(nextGreaterTimestamp ?: durationMs, durationMs)
+        }
+
         return buildString {
             appendLine("[Script Info]")
             appendLine("ScriptType: v4.00+")
@@ -124,8 +136,7 @@ object KaraokeLyrics {
             appendLine("[Events]")
             appendLine("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text")
             validLines.forEachIndexed { index, line ->
-                val nextStart = validLines.getOrNull(index + 1)?.timestampMs ?: durationMs
-                val end = minOf(nextStart, durationMs)
+                val end = endTimes[index]
                 if (end > line.timestampMs) {
                     append("Dialogue: 0,")
                     append(formatAssTime(line.timestampMs))
