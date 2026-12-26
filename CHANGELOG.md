@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- ui(home): disable dynamic copyright year footer (`7ecd5921`)
 - fix(ci): add Google Maven Central mirror fallback (`ad6ba254`)
 - fix(update): restore Cancel Later Update dialog flow (`10a34dc9`)
 - chore(update): remove unused release version local (`c2d8e0ff`)
