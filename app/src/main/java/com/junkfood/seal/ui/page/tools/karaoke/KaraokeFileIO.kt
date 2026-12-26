@@ -14,7 +14,7 @@ internal data class KaraokeTextFile(
 )
 
 internal object KaraokeFileIO {
-    const val MAX_LRC_BYTES = 2 * 1024 * 1024
+    const val MAX_LYRICS_FILE_BYTES = 2 * 1024 * 1024
 
     suspend fun readDocument(context: Context, uri: Uri): KaraokeTextFile =
         withContext(Dispatchers.IO) {
@@ -27,7 +27,7 @@ internal object KaraokeFileIO {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > MAX_LRC_BYTES) {
+                    if (total > MAX_LYRICS_FILE_BYTES) {
                         throw IOException("Lyrics and subtitle files must be 2 MB or smaller")
                     }
                     output.write(buffer, 0, count)
@@ -42,7 +42,7 @@ internal object KaraokeFileIO {
 
     suspend fun writeText(context: Context, uri: Uri, value: String) =
         withContext(Dispatchers.IO) {
-            if (value.toByteArray(Charsets.UTF_8).size > MAX_LRC_BYTES) {
+            if (value.toByteArray(Charsets.UTF_8).size > MAX_LYRICS_FILE_BYTES) {
                 throw IOException("Lyrics and subtitle files must be 2 MB or smaller")
             }
             context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use {
