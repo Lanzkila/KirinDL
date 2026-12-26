@@ -734,6 +734,17 @@
     <string name="chapter_clip_maker_tool_desc">Read embedded chapters from local media or choose a custom start/end range and create a fast stream-copy clip without re-encoding.</string>
 
 
+    <!-- Karaoke Tools -->
+    <string name="vocal_separator_tool">Vocal Separator</string>
+    <string name="vocal_separator_tool_short_desc">Reduce or focus the stereo center channel</string>
+    <string name="vocal_separator_tool_desc">Process stereo audio with center-channel reduction or extraction. This is not AI stem separation; results depend on the original mix, and mono sources cannot be separated using this method.</string>
+    <string name="lyrics_synchronizer_tool">Lyrics Synchronizer</string>
+    <string name="lyrics_synchronizer_tool_short_desc">Create, edit and retime LRC lyrics</string>
+    <string name="lyrics_synchronizer_tool_desc">Import or create timestamped LRC lyrics, add lyric lines, shift all timestamps and export an updated LRC file.</string>
+    <string name="karaoke_video_maker_tool">Karaoke Video Maker</string>
+    <string name="karaoke_video_maker_tool_short_desc">Render synchronized lyrics into an MP4 video</string>
+    <string name="karaoke_video_maker_tool_desc">Combine an audio track, timestamped LRC lyrics and an optional image background into an MP4 karaoke video. The bundled FFmpeg build must include an ASS or subtitles video filter.</string>
+
     <!-- Thumbnail Downloader tool strings -->
     <string name="thumbnail_download_subtitle">Original highest-quality YouTube thumbnails</string>
     <string name="thumbnail_url_hint">Paste a YouTube video URL</string>
