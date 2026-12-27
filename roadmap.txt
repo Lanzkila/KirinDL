@@ -18,6 +18,6 @@ KirinDL Roadmap
 [WIP] Theme-aware App Icons
 - [WIP] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
 - [WIP] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
-- [WIP] Provide a generated monochrome mask for Android 13+ themed app icons, while retaining the full-colour fallback when system theming is disabled or unsupported.
-- [WIP] Verify alias switching, icon resource coverage, monochrome drawable availability and API 24/29/32/33 behaviour through Robolectric API 24/29/32/33 tests and Android CI.
+- [WIP] Reuse the existing KirinDL monochrome artwork in every Android 13+ adaptive launcher icon, while retaining the full-colour fallback when system theming is disabled or unsupported.
+- [WIP] Verify alias switching, density resources, the existing monochrome drawable and API 24/29/32/33 behaviour through Robolectric tests and Android CI.
 - [TODO] Check launcher refresh and icon-cache behaviour across OEM launchers before stable release.
