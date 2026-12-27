@@ -201,7 +201,7 @@ android {
 val generatedLauncherIconResources =
     layout.buildDirectory.dir("generated/res/kirindlLauncherIcons")
 
-android.sourceSets.getByName("main").res.srcDir(generatedLauncherIconResources)
+android.sourceSets.getByName("main").res.directories.add(generatedLauncherIconResources.get().asFile)
 
 val generateLauncherIconVariants =
     tasks.register("generateLauncherIconVariants") {
