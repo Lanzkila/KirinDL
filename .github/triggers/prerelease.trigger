@@ -1,15 +1,14 @@
-Trigger KirinDL Pre-release build v3.2.7.1.
-Release notes: release-notes/v3.2/v3.2.7.1.md
-Requested: 2026-12-25 (Asia/Kuala_Lumpur).
+Trigger KirinDL Pre-release build v3.2.8.
+Release notes: release-notes/v3.2/v3.2.8.md
+Requested: 2026-12-27 (Asia/Kuala_Lumpur).
 
 Purpose:
-- Rebuild the current KirinDL follow-up version after the Download Center layout and
-  social-media preview updates have been committed.
-- Include the prepared shared app-update dialog and Home Stable-update behavior.
+- Build the merged KirinDL main branch containing Karaoke Tools, Lyrics Synchronizer, Subtitle Tools, and the v3.2.8 version metadata.
+- Produce signed APK variants for phone testing using the existing KirinDL release signing identity.
 
 Release channel: GitHub Pre-release only.
 Never mark this release as Latest and do not publish a Stable release.
 
-Run the release regression tests, Bilibili interrupted-transfer recovery tests,
+Run the configured release regression tests, Bilibili interrupted-transfer recovery tests,
 APK package/version validation, signing verification, and SHA-256 generation.
-Upload the signed APK variants directly to the GitHub Release.
+Upload the signed APK variants and SHA256SUMS.txt directly to the GitHub Pre-release.
