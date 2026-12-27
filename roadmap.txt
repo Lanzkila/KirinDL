@@ -17,3 +17,7 @@ KirinDL Roadmap
 - [DONE] Add a configurable Subtitle Tools output directory shared by Subtitle Downloader, Subtitle Editor and Lyrics Synchronizer exports, defaulting to Downloads/Subtitles with custom path/reset controls.
 - [DONE] Keep Android Save As as an alternate per-export destination for Subtitle Editor and Lyrics Synchronizer.
 - [WIP] Verify subtitle parsing and timestamp-shift tests, Android compilation and local file import/export behavior through CI and device testing.
+
+[WIP] Home Download Preview
+- [WIP] Add an isolated preview card for the newest active yt-dlp task below the Home Download Center metrics; tapping it opens the existing shared Download Center.
+- [WIP] Verify latest-task selection, thumbnail/title fallbacks, queue/loading/progress/error states and Android CI before merge.
