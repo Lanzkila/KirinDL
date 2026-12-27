@@ -120,7 +120,7 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
                     )
                 }
                 item { Spacer(modifier = Modifier.size(12.dp)) }
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 item {
                     PreferenceSubtitle(text = stringResource(R.string.app_icon_system_title))
                 }
@@ -134,7 +134,7 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
                         Image(
-                            painter = painterResource(R.mipmap.ic_launcher_ocean),
+                            painter = painterResource(R.drawable.ic_launcher_ocean_preview),
                             contentDescription = null,
                             modifier =
                                 Modifier
@@ -160,6 +160,18 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
                     Text(
                         text = stringResource(R.string.app_icon_system_steps),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                item {
+                    PreferenceSubtitle(text = stringResource(R.string.app_icon_unavailable_title))
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.app_icon_unavailable_desc),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
