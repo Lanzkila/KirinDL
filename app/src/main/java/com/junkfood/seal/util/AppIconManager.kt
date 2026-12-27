@@ -150,7 +150,7 @@ object AppIconManager {
     private fun componentFor(context: Context, variant: AppIconVariant): ComponentName =
         ComponentName(
             context.packageName,
-            "${AppIconManager::class.java.packageName}.${variant.aliasClassName}",
+            "${AppIconManager::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
         )
 
     private fun isEffectivelyEnabled(
