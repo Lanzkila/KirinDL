@@ -34,9 +34,10 @@ jobs:
       version_code: ${{ steps.resolve.outputs.version_code }}
 
     steps:
-      - name: Checkout full history
+      - name: Checkout triggering commit
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Resolve and validate target release
@@ -46,6 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REQUEST_EVENT: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before }}
+          GITHUB_REF: ${{ github.ref }}
           INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           import json
@@ -99,6 +101,8 @@ jobs:
                   raise SystemExit("Set requested_at to a unique request identifier before triggering a replacement.")
               release_tag = values.get("release_tag", "")
           elif event_name == "workflow_dispatch":
+              if os.environ.get("GITHUB_REF") != "refs/heads/main":
+                  raise SystemExit("Manual Universal APK replacement must be dispatched from main.")
               release_tag = os.environ.get("INPUT_RELEASE_TAG", "").strip()
           else:
               raise SystemExit(f"Unsupported event: {event_name}")
@@ -163,10 +167,10 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - name: Checkout main source
+      - name: Checkout triggering main commit
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up JDK 21
@@ -319,29 +323,58 @@ jobs:
             exit 1
           }
 
+          BACKUP_DIR="$RUNNER_TEMP/kirindl-release-backup"
+          mkdir -p "$BACKUP_DIR"
+          BACKUP_APK="$BACKUP_DIR/$APK_NAME"
+          BACKUP_SUMS="$BACKUP_DIR/SHA256SUMS.txt"
+          cp "$OLD_APK" "$BACKUP_APK"
+          cp "$RELEASE_ASSETS_DIR/SHA256SUMS.txt" "$BACKUP_SUMS"
+
+          restore_original_assets() {
+            echo "::warning::Restoring the previous Universal APK and checksum file."
+            gh release upload "$RELEASE_TAG" \
+              "$BACKUP_APK" \
+              "$BACKUP_SUMS" \
+              --clobber
+          }
+
           cp "$NEW_APK" "$OLD_APK"
           (
             cd "$RELEASE_ASSETS_DIR"
             sha256sum "${REQUIRED_APKS[@]}" > SHA256SUMS.txt
           )
 
-          gh release upload "$RELEASE_TAG" \
+          if ! gh release upload "$RELEASE_TAG" \
             "$OLD_APK" \
             "$RELEASE_ASSETS_DIR/SHA256SUMS.txt" \
-            --clobber
+            --clobber; then
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            exit 1
+          fi
 
           VERIFY_DIR="$RUNNER_TEMP/kirindl-release-verify"
           mkdir -p "$VERIFY_DIR"
-          gh release download "$RELEASE_TAG" \
+          if ! gh release download "$RELEASE_TAG" \
             --dir "$VERIFY_DIR" \
             --pattern "$APK_NAME" \
-            --pattern "SHA256SUMS.txt"
+            --pattern "SHA256SUMS.txt"; then
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            exit 1
+          fi
 
-          cmp "$OLD_APK" "$VERIFY_DIR/$APK_NAME"
-          (
+          if ! cmp "$OLD_APK" "$VERIFY_DIR/$APK_NAME"; then
+            echo "::error::Downloaded Universal APK does not match the replacement build."
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            exit 1
+          fi
+          if ! (
             cd "$VERIFY_DIR"
             sha256sum --check --ignore-missing SHA256SUMS.txt
-          )
+          ); then
+            echo "::error::Uploaded SHA256SUMS.txt failed verification."
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            exit 1
+          fi
 
           {
             echo "## Universal APK replacement"
