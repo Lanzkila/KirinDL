@@ -18,7 +18,6 @@ internal data class SubtitleFileContents(
 
 internal object SubtitleFileIO {
     const val MAX_FILE_BYTES = 2 * 1024 * 1024
-    private const val MAX_UNIQUE_NAME_ATTEMPTS = 10_000
 
     suspend fun read(context: Context, uri: Uri): SubtitleFileContents = withContext(Dispatchers.IO) {
         val displayName = queryDisplayName(context, uri) ?: "subtitle.srt"
@@ -66,8 +65,7 @@ internal object SubtitleFileIO {
             throw IOException("Subtitle Tools output folder is not writable: ${directory.absolutePath}")
         }
 
-        val (baseName, extension) = splitAndSanitizeFileName(suggestedFileName)
-        val output = createUniqueOutputFile(directory, baseName, extension)
+        val output = SubtitleOutputFiles.createUniqueFile(directory, suggestedFileName)
         try {
             output.outputStream().buffered().use { stream ->
                 stream.write(bytes)
@@ -83,38 +81,6 @@ internal object SubtitleFileIO {
             output.delete()
             throw error
         }
-    }
-
-    private fun splitAndSanitizeFileName(fileName: String): Pair<String, String> {
-        val rawBase = fileName.substringBeforeLast('.', fileName)
-        val rawExtension = fileName.substringAfterLast('.', "srt")
-        val baseName = rawBase
-            .map { character ->
-                if (character.code < 32 || character.code == 127 || character in "\\\\/:*?\"<>|") {
-                    '_'
-                } else {
-                    character
-                }
-            }
-            .joinToString("")
-            .trim()
-            .trimEnd('.')
-            .ifBlank { "subtitle" }
-        val extension = rawExtension
-            .filter(Char::isLetterOrDigit)
-            .lowercase()
-            .take(8)
-            .ifBlank { "srt" }
-        return baseName to extension
-    }
-
-    private fun createUniqueOutputFile(directory: File, baseName: String, extension: String): File {
-        repeat(MAX_UNIQUE_NAME_ATTEMPTS) { index ->
-            val suffix = if (index == 0) "" else " (${index})"
-            val candidate = File(directory, "${baseName}${suffix}.${extension}")
-            if (candidate.createNewFile()) return candidate
-        }
-        throw IOException("Unable to create a unique subtitle filename in ${directory.absolutePath}")
     }
 
     private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
