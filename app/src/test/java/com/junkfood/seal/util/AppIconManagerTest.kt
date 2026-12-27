@@ -51,7 +51,7 @@ class AppIconManagerTest {
             val component =
                 ComponentName(
                     context,
-                    "${context.packageName}.${variant.aliasClassName}",
+                    "${AppIconManager::class.java.packageName}.${variant.aliasClassName}",
                 )
             val expectedState =
                 if (variant == AppIconVariant.EMERALD) {
@@ -75,7 +75,7 @@ class AppIconManagerTest {
             )
         assertEquals(1, launchableActivities.size)
         assertEquals(
-            "${context.packageName}.${AppIconVariant.EMERALD.aliasClassName}",
+            "${AppIconManager::class.java.packageName}.${AppIconVariant.EMERALD.aliasClassName}",
             launchableActivities.single().activityInfo.name,
         )
     }
@@ -88,11 +88,22 @@ class AppIconManagerTest {
     }
 
     @Test
+    fun allFivePreviewBitmapsAreAvailableToCompose() {
+        AppIconVariant.entries.forEach { variant ->
+            val bitmap = BitmapFactory.decodeResource(context.resources, variant.previewRes)
+            assertNotNull("${variant.id} preview bitmap is missing", bitmap)
+            assertTrue("${variant.id} preview must have a usable width", bitmap.width >= 96)
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun colourSelectionIsSupportedUntilAndroidTwelve() {
-        assertTrue(AppIconManager.supportsColorVariants(24))
+        assertFalse(AppIconManager.supportsColorVariants(24))
         assertTrue(AppIconManager.supportsColorVariants(29))
         assertTrue(AppIconManager.supportsColorVariants(32))
         assertFalse(AppIconManager.supportsColorVariants(33))
+        assertFalse(AppIconManager.supportsColorVariants(34))
     }
 }
 
@@ -103,7 +114,7 @@ class AppIconLegacyResourceTest {
     fun preAdaptiveAndroidHasDensitySpecificFallbackIcon() {
         val context = RuntimeEnvironment.getApplication()
         @Suppress("DEPRECATION")
-        val drawable = context.resources.getDrawable(R.mipmap.ic_launcher_ocean)
+        val drawable = context.resources.getDrawable(AppIconVariant.OCEAN.iconRes)
         assertNotNull(drawable)
     }
 }
@@ -116,7 +127,7 @@ class AppIconThemedResourceTest {
         val context = RuntimeEnvironment.getApplication()
         AppIconVariant.entries.forEach { variant ->
             val drawable =
-                context.resources.getDrawable(variant.previewRes, context.theme)
+                context.resources.getDrawable(variant.iconRes, context.theme)
             assertTrue(
                 "${variant.id} must resolve to an adaptive launcher icon",
                 drawable is AdaptiveIconDrawable,
