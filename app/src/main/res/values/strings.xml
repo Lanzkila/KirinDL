@@ -4,6 +4,8 @@
     <string name="app_icon_desc">Choose the launcher icon colour</string>
     <string name="app_icon_choose_header">Choose your dragon colour</string>
     <string name="app_icon_legacy_hint">Available on Android 7 to 12. Changing this option updates the KirinDL icon on your Home Screen.</string>
+    <string name="app_icon_unavailable_title">Icon colour selection unavailable</string>
+    <string name="app_icon_unavailable_desc">Manual colour variants are available from Android 10 to Android 12. This Android version keeps the original KirinDL icon.</string>
     <string name="app_icon_system_title">System-themed app icon</string>
     <string name="app_icon_system_desc">Android 13 and later can tint the monochrome KirinDL icon using your wallpaper and system colour palette when Themed icons are enabled and your launcher supports them.</string>
     <string name="app_icon_system_steps">To use it, open your Home Screen wallpaper or launcher settings and enable Themed icons. The setting name and location can vary by device. When the feature is unavailable or disabled, KirinDL keeps its full-colour dragon icon.</string>
