@@ -8,10 +8,13 @@
     <string name="manga_converter_short_desc">Convert ZIP and CBZ manga archives</string>
     <string name="manga_converter_desc">Convert ZIP to CBZ, CBZ to ZIP, ZIP to PDF, or CBZ to PDF with natural page sorting, junk-file cleanup, optional ComicInfo metadata and batch conversion.</string>
 
-    <string name="converter_output_directories">Converter output directories</string>
+    <string name="converter_output_directories">Tool output directories</string>
     <string name="media_converter_directory">Media Converter output</string>
     <string name="manga_converter_directory">Manga Converter output</string>
     <string name="reset_media_converter_directory">Reset Media Converter output</string>
     <string name="reset_manga_converter_directory">Reset Manga Converter output</string>
-    <string name="converter_directory_hint">Media Converter and Manga Converter keep independent output folders. Custom folders are remembered until you reset them.</string>
+    <string name="karaoke_tools_directory">Karaoke Tools output</string>
+    <string name="reset_karaoke_tools_directory">Reset Karaoke Tools output</string>
+    <string name="converter_directory_hint">Media Converter, Manga Converter and Karaoke Tools keep independent output folders. Custom folders are remembered until you reset them.</string>
+    <string name="karaoke_tools_directory_hint">Vocal Separator and Karaoke Video Maker save generated files here. Lyrics Synchronizer and Subtitle Editor use Android Save As to choose a location for each export.</string>
 </resources>
