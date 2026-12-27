@@ -55,10 +55,10 @@ class AppIconManagerTest {
                     "${MainActivity::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
                 )
             val expectedState =
-                if (variant == AppIconVariant.EMERALD) {
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                when (variant) {
+                    AppIconVariant.EMERALD -> PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    AppIconVariant.OCEAN -> PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    else -> PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
                 }
             assertEquals(
                 "${variant.id} alias has an unexpected component state",
