@@ -8,7 +8,6 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import com.junkfood.seal.util.DownloadUtil
-import com.junkfood.seal.ui.page.tools.ConverterPreferences
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.PlaylistEntry
 import com.junkfood.seal.util.VideoInfo
