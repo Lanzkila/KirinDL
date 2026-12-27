@@ -126,6 +126,29 @@ class AppIconLegacyResourceTest {
 @Config(sdk = [33])
 class AppIconThemedResourceTest {
     @Test
+    fun everyRoundAdaptiveVariantIncludesAMonochromeLayer() {
+        val context = RuntimeEnvironment.getApplication()
+        AppIconVariant.entries.forEach { variant ->
+            val roundResource = when (variant) {
+                AppIconVariant.OCEAN -> R.mipmap.ic_launcher_ocean_round
+                AppIconVariant.EMERALD -> R.mipmap.ic_launcher_emerald_round
+                AppIconVariant.VIOLET -> R.mipmap.ic_launcher_violet_round
+                AppIconVariant.CRIMSON -> R.mipmap.ic_launcher_crimson_round
+                AppIconVariant.AMBER -> R.mipmap.ic_launcher_amber_round
+            }
+            val drawable = context.resources.getDrawable(roundResource, context.theme)
+            assertTrue(
+                "${variant.id} round icon must resolve to an adaptive launcher icon",
+                drawable is AdaptiveIconDrawable,
+            )
+            assertNotNull(
+                "${variant.id} round icon must expose a monochrome layer on API 33+",
+                (drawable as AdaptiveIconDrawable).monochrome,
+            )
+        }
+    }
+
+    @Test
     fun everyAdaptiveVariantIncludesAMonochromeLayer() {
         val context = RuntimeEnvironment.getApplication()
         AppIconVariant.entries.forEach { variant ->
