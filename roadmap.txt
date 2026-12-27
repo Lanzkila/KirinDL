@@ -32,3 +32,8 @@ KirinDL Roadmap
 [WIP] Utility Source Organization
 - [DONE] Move all 46 root-level utility Kotlin files into functional subfolders while preserving their existing package declarations and source contents.
 - [WIP] Confirm that the relocated Kotlin sources pass Generic Debug unit tests and compilation.
+
+[WIP] Universal APK Replacement
+- [WIP] Add a dedicated Replace APK Universal workflow with a main-branch trigger file and manual fallback.
+- [WIP] Rebuild the current source version, verify package/version/signing identity and replace only the existing Universal APK asset.
+- [WIP] Regenerate and verify SHA256SUMS.txt while preserving the existing GitHub Release channel, release notes and ABI-specific APK assets.

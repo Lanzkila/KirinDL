@@ -1,0 +1,363 @@
+name: Replace APK Universal
+run-name: Replace KirinDL Universal APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/triggers/replace-apk-universal.trigger'
+
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing published release tag to update (must match Version.kt)"
+        required: true
+        default: "v3.2.8"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kirindl-replace-universal
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Validate replacement request
+    runs-on: ubuntu-latest
+    outputs:
+      should_replace: ${{ steps.resolve.outputs.should_replace }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      version_code: ${{ steps.resolve.outputs.version_code }}
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate target release
+        id: resolve
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST_EVENT: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          trigger_path = ".github/triggers/replace-apk-universal.trigger"
+          event_name = os.environ["REQUEST_EVENT"]
+
+          def write_output(**values):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  for key, value in values.items():
+                      output.write(f"{key}={value}\n")
+
+          if event_name == "push":
+              before = os.environ.get("EVENT_BEFORE", "").strip()
+              after = os.environ["GITHUB_SHA"]
+              if before and set(before) != {"0"}:
+                  changed = subprocess.check_output(
+                      ["git", "diff", "--name-only", before, after],
+                      text=True,
+                  ).splitlines()
+              else:
+                  changed = subprocess.check_output(
+                      ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", after],
+                      text=True,
+                  ).splitlines()
+
+              if trigger_path not in changed:
+                  raise SystemExit("The dedicated Universal APK trigger was not changed.")
+
+              trigger_text = Path(trigger_path).read_text(encoding="utf-8")
+              values = {}
+              for line in trigger_text.splitlines():
+                  if ":" in line and not line.lstrip().startswith("#"):
+                      key, _, value = line.partition(":")
+                      values[key.strip()] = value.strip().strip("'\"")
+
+              action = values.get("action", "").lower()
+              if action == "disabled":
+                  print("Universal APK replacement is disabled in the trigger file; no asset was changed.")
+                  write_output(should_replace="false")
+                  raise SystemExit(0)
+              if action != "replace":
+                  raise SystemExit("Trigger action must be 'replace' or 'disabled'.")
+
+              requested_at = values.get("requested_at", "")
+              if not requested_at or requested_at == "not-requested":
+                  raise SystemExit("Set requested_at to a unique request identifier before triggering a replacement.")
+              release_tag = values.get("release_tag", "")
+          elif event_name == "workflow_dispatch":
+              release_tag = os.environ.get("INPUT_RELEASE_TAG", "").strip()
+          else:
+              raise SystemExit(f"Unsupported event: {event_name}")
+
+          if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?", release_tag):
+              raise SystemExit(f"Invalid release tag: {release_tag!r}")
+
+          version_source = Path("buildSrc/src/main/kotlin/Version.kt").read_text(encoding="utf-8")
+          declaration = version_source.split("Version.Stable(", 1)[1].split(")", 1)[0]
+          numbers = [int(value) for value in re.findall(r"[0-9]+", declaration)]
+          if len(numbers) < 3:
+              raise SystemExit("Could not read the Stable version from Version.kt.")
+          major, minor, patch = numbers[:3]
+          build = numbers[3] if len(numbers) > 3 else 0
+          source_version = f"{major}.{minor}.{patch}" + (f".{build}" if build else "")
+          expected_tag = f"v{source_version}"
+          if release_tag != expected_tag:
+              raise SystemExit(
+                  f"Refusing to replace {release_tag}: current source version is {expected_tag}."
+              )
+
+          version_code = major * 100_000_000 + minor * 1_000_000 + patch * 10_000 + build * 10 + 400
+          repo = os.environ["GITHUB_REPOSITORY"]
+          release = json.loads(
+              subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/releases/tags/{release_tag}"],
+                  text=True,
+              )
+          )
+          if release.get("draft"):
+              raise SystemExit(f"Refusing to modify draft release {release_tag}.")
+
+          asset_names = {asset.get("name", "") for asset in release.get("assets", [])}
+          required_assets = [
+              f"KirinDL-{source_version}-universal.apk",
+              f"KirinDL-{source_version}-arm64-v8a.apk",
+              f"KirinDL-{source_version}-armeabi-v7a.apk",
+              f"KirinDL-{source_version}-x86.apk",
+              f"KirinDL-{source_version}-x86_64.apk",
+              "SHA256SUMS.txt",
+          ]
+          missing = [name for name in required_assets if name not in asset_names]
+          if missing:
+              raise SystemExit(
+                  "The existing release is incomplete; refusing a partial replacement. "
+                  f"Missing assets: {', '.join(missing)}"
+              )
+
+          write_output(
+              should_replace="true",
+              release_tag=release_tag,
+              version=source_version,
+              version_code=version_code,
+          )
+          print(f"Validated existing release {release_tag}; only its Universal APK and checksum file may be replaced.")
+
+  replace:
+    name: Build, verify and replace Universal APK
+    needs: prepare
+    if: ${{ needs.prepare.outputs.should_replace == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout main source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Prepare KirinDL release signing
+        shell: bash
+        env:
+          KIRIN_KEYSTORE_BASE64: ${{ secrets.KIRIN_KEYSTORE_BASE64 }}
+          KIRIN_KEYSTORE_PASSWORD: ${{ secrets.KIRIN_KEYSTORE_PASSWORD }}
+          KIRIN_KEY_ALIAS: ${{ secrets.KIRIN_KEY_ALIAS }}
+          KIRIN_KEY_PASSWORD: ${{ secrets.KIRIN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KIRIN_KEYSTORE_BASE64 KIRIN_KEYSTORE_PASSWORD KIRIN_KEY_ALIAS KIRIN_KEY_PASSWORD
+          do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::${name} is missing from GitHub Actions secrets."
+              exit 1
+            fi
+          done
+
+          printf '%s' "$KIRIN_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/kirin-release.jks"
+          chmod 600 "$GITHUB_WORKSPACE/kirin-release.jks"
+          printf 'keyAlias=%s\nkeyPassword=%s\nstoreFile=../kirin-release.jks\nstorePassword=%s\n' \
+            "$KIRIN_KEY_ALIAS" "$KIRIN_KEY_PASSWORD" "$KIRIN_KEYSTORE_PASSWORD" \
+            > "$GITHUB_WORKSPACE/keystore.properties"
+          keytool -list \
+            -keystore "$GITHUB_WORKSPACE/kirin-release.jks" \
+            -storepass "$KIRIN_KEYSTORE_PASSWORD" \
+            -alias "$KIRIN_KEY_ALIAS" >/dev/null
+
+      - name: Run complete Generic Release unit tests
+        run: |
+          ./gradlew -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
+            :app:testGenericReleaseUnitTest \
+            --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Build Generic Release APKs
+        run: |
+          ./gradlew :app:assembleGenericRelease \
+            --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Verify existing Release assets and new Universal APK
+        id: verify
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          EXPECTED_VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/generic/release"
+          APK_NAME="KirinDL-${RELEASE_VERSION}-universal.apk"
+          NEW_APK="$APK_DIR/$APK_NAME"
+          [[ -s "$NEW_APK" ]] || {
+            echo "::error::New Universal APK not found: $NEW_APK"
+            exit 1
+          }
+
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+
+          verify_package_version() {
+            local apk="$1"
+            local description="$2"
+            local badging package_id version_code version_name
+            badging="$("$AAPT" dump badging "$apk")"
+            package_id="$(printf '%s\n' "$badging" | sed -n "s/package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            version_code="$(printf '%s\n' "$badging" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            version_name="$(printf '%s\n' "$badging" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+
+            [[ "$package_id" == "com.kirin.downloader" ]] || {
+              echo "::error::$description has wrong package ID: $package_id"
+              return 1
+            }
+            [[ "$version_name" == "$RELEASE_VERSION" ]] || {
+              echo "::error::$description has version $version_name; expected $RELEASE_VERSION"
+              return 1
+            }
+            [[ "$version_code" == "$EXPECTED_VERSION_CODE" ]] || {
+              echo "::error::$description has versionCode $version_code; expected $EXPECTED_VERSION_CODE"
+              return 1
+            }
+          }
+
+          certificate_digest() {
+            "$APKSIGNER" verify --verbose --print-certs "$1" 2>&1 \
+              | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' \
+              | tr -d '[:space:]'
+          }
+
+          RELEASE_ASSETS_DIR="$RUNNER_TEMP/kirindl-release-assets"
+          mkdir -p "$RELEASE_ASSETS_DIR"
+          gh release download "$RELEASE_TAG" \
+            --dir "$RELEASE_ASSETS_DIR" \
+            --pattern "KirinDL-${RELEASE_VERSION}-*.apk" \
+            --pattern "SHA256SUMS.txt"
+
+          REQUIRED_APKS=(
+            "KirinDL-${RELEASE_VERSION}-universal.apk"
+            "KirinDL-${RELEASE_VERSION}-arm64-v8a.apk"
+            "KirinDL-${RELEASE_VERSION}-armeabi-v7a.apk"
+            "KirinDL-${RELEASE_VERSION}-x86.apk"
+            "KirinDL-${RELEASE_VERSION}-x86_64.apk"
+          )
+
+          for name in "${REQUIRED_APKS[@]}" "SHA256SUMS.txt"; do
+            [[ -s "$RELEASE_ASSETS_DIR/$name" ]] || {
+              echo "::error::Existing release asset is missing: $name"
+              exit 1
+            }
+          done
+
+          (
+            cd "$RELEASE_ASSETS_DIR"
+            sha256sum --check SHA256SUMS.txt
+          )
+
+          OLD_APK="$RELEASE_ASSETS_DIR/$APK_NAME"
+          verify_package_version "$OLD_APK" "Existing Universal APK"
+          verify_package_version "$NEW_APK" "New Universal APK"
+
+          OLD_CERT="$(certificate_digest "$OLD_APK")"
+          NEW_CERT="$(certificate_digest "$NEW_APK")"
+          [[ -n "$OLD_CERT" && "$OLD_CERT" == "$NEW_CERT" ]] || {
+            echo "::error::Signing certificate mismatch; refusing to replace the installed-app update asset."
+            exit 1
+          }
+
+          cp "$NEW_APK" "$OLD_APK"
+          (
+            cd "$RELEASE_ASSETS_DIR"
+            sha256sum "${REQUIRED_APKS[@]}" > SHA256SUMS.txt
+          )
+
+          gh release upload "$RELEASE_TAG" \
+            "$OLD_APK" \
+            "$RELEASE_ASSETS_DIR/SHA256SUMS.txt" \
+            --clobber
+
+          VERIFY_DIR="$RUNNER_TEMP/kirindl-release-verify"
+          mkdir -p "$VERIFY_DIR"
+          gh release download "$RELEASE_TAG" \
+            --dir "$VERIFY_DIR" \
+            --pattern "$APK_NAME" \
+            --pattern "SHA256SUMS.txt"
+
+          cmp "$OLD_APK" "$VERIFY_DIR/$APK_NAME"
+          (
+            cd "$VERIFY_DIR"
+            sha256sum --check --ignore-missing SHA256SUMS.txt
+          )
+
+          {
+            echo "## Universal APK replacement"
+            echo
+            echo "- Release: \`$RELEASE_TAG\`"
+            echo "- APK: \`$APK_NAME\`"
+            echo "- Package: \`com.kirin.downloader\`"
+            echo "- Version code: \`$EXPECTED_VERSION_CODE\`"
+            echo "- Signing certificate: matched the existing release asset"
+            echo "- Replaced assets: Universal APK and \`SHA256SUMS.txt\` only"
+            echo "- Release channel, notes and ABI-specific APKs: unchanged"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$GITHUB_WORKSPACE/kirin-release.jks"
+          rm -f "$GITHUB_WORKSPACE/keystore.properties"
