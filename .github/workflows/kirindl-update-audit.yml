@@ -323,7 +323,7 @@ jobs:
                   and "--clobber" in replace_body
                   and "SHA256SUMS.txt" in replace_body
                   and 'UPLOAD_ASSETS+=("$RELEASE_ASSETS_DIR/$name")' in replace_body
-                  and 'sha256sum "\${REQUIRED_APKS[@]}" > SHA256SUMS.txt' in replace_body,
+                  and 'sha256sum "${REQUIRED_APKS[@]}" > SHA256SUMS.txt' in replace_body,
                   "All five rebuilt APK variants and the refreshed checksum manifest are uploaded",
               )
               check(
