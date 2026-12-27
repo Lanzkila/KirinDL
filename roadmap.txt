@@ -14,3 +14,10 @@ KirinDL Roadmap
 - [DONE] Add Subtitle Editor with local SRT, VTT, ASS and SSA editing, text replacement, cue insertion and timestamp shifting.
 - [DONE] Persist the Subtitle Tools dropdown using RememberLastPage and restore it when More Tools is reopened.
 - [WIP] Verify subtitle parsing and timestamp-shift tests, Android compilation and local file import/export behavior through CI and device testing.
+
+[WIP] Theme-aware App Icons
+- [WIP] Add five selectable dragon colour variants for Android 7–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
+- [WIP] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
+- [WIP] Provide a generated monochrome mask for Android 13+ themed app icons, while retaining the full-colour fallback when system theming is disabled or unsupported.
+- [WIP] Verify alias switching, icon resource coverage, monochrome drawable availability and API 24/29/32/33 behaviour through Robolectric and Android CI.
+- [TODO] Check launcher refresh and icon-cache behaviour across OEM launchers before stable release.
