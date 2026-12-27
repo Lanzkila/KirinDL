@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Add clickable Home download preview card (`48ab12be`)
 - Add configurable Karaoke and Subtitle output directories (`914ff39b`)
 
 ## 2026-12-26
