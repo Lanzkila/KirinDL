@@ -22,6 +22,7 @@ import com.junkfood.seal.ui.page.onboarding.OnboardingScreen
 import com.junkfood.seal.ui.page.security.LockScreen
 import com.junkfood.seal.ui.page.splash.SplashScreen
 import com.junkfood.seal.ui.theme.SealTheme
+import com.junkfood.seal.util.AppIconManager
 import com.junkfood.seal.util.AuthenticationManager
 import com.junkfood.seal.util.ONBOARDING_COMPLETED
 import com.junkfood.seal.util.PreferenceUtil
@@ -44,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppIconManager.restoreSavedVariant(this)
 
         if (Build.VERSION.SDK_INT < 33) {
             lifecycleScope.launch(Dispatchers.IO) {
