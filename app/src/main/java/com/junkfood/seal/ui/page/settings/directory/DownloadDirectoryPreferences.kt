@@ -91,6 +91,7 @@ import com.junkfood.seal.ui.component.PreferencesHintCard
 import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.ui.page.tools.ConverterPreferences
 import com.junkfood.seal.ui.page.tools.KARAOKE_TOOLS_DIRECTORY
+import com.junkfood.seal.ui.page.tools.SUBTITLE_TOOLS_DIRECTORY
 import com.junkfood.seal.ui.page.tools.MANGA_CONVERTER_DIRECTORY
 import com.junkfood.seal.ui.page.tools.MEDIA_CONVERTER_DIRECTORY
 import com.junkfood.seal.util.COMMAND_DIRECTORY
@@ -142,6 +143,7 @@ private enum class ConverterDirectory {
     MEDIA,
     MANGA,
     KARAOKE,
+    SUBTITLE,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -182,6 +184,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     var mediaConverterDirectoryText by MEDIA_CONVERTER_DIRECTORY.stringState
     var mangaConverterDirectoryText by MANGA_CONVERTER_DIRECTORY.stringState
     var karaokeToolsDirectoryText by KARAOKE_TOOLS_DIRECTORY.stringState
+    var subtitleToolsDirectoryText by SUBTITLE_TOOLS_DIRECTORY.stringState
 
     val defaultGalleryDirectory = remember {
         File(FileUtil.getExternalDownloadDirectory(), "GalleryDL").absolutePath
@@ -194,6 +197,9 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     }
     val defaultKaraokeToolsDirectory = remember {
         ConverterPreferences.defaultKaraokeDirectory().absolutePath
+    }
+    val defaultSubtitleToolsDirectory = remember {
+        ConverterPreferences.defaultSubtitleDirectory().absolutePath
     }
 
     var sdcardDownload by remember { mutableStateOf(SDCARD_DOWNLOAD.getBoolean()) }
@@ -219,6 +225,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                 !mediaConverterDirectoryText.isValidDirectory() ||
                 !mangaConverterDirectoryText.isValidDirectory() ||
                 !karaokeToolsDirectoryText.isValidDirectory() ||
+                !subtitleToolsDirectoryText.isValidDirectory() ||
                 !customCommandDirectory.isValidDirectory())
 
     val launcher =
@@ -302,6 +309,10 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                         ConverterDirectory.KARAOKE -> {
                             ConverterPreferences.setKaraokeDirectory(path)
                             karaokeToolsDirectoryText = path
+                        }
+                        ConverterDirectory.SUBTITLE -> {
+                            ConverterPreferences.setSubtitleDirectory(path)
+                            subtitleToolsDirectoryText = path
                         }
                         null -> Unit
                     }
@@ -515,6 +526,32 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                 }
             }
             item {
+                PreferenceItem(
+                    title = stringResource(R.string.subtitle_tools_directory),
+                    description =
+                        if (subtitleToolsDirectoryText.isBlank()) {
+                            "Default • $defaultSubtitleToolsDirectory"
+                        } else {
+                            "Custom • $subtitleToolsDirectoryText"
+                        },
+                    icon = Icons.Outlined.Subtitles,
+                ) {
+                    openConverterDirectoryChooser(ConverterDirectory.SUBTITLE)
+                }
+            }
+            if (subtitleToolsDirectoryText.isNotBlank()) {
+                item {
+                    PreferenceItem(
+                        title = stringResource(R.string.reset_subtitle_tools_directory),
+                        description = "Return to default • $defaultSubtitleToolsDirectory",
+                        icon = Icons.Outlined.FolderDelete,
+                    ) {
+                        ConverterPreferences.resetSubtitleDirectory()
+                        subtitleToolsDirectoryText = ""
+                    }
+                }
+            }
+            item {
                 PreferenceInfo(
                     text = stringResource(R.string.converter_directory_hint),
                 )
@@ -522,6 +559,11 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
             item {
                 PreferenceInfo(
                     text = stringResource(R.string.karaoke_tools_directory_hint),
+                )
+            }
+            item {
+                PreferenceInfo(
+                    text = stringResource(R.string.subtitle_tools_directory_hint),
                 )
             }
             item {
