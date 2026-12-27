@@ -209,11 +209,8 @@ val generateLauncherIconVariants =
             layout.projectDirectory.file("src/main/res/drawable/ic_launcher_foreground.png")
         val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
         val legacySources =
-            densities.flatMap { density ->
-                listOf(
-                    layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png"),
-                    layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher_round.png"),
-                )
+            densities.map { density ->
+                layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png")
             }
 
         inputs.file(foregroundSource)
@@ -300,7 +297,7 @@ val generateLauncherIconVariants =
                 directory.mkdirs()
                 val monochromeLine =
                     if (includeMonochrome) {
-                        """    <monochrome android:drawable="@drawable/ic_launcher_themed_monochrome"/>"""
+                        """    <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>"""
                     } else {
                         ""
                     }
@@ -331,20 +328,8 @@ $monochromeLine
                     includeMonochrome = false,
                 )
                 writeAdaptiveIcon(
-                    File(outputRoot, "mipmap-anydpi-v26"),
-                    "${iconName}_round",
-                    foregroundName,
-                    includeMonochrome = false,
-                )
-                writeAdaptiveIcon(
                     File(outputRoot, "mipmap-anydpi-v33"),
                     iconName,
-                    foregroundName,
-                    includeMonochrome = true,
-                )
-                writeAdaptiveIcon(
-                    File(outputRoot, "mipmap-anydpi-v33"),
-                    "${iconName}_round",
                     foregroundName,
                     includeMonochrome = true,
                 )
@@ -354,18 +339,9 @@ $monochromeLine
                         layout.projectDirectory
                             .file("src/main/res/mipmap-$density/ic_launcher.png")
                             .asFile
-                    val sourceRoundIcon =
-                        layout.projectDirectory
-                            .file("src/main/res/mipmap-$density/ic_launcher_round.png")
-                            .asFile
                     recolour(
                         sourceIcon,
                         File(outputRoot, "mipmap-$density/$iconName.png"),
-                        hueShift,
-                    )
-                    recolour(
-                        sourceRoundIcon,
-                        File(outputRoot, "mipmap-$density/${iconName}_round.png"),
                         hueShift,
                     )
                 }
@@ -382,41 +358,7 @@ $monochromeLine
                 )
             }
 
-            // Build a single-colour alpha mask for Android 13+ themed app icons.
-            // Luminance/chroma thresholding prevents dark opaque pixels from becoming a square.
-            val source = loadImage(foregroundSource.asFile)
-            val monochrome =
-                BufferedImage(
-                    source.width,
-                    source.height,
-                    BufferedImage.TYPE_INT_ARGB,
-                )
-            var visiblePixels = 0
-            for (y in 0 until source.height) {
-                for (x in 0 until source.width) {
-                    val argb = source.getRGB(x, y)
-                    val sourceAlpha = (argb ushr 24) and 0xFF
-                    val red = (argb ushr 16) and 0xFF
-                    val green = (argb ushr 8) and 0xFF
-                    val blue = argb and 0xFF
-                    val hsb = Color.RGBtoHSB(red, green, blue, null)
-                    val luminance =
-                        (0.2126f * red + 0.7152f * green + 0.0722f * blue) / 255f
-                    val chromaSignal = hsb[1] * hsb[2]
-                    val signal = maxOf(luminance, chromaSignal)
-                    val coverage = ((signal - 0.12f) / 0.42f).coerceIn(0f, 1f)
-                    val alpha = (sourceAlpha * coverage).toInt().coerceIn(0, 255)
-                    if (alpha > 0) visiblePixels++
-                    monochrome.setRGB(x, y, (alpha shl 24) or 0x00FFFFFF)
-                }
-            }
-            if (visiblePixels < 100) {
-                throw GradleException("Generated KirinDL monochrome icon mask is unexpectedly empty")
-            }
-            writeImage(
-                monochrome,
-                File(outputRoot, "drawable/ic_launcher_themed_monochrome.png"),
-            )
+
         }
     }
 
