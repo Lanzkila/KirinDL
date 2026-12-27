@@ -720,6 +720,9 @@
     <string name="subtitle_downloader_tool">Subtitle Downloader</string>
     <string name="subtitle_downloader_tool_short_desc">Download subtitles without the video</string>
     <string name="subtitle_downloader_tool_desc">Fetch manual and auto-generated subtitle tracks, choose a language and export subtitles without downloading the video.</string>
+    <string name="subtitle_editor_tool">Subtitle Editor</string>
+    <string name="subtitle_editor_tool_short_desc">Edit SRT, VTT, ASS and SSA subtitle files</string>
+    <string name="subtitle_editor_tool_desc">Open and edit local SRT, WebVTT, ASS and SSA files. Search and replace text, add subtitle cues, shift cue timing and save an edited copy without overwriting the source.</string>
     <string name="playlist_extractor_tool">Playlist / Channel Extractor</string>
     <string name="playlist_extractor_tool_short_desc">Extract and queue collection links</string>
     <string name="playlist_extractor_tool_desc">Extract links from playlists and channels, select the entries you want, copy them or queue them directly for download.</string>
@@ -733,6 +736,17 @@
     <string name="chapter_clip_maker_tool_short_desc">Cut local chapters or custom time ranges</string>
     <string name="chapter_clip_maker_tool_desc">Read embedded chapters from local media or choose a custom start/end range and create a fast stream-copy clip without re-encoding.</string>
 
+
+    <!-- Karaoke Tools -->
+    <string name="vocal_separator_tool">Vocal Separator</string>
+    <string name="vocal_separator_tool_short_desc">Reduce or focus the stereo center channel</string>
+    <string name="vocal_separator_tool_desc">Process stereo audio with center-channel reduction or extraction. This is not AI stem separation; results depend on the original mix, and mono sources cannot be separated using this method.</string>
+    <string name="lyrics_synchronizer_tool">Lyrics Synchronizer</string>
+    <string name="lyrics_synchronizer_tool_short_desc">Create, edit and retime LRC lyrics</string>
+    <string name="lyrics_synchronizer_tool_desc">Import or create timestamped LRC lyrics, add lyric lines, shift all timestamps and export an updated LRC file.</string>
+    <string name="karaoke_video_maker_tool">Karaoke Video Maker</string>
+    <string name="karaoke_video_maker_tool_short_desc">Render synchronized lyrics into an MP4 video</string>
+    <string name="karaoke_video_maker_tool_desc">Combine an audio track, timestamped LRC lyrics and an optional image background into an MP4 karaoke video. The bundled FFmpeg build must include an ASS or subtitles video filter.</string>
 
     <!-- Thumbnail Downloader tool strings -->
     <string name="thumbnail_download_subtitle">Original highest-quality YouTube thumbnails</string>

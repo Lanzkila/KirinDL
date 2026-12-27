@@ -190,7 +190,7 @@ object MediaConverterEngine {
         add(output.absolutePath)
     }
 
-    private suspend fun runFfmpeg(
+    internal suspend fun runFfmpeg(
         context: Context,
         arguments: List<String>,
         onLine: suspend (String) -> Unit,
@@ -245,7 +245,7 @@ object MediaConverterEngine {
             }
         }.getOrNull()
 
-    private fun parseProgressFraction(line: String, durationSeconds: Double?): Float? {
+    internal fun parseProgressFraction(line: String, durationSeconds: Double?): Float? {
         if (durationSeconds == null || durationSeconds <= 0.0) return null
         val match = Regex("time=(\\d{2}):(\\d{2}):(\\d{2}(?:\\.\\d+)?)").find(line) ?: return null
         val hours = match.groupValues[1].toDoubleOrNull() ?: return null

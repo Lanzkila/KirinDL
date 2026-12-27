@@ -1,0 +1,16 @@
+KirinDL Roadmap
+
+[WIP] Karaoke Tools
+- [DONE] Add a third Material 3 dropdown category beside Video Tools and Gallery Tools.
+- [DONE] Persist the selected category with RememberLastPage, matching the existing Video and Gallery categories.
+- [WIP] Add Vocal Separator using documented stereo center-channel processing modes; this is not AI stem separation.
+- [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
+- [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
+- [WIP] Verify LRC/SRT/VTT/ASS/SSA conversion tests, dropdown-state persistence, Android compilation and bundled FFmpeg subtitle-filter support through CI and device testing.
+- [TODO] Consider optional model-backed AI stem separation only after an offline model/runtime can be packaged and tested within Android resource limits.
+
+[WIP] Subtitle Tools
+- [DONE] Move Subtitle Downloader out of Video Tools into a dedicated Subtitle Tools category below Karaoke Tools.
+- [DONE] Add Subtitle Editor with local SRT, VTT, ASS and SSA editing, text replacement, cue insertion and timestamp shifting.
+- [DONE] Persist the Subtitle Tools dropdown using RememberLastPage and restore it when More Tools is reopened.
+- [WIP] Verify subtitle parsing and timestamp-shift tests, Android compilation and local file import/export behavior through CI and device testing.
