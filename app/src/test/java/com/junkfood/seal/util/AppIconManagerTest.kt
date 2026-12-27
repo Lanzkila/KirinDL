@@ -76,7 +76,7 @@ class AppIconManagerTest {
             )
         assertEquals(1, launchableActivities.size)
         assertEquals(
-            "${AppIconManager::class.java.name.substringBeforeLast(".")}.${AppIconVariant.EMERALD.aliasClassName}",
+            "${MainActivity::class.java.name.substringBeforeLast(".")}.${AppIconVariant.EMERALD.aliasClassName}",
             launchableActivities.single().activityInfo.name,
         )
     }
