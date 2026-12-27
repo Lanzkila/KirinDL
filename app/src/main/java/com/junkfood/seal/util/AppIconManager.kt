@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import com.junkfood.seal.MainActivity
 import com.junkfood.seal.R
 
 /** The five colour treatments generated from the original KirinDL dragon artwork. */
@@ -154,7 +155,7 @@ object AppIconManager {
     private fun componentFor(context: Context, variant: AppIconVariant): ComponentName =
         ComponentName(
             context.packageName,
-            "${AppIconManager::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
+            "${MainActivity::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
         )
 
     private fun isEffectivelyEnabled(
