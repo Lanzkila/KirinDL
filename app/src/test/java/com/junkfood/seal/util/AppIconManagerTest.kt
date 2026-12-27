@@ -20,7 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [29])
+@Config(sdk = [29], application = android.app.Application::class)
 class AppIconManagerTest {
     private lateinit var context: Context
 
@@ -111,7 +111,7 @@ class AppIconManagerTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24])
+@Config(sdk = [24], application = android.app.Application::class)
 class AppIconLegacyResourceTest {
     @Test
     fun preAdaptiveAndroidHasDensitySpecificFallbackIcon() {
@@ -123,7 +123,7 @@ class AppIconLegacyResourceTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = android.app.Application::class)
 class AppIconThemedResourceTest {
     @Test
     fun everyAdaptiveVariantIncludesAMonochromeLayer() {
