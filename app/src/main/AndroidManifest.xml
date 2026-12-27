@@ -115,7 +115,6 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ocean"
-            android:roundIcon="@mipmap/ic_launcher_ocean_round"
             android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -129,7 +128,6 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_emerald"
-            android:roundIcon="@mipmap/ic_launcher_emerald_round"
             android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -143,7 +141,6 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_violet"
-            android:roundIcon="@mipmap/ic_launcher_violet_round"
             android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -157,7 +154,6 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_crimson"
-            android:roundIcon="@mipmap/ic_launcher_crimson_round"
             android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -171,7 +167,6 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_amber"
-            android:roundIcon="@mipmap/ic_launcher_amber_round"
             android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
