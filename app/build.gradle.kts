@@ -1,7 +1,11 @@
 @file:Suppress("UnstableApiUsage")
 
-import java.io.FileInputStream
+import Color
+import BufferedImage
+import File
+import FileInputStream
 import java.util.Properties
+import ImageIO
 
 plugins {
     alias(libs.plugins.android.application)
@@ -226,32 +230,32 @@ val generateLauncherIconVariants =
                     "amber" to 185f,
                 )
 
-            fun loadImage(file: java.io.File): java.awt.image.BufferedImage {
+            fun loadImage(file: File): BufferedImage {
                 if (!file.isFile) {
                     throw GradleException("Missing KirinDL launcher icon source: ${file.path}")
                 }
-                return javax.imageio.ImageIO.read(file)
+                return ImageIO.read(file)
                     ?: throw GradleException("Unsupported launcher icon image: ${file.path}")
             }
 
-            fun writeImage(image: java.awt.image.BufferedImage, file: java.io.File) {
+            fun writeImage(image: BufferedImage, file: File) {
                 file.parentFile.mkdirs()
-                if (!javax.imageio.ImageIO.write(image, "png", file)) {
+                if (!ImageIO.write(image, "png", file)) {
                     throw GradleException("Could not write launcher icon resource: ${file.path}")
                 }
             }
 
             fun recolour(
-                sourceFile: java.io.File,
-                outputFile: java.io.File,
+                sourceFile: File,
+                outputFile: File,
                 hueShiftDegrees: Float,
             ) {
                 val source = loadImage(sourceFile)
                 val output =
-                    java.awt.image.BufferedImage(
+                    BufferedImage(
                         source.width,
                         source.height,
-                        java.awt.image.BufferedImage.TYPE_INT_ARGB,
+                        BufferedImage.TYPE_INT_ARGB,
                     )
 
                 for (y in 0 until source.height) {
@@ -266,7 +270,7 @@ val generateLauncherIconVariants =
                         val red = (argb ushr 16) and 0xFF
                         val green = (argb ushr 8) and 0xFF
                         val blue = argb and 0xFF
-                        val hsb = java.awt.Color.RGBtoHSB(red, green, blue, null)
+                        val hsb = Color.RGBtoHSB(red, green, blue, null)
 
                         // Preserve white/silver detail and dark backgrounds; recolour only
                         // the saturated illuminated blue/cyan areas of the dragon artwork.
@@ -274,7 +278,7 @@ val generateLauncherIconVariants =
                             val shift = hueShiftDegrees / 360f
                             val hue = ((hsb[0] + shift) % 1f + 1f) % 1f
                             val shiftedRgb =
-                                java.awt.Color.HSBtoRGB(hue, hsb[1], hsb[2]) and 0x00FFFFFF
+                                Color.HSBtoRGB(hue, hsb[1], hsb[2]) and 0x00FFFFFF
                             output.setRGB(x, y, (alpha shl 24) or shiftedRgb)
                         } else {
                             output.setRGB(x, y, argb)
@@ -285,7 +289,7 @@ val generateLauncherIconVariants =
             }
 
             fun writeAdaptiveIcon(
-                directory: java.io.File,
+                directory: File,
                 resourceName: String,
                 foregroundName: String,
                 includeMonochrome: Boolean,
@@ -305,26 +309,26 @@ val generateLauncherIconVariants =
 $monochromeLine
 </adaptive-icon>
 """
-                java.io.File(directory, "$resourceName.xml").writeText(xml, Charsets.UTF_8)
+                File(directory, "$resourceName.xml").writeText(xml, Charsets.UTF_8)
             }
 
             variants.forEach { (variant, hueShift) ->
                 val foregroundName = "ic_launcher_${variant}_foreground"
                 recolour(
                     foregroundSource.asFile,
-                    java.io.File(outputRoot, "drawable/$foregroundName.png"),
+                    File(outputRoot, "drawable/$foregroundName.png"),
                     hueShift,
                 )
 
                 val iconName = "ic_launcher_${variant}"
                 writeAdaptiveIcon(
-                    java.io.File(outputRoot, "mipmap-anydpi-v26"),
+                    File(outputRoot, "mipmap-anydpi-v26"),
                     iconName,
                     foregroundName,
                     includeMonochrome = false,
                 )
                 writeAdaptiveIcon(
-                    java.io.File(outputRoot, "mipmap-anydpi-v33"),
+                    File(outputRoot, "mipmap-anydpi-v33"),
                     iconName,
                     foregroundName,
                     includeMonochrome = true,
@@ -337,7 +341,7 @@ $monochromeLine
                             .asFile
                     recolour(
                         sourceIcon,
-                        java.io.File(outputRoot, "mipmap-$density/$iconName.png"),
+                        File(outputRoot, "mipmap-$density/$iconName.png"),
                         hueShift,
                     )
                 }
@@ -349,7 +353,7 @@ $monochromeLine
                         .asFile
                 recolour(
                     previewSource,
-                    java.io.File(outputRoot, "drawable-nodpi/${iconName}_preview.png"),
+                    File(outputRoot, "drawable-nodpi/${iconName}_preview.png"),
                     hueShift,
                 )
             }
@@ -358,10 +362,10 @@ $monochromeLine
             // Luminance/chroma thresholding prevents dark opaque pixels from becoming a square.
             val source = loadImage(foregroundSource.asFile)
             val monochrome =
-                java.awt.image.BufferedImage(
+                BufferedImage(
                     source.width,
                     source.height,
-                    java.awt.image.BufferedImage.TYPE_INT_ARGB,
+                    BufferedImage.TYPE_INT_ARGB,
                 )
             var visiblePixels = 0
             for (y in 0 until source.height) {
@@ -371,7 +375,7 @@ $monochromeLine
                     val red = (argb ushr 16) and 0xFF
                     val green = (argb ushr 8) and 0xFF
                     val blue = argb and 0xFF
-                    val hsb = java.awt.Color.RGBtoHSB(red, green, blue, null)
+                    val hsb = Color.RGBtoHSB(red, green, blue, null)
                     val luminance =
                         (0.2126f * red + 0.7152f * green + 0.0722f * blue) / 255f
                     val chromaSignal = hsb[1] * hsb[2]
@@ -387,7 +391,7 @@ $monochromeLine
             }
             writeImage(
                 monochrome,
-                java.io.File(outputRoot, "drawable/ic_launcher_themed_monochrome.png"),
+                File(outputRoot, "drawable/ic_launcher_themed_monochrome.png"),
             )
         }
     }
