@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.junkfood.seal.ui.component.BackButton
+import com.junkfood.seal.ui.page.tools.ConverterPreferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,18 +106,30 @@ fun LyricsSynchronizerPage(onNavigateBack: () -> Unit) {
                         Text("Import")
                     }
                     Button(
-                        onClick = {
-                            val baseName = state.sourceName
-                                .substringBeforeLast('.', state.sourceName)
-                                .ifBlank { "lyrics" }
-                            savePicker.launch("$baseName.${state.outputFormat.extension}")
-                        },
+                        onClick = { viewModel.saveToOutputDirectory(context) },
                         enabled = parsed != null && !state.isBusy,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Export ${state.outputFormat.extension.uppercase()}")
+                        Text("Export to Subtitle Tools")
                     }
                 }
+                OutlinedButton(
+                    onClick = {
+                        val baseName = state.sourceName
+                            .substringBeforeLast('.', state.sourceName)
+                            .ifBlank { "lyrics" }
+                        savePicker.launch("$baseName.${state.outputFormat.extension}")
+                    },
+                    enabled = parsed != null && !state.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Save As…")
+                }
+                Text(
+                    "Output folder: " + ConverterPreferences.subtitleDirectory().absolutePath,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
