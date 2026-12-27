@@ -279,10 +279,37 @@ jobs:
             }
           }
 
+          extract_certificate_digest() {
+            awk -F': ' '
+              /certificate SHA-256 digest:/ {
+                digest = $NF
+                gsub(/[[:space:]]/, "", digest)
+                if (length(digest) == 64 && digest ~ /^[[:xdigit:]]+$/) {
+                  print tolower(digest)
+                  exit
+                }
+              }
+            '
+          }
+
           certificate_digest() {
-            "$APKSIGNER" verify --verbose --print-certs "$1" 2>&1 \
-              | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' \
-              | tr -d '[:space:]'
+            local apk="$1"
+            local signer_output digest
+
+            if ! signer_output="$("$APKSIGNER" verify --verbose --print-certs "$apk" 2>&1)"; then
+              echo "::error::Could not verify APK signing certificate: $apk"
+              printf '%s\n' "$signer_output"
+              return 1
+            fi
+
+            digest="$(printf '%s\n' "$signer_output" | extract_certificate_digest)"
+            if [[ -z "$digest" ]]; then
+              echo "::error::Could not extract a SHA-256 signer certificate digest from: $apk"
+              printf '%s\n' "$signer_output" | grep -E 'Signer|certificate|digest' || true
+              return 1
+            fi
+
+            printf '%s\n' "$digest"
           }
 
           RELEASE_ASSETS_DIR="$RUNNER_TEMP/kirindl-release-assets"
@@ -318,8 +345,10 @@ jobs:
 
           OLD_CERT="$(certificate_digest "$OLD_APK")"
           NEW_CERT="$(certificate_digest "$NEW_APK")"
-          [[ -n "$OLD_CERT" && "$OLD_CERT" == "$NEW_CERT" ]] || {
-            echo "::error::Signing certificate mismatch; refusing to replace the installed-app update asset."
+          echo "Existing Universal APK signer SHA-256: $OLD_CERT"
+          echo "New Universal APK signer SHA-256: $NEW_CERT"
+          [[ "$OLD_CERT" == "$NEW_CERT" ]] || {
+            echo "::error::Signing certificates do not match; refusing to replace the installed-app update asset."
             exit 1
           }
 
