@@ -28,3 +28,7 @@ KirinDL Roadmap
 - [WIP] Reuse the existing KirinDL monochrome artwork in every Android 13+ adaptive launcher icon, while retaining the full-colour fallback when system theming is disabled or unsupported.
 - [WIP] Verify alias switching, density resources, the existing monochrome drawable and API 24/29/32/33 behaviour through Robolectric tests and Android CI.
 - [TODO] Check launcher refresh and icon-cache behaviour across OEM launchers before stable release.
+
+[WIP] Utility Source Organization
+- [DONE] Move all 46 root-level utility Kotlin files into functional subfolders while preserving their existing package declarations and source contents.
+- [WIP] Confirm that the relocated Kotlin sources pass Generic Debug unit tests and compilation.
