@@ -157,7 +157,7 @@ jobs:
               version=source_version,
               version_code=version_code,
           )
-          print(f"Validated existing release {release_tag}; only its Universal APK and checksum file may be replaced.")
+          print(f"Validated existing release {release_tag}; all five APK variants and their checksum file will be replaced.")
 
   replace:
     name: Build, verify and replace all APK variants
