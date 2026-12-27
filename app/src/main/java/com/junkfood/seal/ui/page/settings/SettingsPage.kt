@@ -199,6 +199,15 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
             }
             item {
                 PreferenceItem(
+                    title = stringResource(id = R.string.app_icon),
+                    description = stringResource(id = R.string.app_icon_desc),
+                    icon = Icons.Rounded.Palette,
+                    trailingIcon = { trailingChevron() },
+                    onClick = { onNavigateTo(Route.APP_ICON) },
+                )
+            }
+            item {
+                PreferenceItem(
                     title = stringResource(id = R.string.interface_and_interaction),
                     description = stringResource(id = R.string.settings_before_download),
                     icon = Icons.Rounded.ViewComfy,
