@@ -13,6 +13,7 @@ enum class AppIconVariant(
     val aliasClassName: String,
     val titleRes: Int,
     val descriptionRes: Int,
+    val iconRes: Int,
     val previewRes: Int,
 ) {
     OCEAN(
@@ -20,35 +21,40 @@ enum class AppIconVariant(
         aliasClassName = "MainActivityIconOcean",
         titleRes = R.string.app_icon_ocean,
         descriptionRes = R.string.app_icon_ocean_desc,
-        previewRes = R.mipmap.ic_launcher_ocean,
+        iconRes = R.mipmap.ic_launcher_ocean,
+        previewRes = R.drawable.ic_launcher_ocean_preview,
     ),
     EMERALD(
         id = "emerald",
         aliasClassName = "MainActivityIconEmerald",
         titleRes = R.string.app_icon_emerald,
         descriptionRes = R.string.app_icon_emerald_desc,
-        previewRes = R.mipmap.ic_launcher_emerald,
+        iconRes = R.mipmap.ic_launcher_emerald,
+        previewRes = R.drawable.ic_launcher_emerald_preview,
     ),
     VIOLET(
         id = "violet",
         aliasClassName = "MainActivityIconViolet",
         titleRes = R.string.app_icon_violet,
         descriptionRes = R.string.app_icon_violet_desc,
-        previewRes = R.mipmap.ic_launcher_violet,
+        iconRes = R.mipmap.ic_launcher_violet,
+        previewRes = R.drawable.ic_launcher_violet_preview,
     ),
     CRIMSON(
         id = "crimson",
         aliasClassName = "MainActivityIconCrimson",
         titleRes = R.string.app_icon_crimson,
         descriptionRes = R.string.app_icon_crimson_desc,
-        previewRes = R.mipmap.ic_launcher_crimson,
+        iconRes = R.mipmap.ic_launcher_crimson,
+        previewRes = R.drawable.ic_launcher_crimson_preview,
     ),
     AMBER(
         id = "amber",
         aliasClassName = "MainActivityIconAmber",
         titleRes = R.string.app_icon_amber,
         descriptionRes = R.string.app_icon_amber_desc,
-        previewRes = R.mipmap.ic_launcher_amber,
+        iconRes = R.mipmap.ic_launcher_amber,
+        previewRes = R.drawable.ic_launcher_amber_preview,
     );
 
     companion object {
@@ -58,7 +64,7 @@ enum class AppIconVariant(
 }
 
 /**
- * Handles Android 7–12 launcher icon selection.
+ * Handles Android 10–12 launcher icon selection.
  *
  * Android 13+ is intentionally left to the platform's themed-icon pipeline: the active
  * adaptive icon exposes a monochrome mask and Android/launcher decides whether to tint it.
@@ -70,7 +76,7 @@ object AppIconManager {
     private const val DONT_KILL_APP = PackageManager.DONT_KILL_APP
 
     fun supportsColorVariants(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
-        sdkInt >= Build.VERSION_CODES.N && sdkInt < Build.VERSION_CODES.TIRAMISU
+        sdkInt >= Build.VERSION_CODES.Q && sdkInt < Build.VERSION_CODES.TIRAMISU
 
     fun selectedVariant(context: Context): AppIconVariant {
         val savedId =
@@ -142,7 +148,10 @@ object AppIconManager {
     }
 
     private fun componentFor(context: Context, variant: AppIconVariant): ComponentName =
-        ComponentName(context, "${context.packageName}.${variant.aliasClassName}")
+        ComponentName(
+            context.packageName,
+            "${AppIconManager::class.java.packageName}.${variant.aliasClassName}",
+        )
 
     private fun isEffectivelyEnabled(
         packageManager: PackageManager,
