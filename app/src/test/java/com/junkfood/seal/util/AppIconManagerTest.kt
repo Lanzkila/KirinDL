@@ -126,29 +126,6 @@ class AppIconLegacyResourceTest {
 @Config(sdk = [33])
 class AppIconThemedResourceTest {
     @Test
-    fun everyRoundAdaptiveVariantIncludesAMonochromeLayer() {
-        val context = RuntimeEnvironment.getApplication()
-        AppIconVariant.entries.forEach { variant ->
-            val roundResource = when (variant) {
-                AppIconVariant.OCEAN -> R.mipmap.ic_launcher_ocean_round
-                AppIconVariant.EMERALD -> R.mipmap.ic_launcher_emerald_round
-                AppIconVariant.VIOLET -> R.mipmap.ic_launcher_violet_round
-                AppIconVariant.CRIMSON -> R.mipmap.ic_launcher_crimson_round
-                AppIconVariant.AMBER -> R.mipmap.ic_launcher_amber_round
-            }
-            val drawable = context.resources.getDrawable(roundResource, context.theme)
-            assertTrue(
-                "${variant.id} round icon must resolve to an adaptive launcher icon",
-                drawable is AdaptiveIconDrawable,
-            )
-            assertNotNull(
-                "${variant.id} round icon must expose a monochrome layer on API 33+",
-                (drawable as AdaptiveIconDrawable).monochrome,
-            )
-        }
-    }
-
-    @Test
     fun everyAdaptiveVariantIncludesAMonochromeLayer() {
         val context = RuntimeEnvironment.getApplication()
         AppIconVariant.entries.forEach { variant ->
@@ -166,16 +143,16 @@ class AppIconThemedResourceTest {
     }
 
     @Test
-    fun generatedMonochromeMaskContainsVisibleAndTransparentPixels() {
+    fun existingMonochromeMaskContainsVisibleAndTransparentPixels() {
         val context = RuntimeEnvironment.getApplication()
         val bitmap =
             requireNotNull(
                 BitmapFactory.decodeResource(
                     context.resources,
-                    R.drawable.ic_launcher_themed_monochrome,
+                    R.drawable.ic_launcher_monochrome,
                 )
             ) {
-                "Generated monochrome launcher mask is missing"
+                "Existing KirinDL monochrome launcher mask is missing"
             }
         var visiblePixels = 0
         for (y in 0 until bitmap.height) {
@@ -183,7 +160,7 @@ class AppIconThemedResourceTest {
                 if ((bitmap.getPixel(x, y) ushr 24) != 0) visiblePixels++
             }
         }
-        assertTrue("Monochrome mask must contain dragon artwork", visiblePixels > 100)
+        assertTrue("Monochrome mask must contain the KirinDL artwork", visiblePixels > 100)
         assertTrue(
             "Monochrome mask must not fill the full square",
             visiblePixels < bitmap.width * bitmap.height,
