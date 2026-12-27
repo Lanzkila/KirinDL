@@ -341,6 +341,17 @@ $monochromeLine
                         hueShift,
                     )
                 }
+
+                // Compose previews use ordinary PNG resources, not AdaptiveIconDrawable XML.
+                val previewSource =
+                    layout.projectDirectory
+                        .file("src/main/res/mipmap-xxxhdpi/ic_launcher.png")
+                        .asFile
+                recolour(
+                    previewSource,
+                    java.io.File(outputRoot, "drawable-nodpi/${iconName}_preview.png"),
+                    hueShift,
+                )
             }
 
             // Build a single-colour alpha mask for Android 13+ themed app icons.
