@@ -125,11 +125,15 @@ object AppIconManager {
                 }
             }
 
-            appContext
-                .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY_SELECTED_VARIANT, targetVariant.id)
-                .apply()
+            val persisted =
+                appContext
+                    .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_SELECTED_VARIANT, targetVariant.id)
+                    .commit()
+            if (!persisted) {
+                throw IllegalStateException("Could not persist the selected launcher icon")
+            }
             true
         } catch (error: Exception) {
             Log.e(TAG, "Could not switch launcher icon to ${targetVariant.id}", error)
