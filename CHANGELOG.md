@@ -3,6 +3,12 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-27
+
+### ✦ Recent changes
+
+- Add configurable Karaoke and Subtitle output directories (`914ff39b`)
+
 ## 2026-12-26
 
 ### ✦ Recent changes
