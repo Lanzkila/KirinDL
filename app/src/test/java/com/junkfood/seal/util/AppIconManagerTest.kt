@@ -72,7 +72,7 @@ class AppIconManagerTest {
         val launchableActivities =
             context.packageManager.queryIntentActivities(
                 launchIntent,
-                PackageManager.MATCH_DEFAULT_ONLY,
+                0,
             )
         assertEquals(1, launchableActivities.size)
         assertEquals(
