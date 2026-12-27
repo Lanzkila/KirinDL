@@ -1,11 +1,11 @@
 @file:Suppress("UnstableApiUsage")
 
-import Color
-import BufferedImage
-import File
-import FileInputStream
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.File
+import java.io.FileInputStream
 import java.util.Properties
-import ImageIO
+import javax.imageio.ImageIO
 
 plugins {
     alias(libs.plugins.android.application)
