@@ -18,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -25,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +45,15 @@ import com.junkfood.seal.ui.component.PreferenceItem
 import com.junkfood.seal.ui.component.PreferenceSubtitle
 import com.junkfood.seal.util.AppIconManager
 import com.junkfood.seal.util.AppIconVariant
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppIconPreferences(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val supportsColorVariants = AppIconManager.supportsColorVariants(Build.VERSION.SDK_INT)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var selectedVariant by remember(context) {
         mutableStateOf(AppIconManager.selectedVariant(context))
     }
@@ -59,6 +65,7 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             LargeTopAppBar(
                 title = { Text(text = stringResource(R.string.app_icon)) },
@@ -113,8 +120,15 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
                                 null
                             },
                         onClick = {
-                            if (AppIconManager.select(context, variant.id)) {
-                                selectedVariant = variant
+                            val selected = AppIconManager.select(context, variant.id)
+                            if (selected) selectedVariant = variant
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    context.getString(
+                                        if (selected) R.string.app_icon_updated
+                                        else R.string.app_icon_update_failed
+                                    )
+                                )
                             }
                         },
                     )
