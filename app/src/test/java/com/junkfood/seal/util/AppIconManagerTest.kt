@@ -51,7 +51,7 @@ class AppIconManagerTest {
             val component =
                 ComponentName(
                     context,
-                    "${AppIconManager::class.java.packageName}.${variant.aliasClassName}",
+                    "${AppIconManager::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
                 )
             val expectedState =
                 if (variant == AppIconVariant.EMERALD) {
@@ -75,7 +75,7 @@ class AppIconManagerTest {
             )
         assertEquals(1, launchableActivities.size)
         assertEquals(
-            "${AppIconManager::class.java.packageName}.${AppIconVariant.EMERALD.aliasClassName}",
+            "${AppIconManager::class.java.name.substringBeforeLast(".")}.${AppIconVariant.EMERALD.aliasClassName}",
             launchableActivities.single().activityInfo.name,
         )
     }
