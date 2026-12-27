@@ -331,7 +331,7 @@ jobs:
               )
               check(
                   'KirinDL-${RELEASE_VERSION}-universal.apk' in replace_body
-                  and 'KirinDL-${version}-arm64-v8a.apk' in replace_body,
+                  and 'f"KirinDL-{source_version}-arm64-v8a.apk"' in replace_body,
                   "Universal APK replacement verifies the target Universal and existing ABI assets",
               )
 
