@@ -49,6 +49,7 @@ import com.junkfood.seal.ui.page.home.NewHomePage
 import com.junkfood.seal.ui.page.search.KirinSearchPage
 import com.junkfood.seal.ui.page.search.SavedSourcesPage
 import com.junkfood.seal.ui.page.onboarding.OnboardingScreen
+import com.junkfood.seal.ui.page.settings.AppIconPreferences
 import com.junkfood.seal.ui.page.settings.GalleryDlSettingsPage
 import com.junkfood.seal.ui.page.settings.SettingsPage
 import com.junkfood.seal.ui.page.settings.about.AboutPage
@@ -486,6 +487,9 @@ fun NavGraphBuilder.settingsGraph(
         }
         animatedComposable(Route.SETTINGS_PAGE) {
             SettingsPage(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
+        }
+        animatedComposable(Route.APP_ICON) {
+            AppIconPreferences(onNavigateBack = onNavigateBack)
         }
         animatedComposable(Route.GALLERY_DL_SETTINGS) {
             GalleryDlSettingsPage(onNavigateBack = onNavigateBack)
