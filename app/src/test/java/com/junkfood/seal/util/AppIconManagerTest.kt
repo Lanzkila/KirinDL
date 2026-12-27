@@ -91,8 +91,10 @@ class AppIconManagerTest {
     @Test
     fun allFivePreviewBitmapsAreAvailableToCompose() {
         AppIconVariant.entries.forEach { variant ->
-            val bitmap = BitmapFactory.decodeResource(context.resources, variant.previewRes)
-            assertNotNull("${variant.id} preview bitmap is missing", bitmap)
+            val bitmap =
+                requireNotNull(BitmapFactory.decodeResource(context.resources, variant.previewRes)) {
+                    "${variant.id} preview bitmap is missing"
+                }
             assertTrue("${variant.id} preview must have a usable width", bitmap.width >= 96)
             bitmap.recycle()
         }
@@ -144,11 +146,14 @@ class AppIconThemedResourceTest {
     fun generatedMonochromeMaskContainsVisibleAndTransparentPixels() {
         val context = RuntimeEnvironment.getApplication()
         val bitmap =
-            BitmapFactory.decodeResource(
-                context.resources,
-                R.drawable.ic_launcher_themed_monochrome,
-            )
-        assertNotNull(bitmap)
+            requireNotNull(
+                BitmapFactory.decodeResource(
+                    context.resources,
+                    R.drawable.ic_launcher_themed_monochrome,
+                )
+            ) {
+                "Generated monochrome launcher mask is missing"
+            }
         var visiblePixels = 0
         for (y in 0 until bitmap.height) {
             for (x in 0 until bitmap.width) {
