@@ -209,8 +209,11 @@ val generateLauncherIconVariants =
             layout.projectDirectory.file("src/main/res/drawable/ic_launcher_foreground.png")
         val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
         val legacySources =
-            densities.map { density ->
-                layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png")
+            densities.flatMap { density ->
+                listOf(
+                    layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png"),
+                    layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher_round.png"),
+                )
             }
 
         inputs.file(foregroundSource)
