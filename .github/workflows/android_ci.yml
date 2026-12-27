@@ -52,6 +52,19 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
+      - name: Validate GitHub Actions workflow YAML
+        shell: bash
+        run: |
+          ruby - <<'RUBY'
+          require "yaml"
+          files = Dir.glob(".github/workflows/*.{yml,yaml}").sort
+          abort "No GitHub Actions workflows found" if files.empty?
+          files.each do |file|
+            YAML.load_file(file, aliases: true)
+            puts "Valid workflow YAML: #{file}"
+          end
+          RUBY
+
       - name: Run Generic Debug Unit Tests
         run: ./gradlew testGenericDebugUnitTest --stacktrace --no-daemon --no-configuration-cache
 

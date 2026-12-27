@@ -229,20 +229,25 @@ jobs:
           else:
               check(False, "sitemap.xml exists")
 
-          # Verify both assistant-friendly release triggers and the channel resolver.
+          # Verify release-channel triggers and the independent Universal APK replacement trigger.
           trigger_channels = {
               ".github/triggers/prerelease.trigger": "prerelease",
               ".github/triggers/stable.trigger": "stable",
           }
+          replace_apk_trigger = ".github/triggers/replace-apk-universal.trigger"
           for trigger_path in trigger_channels:
               check(trigger_path in tracked_names, f"Release trigger exists: {trigger_path}")
+          check(
+              replace_apk_trigger in tracked_names,
+              f"Universal APK replacement trigger exists: {replace_apk_trigger}",
+          )
           actual_trigger_paths = {
               name for name in tracked_names
               if name.startswith(".github/triggers/")
           }
           check(
-              actual_trigger_paths == set(trigger_channels),
-              "Only the Pre-release and Stable assistant trigger files exist",
+              actual_trigger_paths == set(trigger_channels) | {replace_apk_trigger},
+              "Only Pre-release, Stable and Universal APK replacement trigger files exist",
           )
           for name in (".kirin-release-trigger", ".kirin-prerelease-trigger", ".kirin-stable-test-trigger"):
               check(name not in tracked_names, f"No obsolete root trigger file remains: {name}")
@@ -267,7 +272,7 @@ jobs:
               }
               check(
                   active_trigger_paths == set(trigger_channels),
-                  "Release workflow listens to both and only the two assistant trigger paths",
+                  "Release workflow listens only to the Pre-release and Stable trigger paths",
               )
               resolver_section = body.split("- name: Resolve release channel", 1)
               if len(resolver_section) == 2:
@@ -278,7 +283,7 @@ jobs:
                   )
                   check(
                       "A release push must modify exactly one trigger file" in resolver,
-                      "A push changing both trigger files is rejected",
+                      "A push changing both release-channel trigger files is rejected",
                   )
               else:
                   check(False, "Release channel resolver exists")
@@ -295,6 +300,39 @@ jobs:
               check(
                   "github.event_name == 'push' || inputs.publish_release" in body,
                   "Push-triggered releases publish without relying on manual-only inputs",
+              )
+
+          replace_workflow_path = ".github/workflows/replace-apk-universal.yml"
+          if replace_workflow_path not in tracked_names:
+              check(False, f"Workflow exists: {replace_workflow_path}")
+          else:
+              replace_body = Path(replace_workflow_path).read_text(encoding="utf-8")
+              replace_events = replace_body.split("permissions:", 1)[0]
+              check(
+                  "workflow_dispatch:" in replace_events
+                  and re.search(r"(?m)^  push:", replace_events) is not None
+                  and replace_apk_trigger in replace_events,
+                  "Universal APK replacement supports manual dispatch and its dedicated push trigger",
+              )
+              check(
+                  "branches:" in replace_events and "- main" in replace_events,
+                  "Universal APK replacement trigger is restricted to main",
+              )
+              check(
+                  "gh release upload" in replace_body
+                  and "--clobber" in replace_body
+                  and "SHA256SUMS.txt" in replace_body,
+                  "Universal APK replacement uploads the rebuilt APK and refreshed checksums",
+              )
+              check(
+                  "softprops/action-gh-release" not in replace_body
+                  and "gh release create" not in replace_body,
+                  "Universal APK replacement cannot create a new GitHub Release",
+              )
+              check(
+                  'KirinDL-${RELEASE_VERSION}-universal.apk' in replace_body
+                  and 'f"KirinDL-{source_version}-arm64-v8a.apk"' in replace_body,
+                  "Universal APK replacement verifies the target Universal and existing ABI assets",
               )
 
           about_path = Path("app/src/main/java/com/junkfood/seal/ui/page/settings/about/AboutPage.kt")
