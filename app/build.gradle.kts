@@ -1,7 +1,11 @@
 @file:Suppress("UnstableApiUsage")
 
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
+import javax.imageio.ImageIO
 
 plugins {
     alias(libs.plugins.android.application)
@@ -186,6 +190,180 @@ android {
             )
         }
     }
+}
+
+
+/*
+ * Launcher icon variants are generated from the canonical KirinDL dragon artwork.
+ * This keeps the five colour choices pixel-aligned and avoids committing duplicate
+ * raster files. Android 13+ receives a monochrome alpha mask generated from the same art.
+ */
+val generatedLauncherIconResources =
+    layout.buildDirectory.dir("generated/res/kirindlLauncherIcons")
+
+android.sourceSets.getByName("main").res.directories.add(generatedLauncherIconResources.get().asFile.absolutePath)
+
+val generateLauncherIconVariants =
+    tasks.register("generateLauncherIconVariants") {
+        val foregroundSource =
+            layout.projectDirectory.file("src/main/res/drawable/ic_launcher_foreground.png")
+        val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+        val legacySources =
+            densities.map { density ->
+                layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png")
+            }
+
+        inputs.file(foregroundSource)
+        inputs.files(legacySources)
+        outputs.dir(generatedLauncherIconResources)
+
+        doLast {
+            val outputRoot = generatedLauncherIconResources.get().asFile
+            outputRoot.deleteRecursively()
+
+            val variants =
+                listOf(
+                    "ocean" to 0f,
+                    "emerald" to -80f,
+                    "violet" to 65f,
+                    "crimson" to 140f,
+                    "amber" to 185f,
+                )
+
+            fun loadImage(file: File): BufferedImage {
+                if (!file.isFile) {
+                    throw GradleException("Missing KirinDL launcher icon source: ${file.path}")
+                }
+                return ImageIO.read(file)
+                    ?: throw GradleException("Unsupported launcher icon image: ${file.path}")
+            }
+
+            fun writeImage(image: BufferedImage, file: File) {
+                file.parentFile.mkdirs()
+                if (!ImageIO.write(image, "png", file)) {
+                    throw GradleException("Could not write launcher icon resource: ${file.path}")
+                }
+            }
+
+            fun recolour(
+                sourceFile: File,
+                outputFile: File,
+                hueShiftDegrees: Float,
+            ) {
+                val source = loadImage(sourceFile)
+                val output =
+                    BufferedImage(
+                        source.width,
+                        source.height,
+                        BufferedImage.TYPE_INT_ARGB,
+                    )
+
+                for (y in 0 until source.height) {
+                    for (x in 0 until source.width) {
+                        val argb = source.getRGB(x, y)
+                        val alpha = (argb ushr 24) and 0xFF
+                        if (alpha == 0 || hueShiftDegrees == 0f) {
+                            output.setRGB(x, y, argb)
+                            continue
+                        }
+
+                        val red = (argb ushr 16) and 0xFF
+                        val green = (argb ushr 8) and 0xFF
+                        val blue = argb and 0xFF
+                        val hsb = Color.RGBtoHSB(red, green, blue, null)
+
+                        // Preserve white/silver detail and dark backgrounds; recolour only
+                        // the saturated illuminated blue/cyan areas of the dragon artwork.
+                        if (hsb[1] >= 0.14f && hsb[2] >= 0.22f) {
+                            val shift = hueShiftDegrees / 360f
+                            val hue = ((hsb[0] + shift) % 1f + 1f) % 1f
+                            val shiftedRgb =
+                                Color.HSBtoRGB(hue, hsb[1], hsb[2]) and 0x00FFFFFF
+                            output.setRGB(x, y, (alpha shl 24) or shiftedRgb)
+                        } else {
+                            output.setRGB(x, y, argb)
+                        }
+                    }
+                }
+                writeImage(output, outputFile)
+            }
+
+            fun writeAdaptiveIcon(
+                directory: File,
+                resourceName: String,
+                foregroundName: String,
+                includeMonochrome: Boolean,
+            ) {
+                directory.mkdirs()
+                val monochromeLine =
+                    if (includeMonochrome) {
+                        """    <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>"""
+                    } else {
+                        ""
+                    }
+                val xml =
+                    """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/$foregroundName"/>
+$monochromeLine
+</adaptive-icon>
+"""
+                File(directory, "$resourceName.xml").writeText(xml, Charsets.UTF_8)
+            }
+
+            variants.forEach { (variant, hueShift) ->
+                val foregroundName = "ic_launcher_${variant}_foreground"
+                recolour(
+                    foregroundSource.asFile,
+                    File(outputRoot, "drawable/$foregroundName.png"),
+                    hueShift,
+                )
+
+                val iconName = "ic_launcher_${variant}"
+                writeAdaptiveIcon(
+                    File(outputRoot, "mipmap-anydpi-v26"),
+                    iconName,
+                    foregroundName,
+                    includeMonochrome = false,
+                )
+                writeAdaptiveIcon(
+                    File(outputRoot, "mipmap-anydpi-v33"),
+                    iconName,
+                    foregroundName,
+                    includeMonochrome = true,
+                )
+
+                densities.forEach { density ->
+                    val sourceIcon =
+                        layout.projectDirectory
+                            .file("src/main/res/mipmap-$density/ic_launcher.png")
+                            .asFile
+                    recolour(
+                        sourceIcon,
+                        File(outputRoot, "mipmap-$density/$iconName.png"),
+                        hueShift,
+                    )
+                }
+
+                // Compose previews use ordinary PNG resources, not AdaptiveIconDrawable XML.
+                val previewSource =
+                    layout.projectDirectory
+                        .file("src/main/res/mipmap-xxxhdpi/ic_launcher.png")
+                        .asFile
+                recolour(
+                    previewSource,
+                    File(outputRoot, "drawable-nodpi/${iconName}_preview.png"),
+                    hueShift,
+                )
+            }
+
+
+        }
+    }
+
+tasks.named("preBuild").configure {
+    dependsOn(generateLauncherIconVariants)
 }
 
 chaquopy {

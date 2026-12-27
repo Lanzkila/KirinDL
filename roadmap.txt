@@ -21,3 +21,10 @@ KirinDL Roadmap
 [WIP] Home Download Preview
 - [WIP] Add an isolated preview card for the newest active yt-dlp task below the Home Download Center metrics; tapping it opens the existing shared Download Center.
 - [WIP] Verify latest-task selection, thumbnail/title fallbacks, queue/loading/progress/error states and Android CI before merge.
+
+[WIP] Theme-aware App Icons
+- [WIP] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
+- [WIP] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
+- [WIP] Reuse the existing KirinDL monochrome artwork in every Android 13+ adaptive launcher icon, while retaining the full-colour fallback when system theming is disabled or unsupported.
+- [WIP] Verify alias switching, density resources, the existing monochrome drawable and API 24/29/32/33 behaviour through Robolectric tests and Android CI.
+- [TODO] Check launcher refresh and icon-cache behaviour across OEM launchers before stable release.
