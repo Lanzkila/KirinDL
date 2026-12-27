@@ -2,6 +2,7 @@ package com.junkfood.seal.ui.page.tools.karaoke
 
 import android.content.Context
 import android.net.Uri
+import com.junkfood.seal.ui.page.tools.subtitle.SubtitleFileIO
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +148,49 @@ class LyricsSynchronizerViewModel {
                     it.copy(
                         isBusy = false,
                         errorMessage = error.message ?: "Unable to save the lyrics or subtitle file",
+                    )
+                }
+            } finally {
+                job = null
+            }
+        }
+    }
+
+    fun saveToOutputDirectory(context: Context) {
+        if (state.value.isBusy) return
+        val currentState = state.value
+        val format = currentState.outputFormat
+        val formatted = try {
+            val document = KaraokeLyrics.parse(currentState.lyricsText)
+            LyricsSubtitleCodec.serialize(document, format)
+        } catch (error: Exception) {
+            mutableState.update {
+                it.copy(errorMessage = error.message ?: "The lyrics document is invalid")
+            }
+            return
+        }
+        val baseName = currentState.sourceName
+            .substringBeforeLast('.', currentState.sourceName)
+            .ifBlank { "lyrics" }
+        val suggestedName = "$baseName.${format.extension}"
+
+        job = scope.launch {
+            mutableState.update { it.copy(isBusy = true, message = null, errorMessage = null) }
+            try {
+                val output = SubtitleFileIO.writeToOutputDirectory(context, suggestedName, formatted)
+                mutableState.update {
+                    it.copy(
+                        isBusy = false,
+                        message = "Saved to ${output.absolutePath}",
+                    )
+                }
+            } catch (_: CancellationException) {
+                mutableState.update { it.copy(isBusy = false) }
+            } catch (error: Exception) {
+                mutableState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorMessage = error.message ?: "Unable to export the lyrics file",
                     )
                 }
             } finally {

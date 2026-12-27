@@ -72,8 +72,7 @@ object KirinUtilityEngine {
         require(language.isNotBlank()) { "Choose a subtitle language." }
 
         YoutubeDL.init(context.applicationContext)
-        val outputDir =
-            File(FileUtil.getExternalDownloadDirectory(), "Subtitles").apply { mkdirs() }
+        val outputDir = ConverterPreferences.subtitleDirectory().apply { mkdirs() }
         if (!outputDir.exists() || !outputDir.canWrite()) {
             throw IOException("Subtitle output folder is not writable: ${outputDir.absolutePath}")
         }

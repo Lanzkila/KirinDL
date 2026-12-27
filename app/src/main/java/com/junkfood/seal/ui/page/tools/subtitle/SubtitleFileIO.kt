@@ -1,9 +1,12 @@
 package com.junkfood.seal.ui.page.tools.subtitle
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.junkfood.seal.ui.page.tools.ConverterPreferences
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,12 +38,49 @@ internal object SubtitleFileIO {
     }
 
     suspend fun write(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
-        if (text.toByteArray(Charsets.UTF_8).size > MAX_FILE_BYTES) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_FILE_BYTES) {
             throw IOException("Subtitle files must be 2 MB or smaller.")
         }
         context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use {
             it.write(text)
         } ?: throw IOException("Unable to create the destination subtitle file.")
+    }
+
+    suspend fun writeToOutputDirectory(
+        context: Context,
+        suggestedFileName: String,
+        text: String,
+    ): File = withContext(Dispatchers.IO) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_FILE_BYTES) {
+            throw IOException("Subtitle files must be 2 MB or smaller.")
+        }
+
+        val directory = ConverterPreferences.subtitleDirectory()
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw IOException("Unable to create the Subtitle Tools output folder: ${directory.absolutePath}")
+        }
+        if (!directory.isDirectory || !directory.canWrite()) {
+            throw IOException("Subtitle Tools output folder is not writable: ${directory.absolutePath}")
+        }
+
+        val output = SubtitleOutputFiles.createUniqueFile(directory, suggestedFileName)
+        try {
+            output.outputStream().buffered().use { stream ->
+                stream.write(bytes)
+            }
+            MediaScannerConnection.scanFile(
+                context.applicationContext,
+                arrayOf(output.absolutePath),
+                arrayOf("text/plain"),
+                null,
+            )
+            output
+        } catch (error: Throwable) {
+            output.delete()
+            throw error
+        }
     }
 
     private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
