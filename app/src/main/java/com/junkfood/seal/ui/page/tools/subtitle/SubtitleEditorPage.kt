@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.ConfirmButton
 import com.junkfood.seal.ui.component.SealDialog
+import com.junkfood.seal.ui.page.tools.ConverterPreferences
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,16 +146,49 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
                 }
                 Button(
                     onClick = {
-                        val suggestedName = sourceName.substringBeforeLast('.', "subtitle") +
-                            ".${format.extension}"
-                        saveLauncher.launch(suggestedName)
+                        val baseName = sourceName
+                            .substringBeforeLast('.', sourceName)
+                            .ifBlank { "subtitle" }
+                        val suggestedName = "$baseName.${format.extension}"
+                        coroutineScope.launch {
+                            isBusy = true
+                            statusMessage = null
+                            try {
+                                val output = SubtitleFileIO.writeToOutputDirectory(
+                                    context,
+                                    suggestedName,
+                                    subtitleText,
+                                )
+                                statusMessage = "Saved to ${output.absolutePath}"
+                            } catch (exception: Exception) {
+                                dialogMessage = exception.message ?: "Unable to export the subtitle file."
+                            } finally {
+                                isBusy = false
+                            }
+                        }
                     },
                     enabled = !isBusy && subtitleText.isNotBlank(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Save As")
+                    Text("Export to Subtitle Tools")
                 }
             }
+            OutlinedButton(
+                onClick = {
+                    val suggestedName = sourceName.substringBeforeLast('.', "subtitle") +
+                        ".${format.extension}"
+                    saveLauncher.launch(suggestedName)
+                },
+                enabled = !isBusy && subtitleText.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Save As…")
+            }
+            Text(
+                "Output folder: " + ConverterPreferences.subtitleDirectory().absolutePath,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             if (sourceName.isNotBlank()) {
                 Text(
