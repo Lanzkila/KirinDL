@@ -173,6 +173,16 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // Robolectric downloads Android SDK jars at test runtime. Use the
+            // canonical Maven Central endpoint instead of repo1, which may rate-limit CI.
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://repo.maven.apache.org/maven2",
+            )
+            it.systemProperty(
+                "robolectric.dependency.repo.id",
+                "maven-central-apache",
+            )
             it.testLogging {
                 events("passed", "failed", "skipped")
                 exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
