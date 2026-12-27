@@ -8,6 +8,7 @@ import java.io.File
 const val MEDIA_CONVERTER_DIRECTORY = "media_converter_directory"
 const val MANGA_CONVERTER_DIRECTORY = "manga_converter_directory"
 const val KARAOKE_TOOLS_DIRECTORY = "karaoke_tools_directory"
+const val SUBTITLE_TOOLS_DIRECTORY = "subtitle_tools_directory"
 
 object ConverterPreferences {
     fun defaultMediaDirectory(): File =
@@ -18,6 +19,9 @@ object ConverterPreferences {
 
     fun defaultKaraokeDirectory(): File =
         File(FileUtil.getExternalDownloadDirectory(), "Karaoke Tools")
+
+    fun defaultSubtitleDirectory(): File =
+        File(FileUtil.getExternalDownloadDirectory(), "Subtitles")
 
     fun mediaDirectory(): File =
         MEDIA_CONVERTER_DIRECTORY.getString().takeIf { it.isNotBlank() }?.let(::File)
@@ -30,6 +34,10 @@ object ConverterPreferences {
     fun karaokeDirectory(): File =
         KARAOKE_TOOLS_DIRECTORY.getString().takeIf { it.isNotBlank() }?.let(::File)
             ?: defaultKaraokeDirectory()
+
+    fun subtitleDirectory(): File =
+        SUBTITLE_TOOLS_DIRECTORY.getString().takeIf { it.isNotBlank() }?.let(::File)
+            ?: defaultSubtitleDirectory()
 
     fun setMediaDirectory(path: String) {
         MEDIA_CONVERTER_DIRECTORY.updateString(path)
@@ -53,5 +61,13 @@ object ConverterPreferences {
 
     fun resetKaraokeDirectory() {
         KARAOKE_TOOLS_DIRECTORY.updateString("")
+    }
+
+    fun setSubtitleDirectory(path: String) {
+        SUBTITLE_TOOLS_DIRECTORY.updateString(path)
+    }
+
+    fun resetSubtitleDirectory() {
+        SUBTITLE_TOOLS_DIRECTORY.updateString("")
     }
 }
