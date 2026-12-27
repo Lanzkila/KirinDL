@@ -15,6 +15,9 @@
     <string name="reset_manga_converter_directory">Reset Manga Converter output</string>
     <string name="karaoke_tools_directory">Karaoke Tools output</string>
     <string name="reset_karaoke_tools_directory">Reset Karaoke Tools output</string>
-    <string name="converter_directory_hint">Media Converter, Manga Converter and Karaoke Tools keep independent output folders. Custom folders are remembered until you reset them.</string>
-    <string name="karaoke_tools_directory_hint">Vocal Separator and Karaoke Video Maker save generated files here. Lyrics Synchronizer and Subtitle Editor use Android Save As to choose a location for each export.</string>
+    <string name="subtitle_tools_directory">Subtitle Tools output</string>
+    <string name="reset_subtitle_tools_directory">Reset Subtitle Tools output</string>
+    <string name="converter_directory_hint">Media Converter, Manga Converter, Karaoke Tools and Subtitle Tools keep independent output folders. Custom folders are remembered until you reset them.</string>
+    <string name="karaoke_tools_directory_hint">Vocal Separator and Karaoke Video Maker save generated WAV and MP4 files here.</string>
+    <string name="subtitle_tools_directory_hint">Subtitle Downloader, Subtitle Editor and Lyrics Synchronizer use this folder for generated subtitle files. Save As remains available when you want a different location for an individual export.</string>
 </resources>
