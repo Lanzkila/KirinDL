@@ -1,5 +1,5 @@
-name: Replace APK Universal
-run-name: Replace KirinDL Universal APK
+name: Replace All Release APKs
+run-name: Replace all KirinDL release APKs
 
 on:
   push:
@@ -20,7 +20,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: kirindl-replace-universal
+  group: kirindl-replace-all-release-apks
   cancel-in-progress: false
 
 jobs:
@@ -79,7 +79,7 @@ jobs:
                   ).splitlines()
 
               if trigger_path not in changed:
-                  raise SystemExit("The dedicated Universal APK trigger was not changed.")
+                  raise SystemExit("The dedicated all-APK replacement trigger was not changed.")
 
               trigger_text = Path(trigger_path).read_text(encoding="utf-8")
               values = {}
@@ -90,7 +90,7 @@ jobs:
 
               action = values.get("action", "").lower()
               if action == "disabled":
-                  print("Universal APK replacement is disabled in the trigger file; no asset was changed.")
+                  print("All-APK replacement is disabled in the trigger file; no asset was changed.")
                   write_output(should_replace="false")
                   raise SystemExit(0)
               if action != "replace":
@@ -102,7 +102,7 @@ jobs:
               release_tag = values.get("release_tag", "")
           elif event_name == "workflow_dispatch":
               if os.environ.get("GITHUB_REF") != "refs/heads/main":
-                  raise SystemExit("Manual Universal APK replacement must be dispatched from main.")
+                  raise SystemExit("Manual all-APK replacement must be dispatched from main.")
               release_tag = os.environ.get("INPUT_RELEASE_TAG", "").strip()
           else:
               raise SystemExit(f"Unsupported event: {event_name}")
@@ -160,7 +160,7 @@ jobs:
           print(f"Validated existing release {release_tag}; only its Universal APK and checksum file may be replaced.")
 
   replace:
-    name: Build, verify and replace Universal APK
+    name: Build, verify and replace all APK variants
     needs: prepare
     if: ${{ needs.prepare.outputs.should_replace == 'true' }}
     runs-on: ubuntu-latest
@@ -234,7 +234,7 @@ jobs:
           ./gradlew :app:assembleGenericRelease \
             --stacktrace --no-daemon --no-configuration-cache
 
-      - name: Verify existing Release assets and new Universal APK
+      - name: Verify and replace all five Release APKs
         id: verify
         shell: bash
         env:
@@ -244,12 +244,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+
           APK_DIR="app/build/outputs/apk/generic/release"
-          APK_NAME="KirinDL-${RELEASE_VERSION}-universal.apk"
-          NEW_APK="$APK_DIR/$APK_NAME"
-          [[ -s "$NEW_APK" ]] || {
-            echo "::error::New Universal APK not found: $NEW_APK"
-            exit 1
+          RELEASE_ASSETS_DIR="$RUNNER_TEMP/kirindl-release-assets"
+          BACKUP_DIR="$RUNNER_TEMP/kirindl-release-backup"
+          VERIFY_DIR="$RUNNER_TEMP/kirindl-release-verify"
+          mkdir -p "$RELEASE_ASSETS_DIR" "$BACKUP_DIR" "$VERIFY_DIR"
+
+          REQUIRED_APKS=(
+            "KirinDL-$RELEASE_VERSION-universal.apk"
+            "KirinDL-$RELEASE_VERSION-arm64-v8a.apk"
+            "KirinDL-$RELEASE_VERSION-armeabi-v7a.apk"
+            "KirinDL-$RELEASE_VERSION-x86.apk"
+            "KirinDL-$RELEASE_VERSION-x86_64.apk"
+          )
+
+          expected_version_code() {
+            case "$1" in
+              "KirinDL-$RELEASE_VERSION-universal.apk")
+                printf '%s\n' "$EXPECTED_VERSION_CODE"
+                ;;
+              "KirinDL-$RELEASE_VERSION-arm64-v8a.apk")
+                printf '%s\n' "$((EXPECTED_VERSION_CODE + 2))"
+                ;;
+              "KirinDL-$RELEASE_VERSION-armeabi-v7a.apk")
+                printf '%s\n' "$((EXPECTED_VERSION_CODE + 1))"
+                ;;
+              "KirinDL-$RELEASE_VERSION-x86.apk")
+                printf '%s\n' "$((EXPECTED_VERSION_CODE + 3))"
+                ;;
+              "KirinDL-$RELEASE_VERSION-x86_64.apk")
+                printf '%s\n' "$((EXPECTED_VERSION_CODE + 4))"
+                ;;
+              *)
+                echo "::error::Unexpected APK asset: $1"
+                return 1
+                ;;
+            esac
           }
 
           BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
@@ -259,7 +290,9 @@ jobs:
           verify_package_version() {
             local apk="$1"
             local description="$2"
+            local expected_code="$3"
             local badging package_id version_code version_name
+
             badging="$("$AAPT" dump badging "$apk")"
             package_id="$(printf '%s\n' "$badging" | awk -F"'" '/^package:/ {print $2; exit}')"
             version_code="$(printf '%s\n' "$badging" | awk -F"'" '/^package:/ {print $4; exit}')"
@@ -273,8 +306,8 @@ jobs:
               echo "::error::$description has version $version_name; expected $RELEASE_VERSION"
               return 1
             }
-            [[ "$version_code" == "$EXPECTED_VERSION_CODE" ]] || {
-              echo "::error::$description has versionCode $version_code; expected $EXPECTED_VERSION_CODE"
+            [[ "$version_code" == "$expected_code" ]] || {
+              echo "::error::$description has versionCode $version_code; expected $expected_code"
               return 1
             }
           }
@@ -312,20 +345,11 @@ jobs:
             printf '%s\n' "$digest"
           }
 
-          RELEASE_ASSETS_DIR="$RUNNER_TEMP/kirindl-release-assets"
-          mkdir -p "$RELEASE_ASSETS_DIR"
+          # Download and validate the complete current release before any upload.
           gh release download "$RELEASE_TAG" \
             --dir "$RELEASE_ASSETS_DIR" \
-            --pattern "KirinDL-${RELEASE_VERSION}-*.apk" \
+            --pattern "KirinDL-$RELEASE_VERSION-*.apk" \
             --pattern "SHA256SUMS.txt"
-
-          REQUIRED_APKS=(
-            "KirinDL-${RELEASE_VERSION}-universal.apk"
-            "KirinDL-${RELEASE_VERSION}-arm64-v8a.apk"
-            "KirinDL-${RELEASE_VERSION}-armeabi-v7a.apk"
-            "KirinDL-${RELEASE_VERSION}-x86.apk"
-            "KirinDL-${RELEASE_VERSION}-x86_64.apk"
-          )
 
           for name in "${REQUIRED_APKS[@]}" "SHA256SUMS.txt"; do
             [[ -s "$RELEASE_ASSETS_DIR/$name" ]] || {
@@ -339,82 +363,126 @@ jobs:
             sha256sum --check SHA256SUMS.txt
           )
 
-          OLD_APK="$RELEASE_ASSETS_DIR/$APK_NAME"
-          verify_package_version "$OLD_APK" "Existing Universal APK"
-          verify_package_version "$NEW_APK" "New Universal APK"
+          # Check all five old and rebuilt APKs independently. ABI split APKs
+          # have distinct versionCode offsets, so validate their exact values.
+          BASELINE_CERT=""
+          for name in "${REQUIRED_APKS[@]}"; do
+            old_apk="$RELEASE_ASSETS_DIR/$name"
+            new_apk="$APK_DIR/$name"
+            expected_code="$(expected_version_code "$name")"
 
-          OLD_CERT="$(certificate_digest "$OLD_APK")"
-          NEW_CERT="$(certificate_digest "$NEW_APK")"
-          echo "Existing Universal APK signer SHA-256: $OLD_CERT"
-          echo "New Universal APK signer SHA-256: $NEW_CERT"
-          [[ "$OLD_CERT" == "$NEW_CERT" ]] || {
-            echo "::error::Signing certificates do not match; refusing to replace the installed-app update asset."
-            exit 1
-          }
+            [[ -s "$new_apk" ]] || {
+              echo "::error::Rebuilt release APK is missing: $new_apk"
+              exit 1
+            }
 
-          BACKUP_DIR="$RUNNER_TEMP/kirindl-release-backup"
-          mkdir -p "$BACKUP_DIR"
-          BACKUP_APK="$BACKUP_DIR/$APK_NAME"
+            verify_package_version "$old_apk" "Existing $name" "$expected_code"
+            verify_package_version "$new_apk" "Rebuilt $name" "$expected_code"
+
+            old_cert="$(certificate_digest "$old_apk")"
+            new_cert="$(certificate_digest "$new_apk")"
+            echo "$name existing signer SHA-256: $old_cert"
+            echo "$name rebuilt signer SHA-256:  $new_cert"
+
+            [[ "$old_cert" == "$new_cert" ]] || {
+              echo "::error::Signing certificate mismatch for $name; refusing to replace release assets."
+              exit 1
+            }
+
+            if [[ -z "$BASELINE_CERT" ]]; then
+              BASELINE_CERT="$old_cert"
+            elif [[ "$BASELINE_CERT" != "$old_cert" ]]; then
+              echo "::error::Existing APK variants do not share the same release signing identity."
+              exit 1
+            fi
+          done
+
+          # Back up every old APK and checksum before modifying the staging set.
+          BACKUP_APKS=()
+          for name in "${REQUIRED_APKS[@]}"; do
+            backup_apk="$BACKUP_DIR/$name"
+            cp "$RELEASE_ASSETS_DIR/$name" "$backup_apk"
+            BACKUP_APKS+=("$backup_apk")
+          done
           BACKUP_SUMS="$BACKUP_DIR/SHA256SUMS.txt"
-          cp "$OLD_APK" "$BACKUP_APK"
           cp "$RELEASE_ASSETS_DIR/SHA256SUMS.txt" "$BACKUP_SUMS"
 
           restore_original_assets() {
-            echo "::warning::Restoring the previous Universal APK and checksum file."
+            echo "::warning::Restoring all five previous APKs and the original checksum file."
             gh release upload "$RELEASE_TAG" \
-              "$BACKUP_APK" \
+              "${BACKUP_APKS[@]}" \
               "$BACKUP_SUMS" \
               --clobber
           }
 
-          cp "$NEW_APK" "$OLD_APK"
+          # Stage all rebuilt variants and generate one checksum manifest for
+          # the complete APK set. No release metadata or ABI asset is omitted.
+          for name in "${REQUIRED_APKS[@]}"; do
+            cp "$APK_DIR/$name" "$RELEASE_ASSETS_DIR/$name"
+          done
           (
             cd "$RELEASE_ASSETS_DIR"
             sha256sum "${REQUIRED_APKS[@]}" > SHA256SUMS.txt
           )
 
+          UPLOAD_ASSETS=()
+          for name in "${REQUIRED_APKS[@]}"; do
+            UPLOAD_ASSETS+=("$RELEASE_ASSETS_DIR/$name")
+          done
+          UPLOAD_ASSETS+=("$RELEASE_ASSETS_DIR/SHA256SUMS.txt")
+
           if ! gh release upload "$RELEASE_TAG" \
-            "$OLD_APK" \
-            "$RELEASE_ASSETS_DIR/SHA256SUMS.txt" \
+            "${UPLOAD_ASSETS[@]}" \
             --clobber; then
-            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect all release APK assets immediately."
             exit 1
           fi
 
-          VERIFY_DIR="$RUNNER_TEMP/kirindl-release-verify"
-          mkdir -p "$VERIFY_DIR"
+          # Download every replaced asset again and verify byte-for-byte identity
+          # plus the full five-APK SHA-256 manifest.
           if ! gh release download "$RELEASE_TAG" \
             --dir "$VERIFY_DIR" \
-            --pattern "$APK_NAME" \
+            --pattern "KirinDL-$RELEASE_VERSION-*.apk" \
             --pattern "SHA256SUMS.txt"; then
-            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect all release APK assets immediately."
             exit 1
           fi
 
-          if ! cmp "$OLD_APK" "$VERIFY_DIR/$APK_NAME"; then
-            echo "::error::Downloaded Universal APK does not match the replacement build."
-            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
-            exit 1
-          fi
+          for name in "${REQUIRED_APKS[@]}" "SHA256SUMS.txt"; do
+            [[ -s "$VERIFY_DIR/$name" ]] || {
+              echo "::error::Uploaded release asset is missing after download: $name"
+              restore_original_assets || echo "::error::Automatic rollback failed; inspect all release APK assets immediately."
+              exit 1
+            }
+          done
+
+          for name in "${REQUIRED_APKS[@]}"; do
+            if ! cmp "$RELEASE_ASSETS_DIR/$name" "$VERIFY_DIR/$name"; then
+              echo "::error::Downloaded $name does not match the rebuilt APK."
+              restore_original_assets || echo "::error::Automatic rollback failed; inspect all release APK assets immediately."
+              exit 1
+            fi
+          done
+
           if ! (
             cd "$VERIFY_DIR"
-            sha256sum --check --ignore-missing SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
           ); then
             echo "::error::Uploaded SHA256SUMS.txt failed verification."
-            restore_original_assets || echo "::error::Automatic rollback failed; inspect release assets immediately."
+            restore_original_assets || echo "::error::Automatic rollback failed; inspect all release APK assets immediately."
             exit 1
           fi
 
           {
-            echo "## Universal APK replacement"
+            echo "## All Release APK variants replaced successfully"
             echo
-            echo "- Release: \`$RELEASE_TAG\`"
-            echo "- APK: \`$APK_NAME\`"
-            echo "- Package: \`com.kirin.downloader\`"
-            echo "- Version code: \`$EXPECTED_VERSION_CODE\`"
-            echo "- Signing certificate: matched the existing release asset"
-            echo "- Replaced assets: Universal APK and \`SHA256SUMS.txt\` only"
-            echo "- Release channel, notes and ABI-specific APKs: unchanged"
+            echo "- Release: $RELEASE_TAG"
+            echo "- Package: com.kirin.downloader"
+            echo "- Version: $RELEASE_VERSION"
+            echo "- Universal, ARM64-v8a, ARMv7, x86 and x86_64 APKs: rebuilt and verified"
+            echo "- Release signing identity: all five rebuilt APKs match their existing counterparts"
+            echo "- SHA256SUMS.txt: regenerated and verified after downloading all assets"
+            echo "- Release channel, notes and other release metadata: unchanged"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove signing material
