@@ -14,3 +14,7 @@ KirinDL Roadmap
 - [DONE] Add Subtitle Editor with local SRT, VTT, ASS and SSA editing, text replacement, cue insertion and timestamp shifting.
 - [DONE] Persist the Subtitle Tools dropdown using RememberLastPage and restore it when More Tools is reopened.
 - [WIP] Verify subtitle parsing and timestamp-shift tests, Android compilation and local file import/export behavior through CI and device testing.
+
+[WIP] Home Download Preview
+- [WIP] Add an isolated preview card for the newest active yt-dlp task below the Home Download Center metrics; tapping it opens the existing shared Download Center.
+- [WIP] Verify latest-task selection, thumbnail/title fallbacks, queue/loading/progress/error states and Android CI before merge.

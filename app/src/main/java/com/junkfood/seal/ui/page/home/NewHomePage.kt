@@ -1044,6 +1044,10 @@ fun NewHomePage(
             }
             .map { (task, _) -> task.id }
 
+    // The Home preview follows the newest real DownloaderV2 task, regardless of queue priority.
+    // It is only a shortcut to the shared Download Center, not a second download-state store.
+    val latestDownloadPreview = activeDownloads.maxByOrNull { (task, _) -> task.timeCreated }
+
     // Gallery DL uses its own persistent queue/history. Refresh these light-weight counters when
     // Home resumes so the Gallery input gets the same compact dashboard treatment as yt-dlp.
     val galleryQueue = remember(lifecycleRefreshTrigger) { GalleryDlStore.loadQueue(context) }
@@ -1508,6 +1512,15 @@ fun NewHomePage(
                         compact = compactHomeActivity,
                         onClick = onNavigateToDownloads,
                     )
+                }
+                latestDownloadPreview?.let { (task, state) ->
+                    item(key = "home_download_preview_" + task.id) {
+                        HomeDownloadPreviewCard(
+                            task = task,
+                            state = state,
+                            onClick = onNavigateToDownloads,
+                        )
+                    }
                 }
             }
 
