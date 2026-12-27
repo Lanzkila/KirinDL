@@ -201,7 +201,7 @@ android {
 val generatedLauncherIconResources =
     layout.buildDirectory.dir("generated/res/kirindlLauncherIcons")
 
-android.sourceSets.getByName("main").res.directories.add(generatedLauncherIconResources.get().asFile)
+android.sourceSets.getByName("main").res.directories.add(generatedLauncherIconResources.get().asFile.absolutePath)
 
 val generateLauncherIconVariants =
     tasks.register("generateLauncherIconVariants") {
@@ -328,8 +328,20 @@ $monochromeLine
                     includeMonochrome = false,
                 )
                 writeAdaptiveIcon(
+                    File(outputRoot, "mipmap-anydpi-v26"),
+                    "${iconName}_round",
+                    foregroundName,
+                    includeMonochrome = false,
+                )
+                writeAdaptiveIcon(
                     File(outputRoot, "mipmap-anydpi-v33"),
                     iconName,
+                    foregroundName,
+                    includeMonochrome = true,
+                )
+                writeAdaptiveIcon(
+                    File(outputRoot, "mipmap-anydpi-v33"),
+                    "${iconName}_round",
                     foregroundName,
                     includeMonochrome = true,
                 )
@@ -339,9 +351,18 @@ $monochromeLine
                         layout.projectDirectory
                             .file("src/main/res/mipmap-$density/ic_launcher.png")
                             .asFile
+                    val sourceRoundIcon =
+                        layout.projectDirectory
+                            .file("src/main/res/mipmap-$density/ic_launcher_round.png")
+                            .asFile
                     recolour(
                         sourceIcon,
                         File(outputRoot, "mipmap-$density/$iconName.png"),
+                        hueShift,
+                    )
+                    recolour(
+                        sourceRoundIcon,
+                        File(outputRoot, "mipmap-$density/${iconName}_round.png"),
                         hueShift,
                     )
                 }
