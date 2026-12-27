@@ -103,7 +103,7 @@ jobs:
           else:
               raise SystemExit(f"Unsupported event: {event_name}")
 
-          if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?", release_tag):
+          if not re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+([.][0-9]+)?", release_tag):
               raise SystemExit(f"Invalid release tag: {release_tag!r}")
 
           version_source = Path("buildSrc/src/main/kotlin/Version.kt").read_text(encoding="utf-8")
@@ -257,9 +257,9 @@ jobs:
             local description="$2"
             local badging package_id version_code version_name
             badging="$("$AAPT" dump badging "$apk")"
-            package_id="$(printf '%s\n' "$badging" | sed -n "s/package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
-            version_code="$(printf '%s\n' "$badging" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" | head -n 1)"
-            version_name="$(printf '%s\n' "$badging" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            package_id="$(printf '%s\n' "$badging" | awk -F"'" '/^package:/ {print $2; exit}')"
+            version_code="$(printf '%s\n' "$badging" | awk -F"'" '/^package:/ {print $4; exit}')"
+            version_name="$(printf '%s\n' "$badging" | awk -F"'" '/^package:/ {print $6; exit}')"
 
             [[ "$package_id" == "com.kirin.downloader" ]] || {
               echo "::error::$description has wrong package ID: $package_id"
