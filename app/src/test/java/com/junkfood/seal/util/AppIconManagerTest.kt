@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.drawable.AdaptiveIconDrawable
+import com.junkfood.seal.MainActivity
 import com.junkfood.seal.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,7 +52,7 @@ class AppIconManagerTest {
             val component =
                 ComponentName(
                     context,
-                    "${AppIconManager::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
+                    "${MainActivity::class.java.name.substringBeforeLast(".")}.${variant.aliasClassName}",
                 )
             val expectedState =
                 if (variant == AppIconVariant.EMERALD) {
