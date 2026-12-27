@@ -1,5 +1,24 @@
 <resources>
     <string name="app_name" translatable="false">KirinDL</string>
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_desc">Choose the launcher icon colour</string>
+    <string name="app_icon_choose_header">Choose your dragon colour</string>
+    <string name="app_icon_legacy_hint">Available on Android 7 to 12. Changing this option updates the KirinDL icon on your Home Screen.</string>
+    <string name="app_icon_system_title">System-themed app icon</string>
+    <string name="app_icon_system_desc">Android 13 and later can tint the monochrome KirinDL icon using your wallpaper and system colour palette when Themed icons are enabled and your launcher supports them.</string>
+    <string name="app_icon_system_steps">To use it, open your Home Screen wallpaper or launcher settings and enable Themed icons. The setting name and location can vary by device. When the feature is unavailable or disabled, KirinDL keeps its full-colour dragon icon.</string>
+    <string name="app_icon_ocean">Ocean Blue</string>
+    <string name="app_icon_ocean_desc">The original KirinDL blue palette</string>
+    <string name="app_icon_emerald">Emerald Green</string>
+    <string name="app_icon_emerald_desc">A bright green dragon accent</string>
+    <string name="app_icon_violet">Royal Violet</string>
+    <string name="app_icon_violet_desc">A vivid violet dragon accent</string>
+    <string name="app_icon_crimson">Crimson Red</string>
+    <string name="app_icon_crimson_desc">A bold red dragon accent</string>
+    <string name="app_icon_amber">Amber Gold</string>
+    <string name="app_icon_amber_desc">A warm golden dragon accent</string>
+    <string name="app_icon_updated">Launcher icon updated. Your Home Screen may take a moment to refresh.</string>
+    <string name="app_icon_update_failed">Could not update the launcher icon. The previous icon has been restored.</string>
     <string name="video_directory">Video folder</string>
     <string name="extract_audio">Save as audio</string>
     <string name="create_thumbnail">Save thumbnail</string>
