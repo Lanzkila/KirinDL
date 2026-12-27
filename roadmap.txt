@@ -23,17 +23,17 @@ KirinDL Roadmap
 - [WIP] Verify latest-task selection, thumbnail/title fallbacks, queue/loading/progress/error states and Android CI before merge.
 
 [WIP] Theme-aware App Icons
-- [WIP] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
-- [WIP] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
-- [WIP] Reuse the existing KirinDL monochrome artwork in every Android 13+ adaptive launcher icon, while retaining the full-colour fallback when system theming is disabled or unsupported.
-- [WIP] Verify alias switching, density resources, the existing monochrome drawable and API 24/29/32/33 behaviour through Robolectric tests and Android CI.
+- [DONE] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
+- [DONE] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
+- [DONE] Reuse the existing KirinDL monochrome artwork in every Android 13+ adaptive launcher icon, while retaining the full-colour fallback when system theming is disabled or unsupported.
+- [DONE] Verify alias switching, density resources, the existing monochrome drawable and API 24/29/32/33 behaviour through Robolectric tests and Android CI.
 - [TODO] Check launcher refresh and icon-cache behaviour across OEM launchers before stable release.
 
-[WIP] Utility Source Organization
+[DONE] Utility Source Organization
 - [DONE] Move all 46 root-level utility Kotlin files into functional subfolders while preserving their existing package declarations and source contents.
-- [WIP] Confirm that the relocated Kotlin sources pass Generic Debug unit tests and compilation.
+- [DONE] Confirm that the relocated Kotlin sources pass Generic Debug unit tests and compilation.
 
-[WIP] Universal APK Replacement
-- [WIP] Add a dedicated Replace APK Universal workflow with a main-branch trigger file and manual fallback.
-- [WIP] Rebuild the current source version, verify package/version/signing identity and replace only the existing Universal APK asset.
-- [WIP] Regenerate and verify SHA256SUMS.txt while preserving the existing GitHub Release channel, release notes and ABI-specific APK assets.
+[DONE] Universal APK Replacement
+- [DONE] Add a dedicated Replace APK Universal workflow with a main-branch trigger file and manual fallback.
+- [DONE] Rebuild the current source version, verify package/version/signing identity and replace only the existing Universal APK asset.
+- [DONE] Regenerate and verify SHA256SUMS.txt while preserving the existing GitHub Release channel, release notes and ABI-specific APK assets.
