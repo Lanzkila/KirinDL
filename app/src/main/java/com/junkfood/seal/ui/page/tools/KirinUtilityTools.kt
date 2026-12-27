@@ -202,6 +202,9 @@ fun SubtitleDownloaderPage(onNavigateBack: () -> Unit) {
                 )
             }
 
+            Text("Output folder: " + ConverterPreferences.subtitleDirectory().absolutePath,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Output format", style = MaterialTheme.typography.labelLarge)
             FlowingChips(
                 labels = listOf("original", "srt", "vtt", "ass", "lrc"),
