@@ -16,6 +16,7 @@ import java.nio.file.Path;
  * Incremental WAV writer. The separator finalises its output front-to-back, so stems can be written
  * as they are produced and never held whole in memory.
  */
+@androidx.annotation.RequiresApi(26)
 public final class WavWriter implements AutoCloseable {
 
     /** Output sample format for the stem files. */
