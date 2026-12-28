@@ -92,7 +92,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import com.junkfood.seal.database.objects.DownloadedVideoInfo
 import com.junkfood.seal.download.DownloaderV2
 import com.junkfood.seal.download.Task
@@ -1091,9 +1090,7 @@ private fun CenterRecordCard(
                 TextButton(
                     onClick = {
                         showCancelConfirmation = false
-                        if (taskMap.containsKey(task)) {
-                            onMediaAction("cancel")
-                        }
+                        onMediaAction("cancel")
                     },
                 ) { Text("Cancel Download") }
             },
