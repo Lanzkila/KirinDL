@@ -1,6 +1,7 @@
 KirinDL Roadmap
 
 [WIP] Karaoke Tools
+- [WIP] Add compact red BETA badges beside the Karaoke Tools and Subtitle Tools category headings.
 - [DONE] Add a third Material 3 dropdown category beside Video Tools and Gallery Tools.
 - [DONE] Persist the selected category with RememberLastPage, matching the existing Video and Gallery categories.
 - [WIP] Add Vocal Separator using documented stereo center-channel processing modes; this is not AI stem separation.
