@@ -531,7 +531,12 @@ val prepareDemucsModel =
     }
 
 tasks.configureEach {
-    if (name == "mergeGenericDebugAssets" || name == "mergeGenericReleaseAssets") {
+    if (
+        name == "mergeGenericDebugAssets" ||
+        name == "mergeGenericReleaseAssets" ||
+        name == "generateGenericDebugLintVitalReportModel" ||
+        name == "generateGenericReleaseLintVitalReportModel"
+    ) {
         dependsOn(prepareDemucsModel)
     }
 }
