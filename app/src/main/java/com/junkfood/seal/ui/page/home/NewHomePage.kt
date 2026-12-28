@@ -1572,12 +1572,11 @@ fun NewHomePage(
                                 val tasksToClear = activeDownloads.filter { (_, taskState) ->
                                     taskState.downloadState !is Task.DownloadState.Completed
                                 }
-                                tasksToClear.forEach { (downloadTask, taskState) ->
-                                    when (taskState.downloadState) {
-                                        is Task.DownloadState.Running,
-                                        is Task.DownloadState.FetchingInfo -> downloader.cancel(downloadTask)
-                                        else -> Unit
-                                    }
+                                tasksToClear.forEach { (downloadTask, _) ->
+                                    // cancel() is safe for queued, paused and running tasks; it is
+                                    // a no-op for terminal Error/Canceled states. Remove only
+                                    // after asking the downloader to stop any active work.
+                                    downloader.cancel(downloadTask)
                                     downloader.remove(downloadTask)
                                 }
                                 context.makeToast("Cleared ${tasksToClear.size} download tasks; downloaded files were kept")
