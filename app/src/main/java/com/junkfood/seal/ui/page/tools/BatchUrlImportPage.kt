@@ -129,7 +129,7 @@ fun BatchUrlImportPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
-    val gradientBrush = rememberToolgradientBrush()
+    val gradientBrush = rememberToolGradientBrush()
 
     var urlText by remember { mutableStateOf("") }
     var preferences by remember {
