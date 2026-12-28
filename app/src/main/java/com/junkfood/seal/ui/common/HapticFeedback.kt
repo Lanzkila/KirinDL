@@ -13,7 +13,7 @@ object HapticFeedback {
     }
 
     fun View.longPressHapticFeedback() {
-        if (NOTIFICATION_VIBRATE.getBoolean()) {
+        if (INTERACTION_HAPTIC_FEEDBACK.getBoolean()) {
             this.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
     }
