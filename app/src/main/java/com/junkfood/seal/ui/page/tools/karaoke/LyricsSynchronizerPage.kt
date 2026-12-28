@@ -110,7 +110,7 @@ fun LyricsSynchronizerPage(onNavigateBack: () -> Unit) {
                         enabled = parsed != null && !state.isBusy,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Export to Subtitle Tools")
+                        Text("Export subtitle")
                     }
                 }
                 OutlinedButton(
