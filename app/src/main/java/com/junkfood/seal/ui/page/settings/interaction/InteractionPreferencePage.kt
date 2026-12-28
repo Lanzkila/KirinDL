@@ -19,9 +19,17 @@ import com.junkfood.seal.R
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.PreferenceItem
 import com.junkfood.seal.ui.component.PreferenceSubtitle
+import com.junkfood.seal.ui.component.PreferenceInfo
+import com.junkfood.seal.ui.component.PreferenceSwitch
 import com.junkfood.seal.util.DOWNLOAD_TYPE_INITIALIZATION
+import com.junkfood.seal.util.CONFIRM_CANCEL_DOWNLOAD
+import com.junkfood.seal.util.CLIPBOARD_URL_SUGGESTION
+import com.junkfood.seal.util.DOWNLOAD_SWIPE_ACTIONS
+import com.junkfood.seal.util.INTERACTION_HAPTIC_FEEDBACK
 import com.junkfood.seal.util.PreferenceUtil.getInt
 import com.junkfood.seal.util.PreferenceUtil.updateInt
+import com.junkfood.seal.util.PreferenceUtil.getBoolean
+import com.junkfood.seal.util.PreferenceUtil.updateBoolean
 import com.junkfood.seal.util.USE_PREVIOUS_SELECTION
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -30,6 +38,10 @@ fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var showDownloadTypeDialog by remember { mutableStateOf(false) }
+    var confirmCancelDownload by remember { mutableStateOf(CONFIRM_CANCEL_DOWNLOAD.getBoolean()) }
+    var clipboardUrlSuggestion by remember { mutableStateOf(CLIPBOARD_URL_SUGGESTION.getBoolean()) }
+    var hapticFeedback by remember { mutableStateOf(INTERACTION_HAPTIC_FEEDBACK.getBoolean()) }
+    var swipeActions by remember { mutableStateOf(DOWNLOAD_SWIPE_ACTIONS.getBoolean()) }
     val initialType by
         remember(showDownloadTypeDialog) {
             mutableIntStateOf(DOWNLOAD_TYPE_INITIALIZATION.getInt())
@@ -62,6 +74,72 @@ fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit)
                 ) {
                     showDownloadTypeDialog = true
                 }
+            }
+
+            item {
+                PreferenceSubtitle(text = "Download confirmation")
+            }
+            item {
+                PreferenceSwitch(
+                    title = "Confirm Cancel Download",
+                    description = "Ask before stopping a running or queued download.",
+                    isChecked = confirmCancelDownload,
+                    onClick = {
+                        confirmCancelDownload = !confirmCancelDownload
+                        CONFIRM_CANCEL_DOWNLOAD.updateBoolean(confirmCancelDownload)
+                    },
+                )
+            }
+
+            item {
+                PreferenceSubtitle(text = "Touch & Gestures")
+            }
+            item {
+                PreferenceSwitch(
+                    title = "Haptic Feedback",
+                    description = "Use subtle vibration for tap and long-press actions.",
+                    isChecked = hapticFeedback,
+                    onClick = {
+                        hapticFeedback = !hapticFeedback
+                        INTERACTION_HAPTIC_FEEDBACK.updateBoolean(hapticFeedback)
+                    },
+                )
+            }
+            item {
+                PreferenceSwitch(
+                    title = "Swipe Actions",
+                    description = "Swipe a download card to reveal its quick actions.",
+                    isChecked = swipeActions,
+                    onClick = {
+                        swipeActions = !swipeActions
+                        DOWNLOAD_SWIPE_ACTIONS.updateBoolean(swipeActions)
+                    },
+                )
+            }
+
+            item {
+                PreferenceSubtitle(text = "Link Input")
+            }
+            item {
+                PreferenceSwitch(
+                    title = "Clipboard URL Suggestion",
+                    description = "Show a paste suggestion when a valid URL is found in the clipboard.",
+                    isChecked = clipboardUrlSuggestion,
+                    onClick = {
+                        clipboardUrlSuggestion = !clipboardUrlSuggestion
+                        CLIPBOARD_URL_SUGGESTION.updateBoolean(clipboardUrlSuggestion)
+                    },
+                )
+            }
+
+            item {
+                PreferenceSubtitle(text = "Card Shortcuts")
+            }
+            item {
+                PreferenceInfo(text = "Long-press a download card to open its quick-action menu.")
+            }
+            item {
+                PreferenceInfo(text = "Use Undo in the removal snackbar to restore a task before it is removed.")
             }
         }
     }
