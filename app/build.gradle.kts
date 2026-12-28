@@ -457,7 +457,7 @@ val prepareDemucsModel =
                         if (count > 0) digest.update(buffer, 0, count)
                     }
                 }
-                return digest.digest().joinToString("") { "%02x".format(it) }
+                return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
             }
 
             if (modelFile.isFile && modelFile.length() > 150L * 1024L * 1024L &&
