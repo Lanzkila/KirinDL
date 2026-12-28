@@ -118,7 +118,7 @@ public final class ModelConfig {
     /** Reads the geometry of an open session plus its sidecar file. */
     public static ModelConfig fromSession(OrtSession session, Path modelPath) throws OrtException {
         String[] inputNames = session.getInputNames().toArray(new String[0]);
-        String[] outputNames = session.getOutputNames().toArray(String[]::new);
+        String[] outputNames = session.getOutputNames().toArray(new String[0]);
         if (inputNames.length != 2 || outputNames.length != 2) {
             throw new IllegalArgumentException("expected a 2-in/2-out graph, got "
                     + inputNames.length + "/" + outputNames.length);
