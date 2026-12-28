@@ -721,21 +721,17 @@ private fun ToolCategoryDropdown(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (showBetaBadge) {
-                        val betaColor = if (useGradientColors) {
-                            Color(0xFFFF6B6B)
-                        } else {
-                            Color(0xFFD32F2F)
-                        }
+                        val betaColor = Color(0xFFD32F2F)
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = betaColor.copy(alpha = 0.12f),
-                            border = BorderStroke(0.75.dp, betaColor.copy(alpha = 0.35f)),
+                            shape = RoundedCornerShape(50),
+                            color = betaColor.copy(alpha = if (useGradientColors) 0.24f else 0.14f),
+                            border = BorderStroke(1.dp, betaColor.copy(alpha = 0.55f)),
                         ) {
                             Text(
                                 text = "BETA",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.5.sp,
                                 ),
