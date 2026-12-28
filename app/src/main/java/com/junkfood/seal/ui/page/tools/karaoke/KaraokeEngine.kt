@@ -75,9 +75,19 @@ object KaraokeEngine {
 
             ensureFfmpegComponentAvailable(
                 appContext,
-                component = "stereotools",
+                component = "aformat",
                 componentType = "filter",
-                displayName = "stereo center filter",
+                displayName = "audio format filter",
+            )
+            val separationFilter = when (mode) {
+                VocalSeparationMode.INSTRUMENTAL -> "stereotools"
+                VocalSeparationMode.VOCAL_FOCUS -> "pan"
+            }
+            ensureFfmpegComponentAvailable(
+                appContext,
+                component = separationFilter,
+                componentType = "filter",
+                displayName = "stereo separation filter",
             )
             ensureFfmpegComponentAvailable(
                 appContext,
