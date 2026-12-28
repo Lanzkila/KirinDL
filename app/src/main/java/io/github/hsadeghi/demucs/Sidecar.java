@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
  * string, a number, an array of either, or -- for a bag manifest -- an array of objects is enough.
  * Anything it does not understand is ignored and the caller keeps its defaults.
  */
+@androidx.annotation.RequiresApi(26)
 record Sidecar(String text) {
 
     /** The sidecar next to a graph, or an empty one if there is none. */
