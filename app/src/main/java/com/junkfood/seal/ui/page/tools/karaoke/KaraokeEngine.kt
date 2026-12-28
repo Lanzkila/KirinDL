@@ -341,9 +341,9 @@ object KaraokeEngine {
                 ?: throw IOException("Unable to inspect available device memory")
         val memoryInfo = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(memoryInfo)
-        val minimumBytes = 512L * 1024L * 1024L +
-            (durationSeconds / 60.0 * 12.0 * 1024.0 * 1024.0).toLong()
-        if (memoryInfo.availMem < minimumBytes) {
+        val minimumBytes = 900L * 1024L * 1024L +
+            (durationSeconds / 60.0 * 24.0 * 1024.0 * 1024.0).toLong()
+        if (memoryInfo.lowMemory || memoryInfo.availMem < minimumBytes) {
             val availableMb = memoryInfo.availMem / (1024L * 1024L)
             val requiredMb = minimumBytes / (1024L * 1024L)
             throw IOException(
