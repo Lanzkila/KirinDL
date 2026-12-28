@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -21,8 +23,23 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 enum class VocalSeparationMode(val label: String, val outputSuffix: String) {
-    INSTRUMENTAL("Instrumental · center reduction", "Instrumental"),
+    INSTRUMENTAL("Instrumental · stereo center reduction", "Instrumental"),
     VOCAL_FOCUS("Vocal focus · center extraction", "Vocal Focus"),
+}
+
+enum class VocalOutputFormat(
+    val label: String,
+    val extension: String,
+    val encoder: String,
+    val encoderOptions: List<String>,
+    val isLossless: Boolean,
+) {
+    WAV("WAV · PCM 16-bit", "wav", "pcm_s16le", emptyList(), true),
+    FLAC("FLAC · lossless", "flac", "flac", listOf("-compression_level", "8"), true),
+    MP3("MP3 · 320 kbps", "mp3", "libmp3lame", listOf("-b:a", "320k"), false),
+    M4A("M4A · AAC 256 kbps", "m4a", "aac", listOf("-b:a", "256k"), false),
+    OPUS("Opus · 192 kbps", "opus", "libopus", listOf("-b:a", "192k"), false),
+    OGG("Ogg Vorbis · quality 6", "ogg", "libvorbis", listOf("-q:a", "6"), false),
 }
 
 data class KaraokeProgress(
@@ -36,6 +53,7 @@ object KaraokeEngine {
         context: Context,
         input: MediaInput,
         mode: VocalSeparationMode,
+        format: VocalOutputFormat,
         onProgress: suspend (KaraokeProgress) -> Unit = {},
     ): String = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
@@ -45,33 +63,51 @@ object KaraokeEngine {
 
         val destination = outputDirectory()
         val tempInput = copyUriToTemp(appContext, input.uri, input.name, "vocal_input")
-        val output = uniqueOutputFile(destination, input.name, mode.outputSuffix, "wav")
+        val output = uniqueOutputFile(destination, input.name, mode.outputSuffix, format.extension)
         try {
-            val duration = readDurationSeconds(tempInput)
-            val filter = when (mode) {
-                VocalSeparationMode.INSTRUMENTAL -> "pan=mono|c0=0.5*FL-0.5*FR"
-                VocalSeparationMode.VOCAL_FOCUS -> "pan=mono|c0=0.5*FL+0.5*FR"
+            val channelCount = readAudioChannelCount(appContext, input.uri)
+            if (channelCount == 1) {
+                throw IOException(
+                    "Vocal center processing needs a stereo source. This file has one audio channel."
+                )
             }
-            val command = listOf(
-                "-y", "-hide_banner", "-nostdin",
-                "-i", tempInput.absolutePath,
-                "-map", "0:a:0", "-vn",
-                "-af", filter,
-                "-ac", "1", "-ar", "44100",
-                "-c:a", "pcm_s16le",
-                output.absolutePath,
+
+            ensureFfmpegComponentAvailable(
+                appContext,
+                component = "stereotools",
+                componentType = "filter",
+                displayName = "stereo center filter",
+            )
+            ensureFfmpegComponentAvailable(
+                appContext,
+                component = format.encoder,
+                componentType = "encoder",
+                displayName = format.label,
+            )
+
+            val duration = readDurationSeconds(tempInput)
+            val command = buildSeparationCommand(
+                input = tempInput,
+                output = output,
+                mode = mode,
+                format = format,
             )
             val exitCode = MediaConverterEngine.runFfmpeg(appContext, command) { line ->
                 val fraction = MediaConverterEngine.parseProgressFraction(line, duration)
                 if (fraction != null) {
-                    onProgress(KaraokeProgress("Processing stereo channels", fraction, input.name))
+                    val stage = if (mode == VocalSeparationMode.INSTRUMENTAL) {
+                        "Reducing stereo center"
+                    } else {
+                        "Extracting stereo center"
+                    }
+                    onProgress(KaraokeProgress(stage, fraction, input.name))
                 }
             }
             coroutineContext.ensureActive()
             if (exitCode != 0) {
                 throw IOException(
-                    "Stereo processing failed (FFmpeg exit code " + exitCode + "). " +
-                        "Select a stereo audio file; mono audio has no separate center/side channels."
+                    "Stereo processing failed (FFmpeg exit code $exitCode). " +
+                        "Try a two-channel stereo source or select another output format."
                 )
             }
             verifyOutput(output)
@@ -83,6 +119,84 @@ object KaraokeEngine {
             throw error
         } finally {
             tempInput.delete()
+        }
+    }
+
+    internal fun buildSeparationCommand(
+        input: File,
+        output: File,
+        mode: VocalSeparationMode,
+        format: VocalOutputFormat,
+    ): List<String> {
+        val filter = when (mode) {
+            // Keep stereo output and reduce the Mid (center) signal instead of collapsing
+            // the Left-minus-Right signal to mono. Center-panned instruments are reduced too.
+            VocalSeparationMode.INSTRUMENTAL ->
+                "aformat=channel_layouts=stereo,stereotools=mlev=0.2:slev=1.0"
+            VocalSeparationMode.VOCAL_FOCUS ->
+                "aformat=channel_layouts=stereo," +
+                    "pan=stereo|c0=0.5*FL+0.5*FR|c1=0.5*FL+0.5*FR"
+        }
+        return buildList {
+            addAll(listOf("-y", "-hide_banner", "-nostdin"))
+            addAll(listOf("-i", input.absolutePath))
+            addAll(listOf("-map", "0:a:0", "-vn", "-af", filter, "-ac", "2"))
+            addAll(listOf("-c:a", format.encoder))
+            addAll(format.encoderOptions)
+            add(output.absolutePath)
+        }
+    }
+
+    private suspend fun ensureFfmpegComponentAvailable(
+        context: Context,
+        component: String,
+        componentType: String,
+        displayName: String,
+    ) {
+        val listing = StringBuilder()
+        val command = when (componentType) {
+            "filter" -> listOf("-hide_banner", "-filters")
+            "encoder" -> listOf("-hide_banner", "-encoders")
+            else -> throw IllegalArgumentException("Unsupported FFmpeg component type: $componentType")
+        }
+        val exitCode = MediaConverterEngine.runFfmpeg(context, command) { line ->
+            listing.appendLine(line)
+        }
+        if (exitCode != 0) {
+            throw IOException("Unable to inspect bundled FFmpeg $componentType capabilities")
+        }
+
+        val available = listing.lineSequence().any { line ->
+            line.trim().split(Regex("\\s+")).getOrNull(1) == component
+        }
+        if (!available) {
+            throw IOException(
+                "Bundled FFmpeg does not include $displayName ($component). " +
+                    "Choose WAV or FLAC, or use another supported format."
+            )
+        }
+    }
+
+    private fun readAudioChannelCount(context: Context, uri: Uri): Int? {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(context, uri, null)
+            for (index in 0 until extractor.trackCount) {
+                val track = extractor.getTrackFormat(index)
+                val mime = track.getString(MediaFormat.KEY_MIME)
+                if (mime?.startsWith("audio/") == true) {
+                    return if (track.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                        track.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                    } else {
+                        null
+                    }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { extractor.release() }
         }
     }
 
