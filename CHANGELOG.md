@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- ui(karaoke): shorten subtitle export action label (`24cc6f5d`)
 - Bump version to 3.2.9 and simplify subtitle export (`434e0e1e`)
 - Refresh Download Center cards and add interaction controls (`62302db0`)
 - Add red BETA badges to Karaoke and Subtitle categories (`5ff08620`)
