@@ -38,6 +38,7 @@ import java.util.concurrent.TimeUnit;
  * ISTFT, the cross-fade and the denormalisation are all linear, and this way the expensive half
  * is done once.
  */
+@androidx.annotation.RequiresApi(26)
 public final class Separator implements AutoCloseable {
 
     /** Everything tunable about a separation run. */
