@@ -91,12 +91,11 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
         try {
             subtitleText = SubtitleDocument.convertFormat(subtitleText, format, targetFormat)
             format = targetFormat
-            statusMessage = if (
+            val usesStyledFormat = format == SubtitleFormat.ASS ||
+                format == SubtitleFormat.SSA ||
                 targetFormat == SubtitleFormat.ASS ||
-                targetFormat == SubtitleFormat.SSA ||
-                originalFormat == SubtitleFormat.ASS ||
-                originalFormat == SubtitleFormat.SSA
-            ) {
+                targetFormat == SubtitleFormat.SSA
+            statusMessage = if (usesStyledFormat) {
                 "Converted to " + targetFormat.extension.uppercase() +
                     ". Advanced styling and positioning may not be retained."
             } else {
