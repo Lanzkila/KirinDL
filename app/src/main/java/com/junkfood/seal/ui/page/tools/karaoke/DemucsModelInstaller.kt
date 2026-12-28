@@ -103,5 +103,5 @@ internal object DemucsModelInstaller {
     }
 
     private fun ByteArray.toHexString(): String =
-        joinToString(separator = "") { byte -> "%02x".format(byte) }
+        joinToString(separator = "") { byte -> "%02x".format(byte.toInt() and 0xff) }
 }
