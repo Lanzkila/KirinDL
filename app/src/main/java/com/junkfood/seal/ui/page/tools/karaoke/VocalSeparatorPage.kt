@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.tools.karaoke
 
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -70,14 +71,22 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Stereo center processing",
+                    "Separation engine",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
+                SeparatorEngineDropdown(
+                    selected = state.engine,
+                    enabled = !state.isRunning,
+                    onSelected = viewModel::setEngine,
+                )
                 Text(
-                    "Instrumental mode lowers the stereo Mid (center) signal while retaining stereo output. " +
-                        "Instruments mixed in the center can also become quieter. Vocal focus duplicates the " +
-                        "center mix into stereo. This is not AI stem separation and cannot remove every vocal cleanly.",
+                    when (state.engine) {
+                        VocalSeparatorEngine.STANDARD ->
+                            "Standard uses FFmpeg stereo center processing. Center-panned instruments may also be reduced; this is a fast effect, not full vocal isolation."
+                        VocalSeparatorEngine.AI_DEMUCS ->
+                            "Demucs AI separates vocals, drums, bass and other instruments. It is CPU-intensive, supports tracks up to 15 minutes, and extracts its bundled 169 MB model to private storage on first use. Requires Android 8.0+."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -109,9 +118,9 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                 )
                 Text(
                     if (state.format.isLossless) {
-                        "Uncompressed / lossless codec output. The stereo center filter still changes the mix."
+                        "Lossless output. Separation quality depends on the selected engine."
                     } else {
-                        "Compressed output preset. The stereo center filter still changes the mix."
+                        "Compressed output preset. Separation quality depends on the selected engine."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -167,6 +176,42 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                     ) {
                         Text("Process audio")
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun SeparatorEngineDropdown(
+    selected: VocalSeparatorEngine,
+    enabled: Boolean,
+    onSelected: (VocalSeparatorEngine) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text("Engine", style = MaterialTheme.typography.labelMedium)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(selected.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                VocalSeparatorEngine.entries.forEach { engine ->
+                    val supported = engine != VocalSeparatorEngine.AI_DEMUCS ||
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    DropdownMenuItem(
+                        text = { Text(engine.label) },
+                        enabled = supported,
+                        onClick = {
+                            expanded = false
+                            if (supported) onSelected(engine)
+                        },
+                    )
                 }
             }
         }
