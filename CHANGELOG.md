@@ -3,6 +3,12 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-28
+
+### ✦ Recent changes
+
+- Use a distinct icon for App Icon settings (`e6e87414`)
+
 ## 2026-12-27
 
 ### ✦ Recent changes
