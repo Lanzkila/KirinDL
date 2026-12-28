@@ -170,7 +170,7 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
                     enabled = !isBusy && subtitleText.isNotBlank(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Export to Subtitle Tools")
+                    Text("Export subtitle")
                 }
             }
             OutlinedButton(
