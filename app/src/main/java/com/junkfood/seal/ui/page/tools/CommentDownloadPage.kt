@@ -168,6 +168,7 @@ fun CommentDownloadPage(
 
             CommentUrlInputCard(
                 palette = palette,
+                gradientBrush = gradientBrush,
                 url = state.url,
                 isLoading = state.isLoading,
                 fetchLimit = state.fetchLimit,
@@ -384,6 +385,7 @@ fun CommentDownloadPage(
 @Composable
 private fun CommentUrlInputCard(
     palette: ToolPalette,
+    gradientBrush: Brush,
     url: String,
     isLoading: Boolean,
     fetchLimit: CommentFetchLimit,
