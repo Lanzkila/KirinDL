@@ -485,6 +485,7 @@ fun MoreToolsPage(
                     expanded = karaokeToolsExpanded,
                     useGradientColors = useGradientColors,
                     accentStyle = AccentStyle.SECONDARY,
+                    showBetaBadge = true,
                     onClick = { rememberedToolDropdown.toggle(MoreToolsDropdownSection.KARAOKE) },
                 )
             }
@@ -515,6 +516,7 @@ fun MoreToolsPage(
                     expanded = subtitleToolsExpanded,
                     useGradientColors = useGradientColors,
                     accentStyle = AccentStyle.PRIMARY,
+                    showBetaBadge = true,
                     onClick = { rememberedToolDropdown.toggle(MoreToolsDropdownSection.SUBTITLE) },
                 )
             }
@@ -645,6 +647,7 @@ private fun ToolCategoryDropdown(
     expanded: Boolean,
     useGradientColors: Boolean,
     accentStyle: AccentStyle,
+    showBetaBadge: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -704,13 +707,39 @@ private fun ToolCategoryDropdown(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = titleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (showBetaBadge) {
+                        val betaColor = Color(0xFFD32F2F)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = betaColor.copy(alpha = if (useGradientColors) 0.24f else 0.14f),
+                            border = BorderStroke(1.dp, betaColor.copy(alpha = 0.55f)),
+                        ) {
+                            Text(
+                                text = "BETA",
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp,
+                                ),
+                                color = betaColor,
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = "$description · $toolCount tools",
                     style = MaterialTheme.typography.bodySmall,
