@@ -171,6 +171,7 @@ import com.junkfood.seal.util.HOME_INPUT_ANIMATION
 import com.junkfood.seal.util.HOME_QUICK_TOOLS
 import com.junkfood.seal.util.HOME_SHOW_ACTIVITY
 import com.junkfood.seal.util.HOME_COMPACT_ACTIVITY
+import com.junkfood.seal.util.CLIPBOARD_URL_SUGGESTION
 import com.junkfood.seal.util.SMART_DOWNLOAD_PROFILE
 import com.junkfood.seal.util.SmartDownloadProfiles
 import com.junkfood.seal.util.SiteProfileManager
@@ -760,6 +761,16 @@ fun NewHomePage(
     
     // State to track lifecycle and force refresh
     var lifecycleRefreshTrigger by remember { mutableStateOf(0) }
+
+    var clipboardUrlSuggestion by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(lifecycleRefreshTrigger) {
+        clipboardUrlSuggestion =
+            if (CLIPBOARD_URL_SUGGESTION.getBoolean() && urlText.isBlank()) {
+                resolveFirstUrlFromInput(clipboardManager.getText()?.text.orEmpty())
+            } else {
+                null
+            }
+    }
     
     // Monitor lifecycle events to trigger refresh when screen resumes
     DisposableEffect(lifecycleOwner) {
@@ -1047,6 +1058,9 @@ fun NewHomePage(
     // The Home preview follows the newest real DownloaderV2 task, regardless of queue priority.
     // It is only a shortcut to the shared Download Center, not a second download-state store.
     val latestDownloadPreview = activeDownloads.maxByOrNull { (task, _) -> task.timeCreated }
+    val clearableDownloadCount = activeDownloads.count { (_, state) ->
+        state.downloadState !is Task.DownloadState.Completed
+    }
 
     // Gallery DL uses its own persistent queue/history. Refresh these light-weight counters when
     // Home resumes so the Gallery input gets the same compact dashboard treatment as yt-dlp.
@@ -1434,7 +1448,10 @@ fun NewHomePage(
                     value = urlText,
                     // Keep native Android editing intact. Paste/Autofill is allowed to place raw
                     // clipboard text here; the resolver runs only when the user submits it.
-                    onValueChange = { urlText = it },
+                    onValueChange = {
+                        urlText = it
+                        if (it.isNotBlank()) clipboardUrlSuggestion = null
+                    },
                     onDownloadClick = {
                         val resolvedUrl = resolveFirstUrlFromInput(urlText)
                         when {
@@ -1490,6 +1507,7 @@ fun NewHomePage(
                         val resolvedUrl = resolveFirstUrlFromInput(clipText)
                         if (resolvedUrl != null) {
                             urlText = resolvedUrl
+                            clipboardUrlSuggestion = null
                             context.makeToast(R.string.paste_msg)
                         } else {
                             context.makeToast(R.string.paste_fail_msg)
@@ -1498,6 +1516,36 @@ fun NewHomePage(
                     onClearClick = { urlText = "" },
                     animatePlaceholder = animateUrlHints,
                 )
+            }
+            clipboardUrlSuggestion?.takeIf { urlText.isBlank() }?.let { suggestedUrl ->
+                item(key = "home_clipboard_url_suggestion") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Outlined.ContentPaste, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Link detected in clipboard", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text(suggestedUrl, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            TextButton(
+                                onClick = {
+                                    urlText = suggestedUrl
+                                    clipboardUrlSuggestion = null
+                                }
+                            ) { Text("Paste") }
+                            IconButton(onClick = { clipboardUrlSuggestion = null }) {
+                                Icon(Icons.Outlined.Clear, contentDescription = "Dismiss clipboard suggestion")
+                            }
+                        }
+                    }
+                }
             }
             if (showHomeActivity) {
                 item {
@@ -1519,6 +1567,20 @@ fun NewHomePage(
                             task = task,
                             state = state,
                             onClick = onNavigateToDownloads,
+                            clearableDownloadCount = clearableDownloadCount,
+                            onClearAll = {
+                                val tasksToClear = activeDownloads.filter { (_, taskState) ->
+                                    taskState.downloadState !is Task.DownloadState.Completed
+                                }
+                                tasksToClear.forEach { (downloadTask, _) ->
+                                    // cancel() is safe for queued, paused and running tasks; it is
+                                    // a no-op for terminal Error/Canceled states. Remove only
+                                    // after asking the downloader to stop any active work.
+                                    downloader.cancel(downloadTask)
+                                    downloader.remove(downloadTask)
+                                }
+                                context.makeToast("Cleared ${tasksToClear.size} download tasks; downloaded files were kept")
+                            },
                         )
                     }
                 }

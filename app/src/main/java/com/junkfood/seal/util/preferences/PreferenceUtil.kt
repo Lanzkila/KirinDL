@@ -150,6 +150,12 @@ const val HOME_QUICK_TOOLS = "home_quick_tools"
 const val HOME_SHOW_ACTIVITY = "home_show_activity"
 const val HOME_COMPACT_ACTIVITY = "home_compact_activity"
 const val QUEUE_BULK_CONFIRM = "queue_bulk_confirm"
+// Interface & Interaction
+const val CONFIRM_CANCEL_DOWNLOAD = "interaction_confirm_cancel_download"
+const val CLIPBOARD_URL_SUGGESTION = "interaction_clipboard_url_suggestion"
+const val INTERACTION_HAPTIC_FEEDBACK = "interaction_haptic_feedback"
+const val DOWNLOAD_SWIPE_ACTIONS = "interaction_download_swipe_actions"
+
 const val SMART_DOWNLOAD_PROFILE = "smart_download_profile"
 const val SMART_PROFILE_SLOT_1 = "smart_profile_slot_1"
 const val SMART_PROFILE_SLOT_2 = "smart_profile_slot_2"
@@ -368,6 +374,10 @@ private val BooleanPreferenceDefaults =
         HOME_SHOW_ACTIVITY to true,
         HOME_COMPACT_ACTIVITY to false,
         QUEUE_BULK_CONFIRM to true,
+        CONFIRM_CANCEL_DOWNLOAD to true,
+        CLIPBOARD_URL_SUGGESTION to true,
+        INTERACTION_HAPTIC_FEEDBACK to true,
+        DOWNLOAD_SWIPE_ACTIONS to true,
         FORMAT_MP4_ONLY to true,
         DOWNLOAD_DOCS to false,
         ORIGINAL_SUBTITLE to true,

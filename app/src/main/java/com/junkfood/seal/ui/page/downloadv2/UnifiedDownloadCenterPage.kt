@@ -6,8 +6,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,17 +23,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
@@ -49,15 +58,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,19 +82,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.pointerInput
 import com.junkfood.seal.database.objects.DownloadedVideoInfo
 import com.junkfood.seal.download.DownloaderV2
 import com.junkfood.seal.download.Task
 import com.junkfood.seal.download.TransferProgress
+import coil3.compose.AsyncImagePainter
+import com.junkfood.seal.ui.common.AsyncImageImpl
+import com.junkfood.seal.ui.common.HapticFeedback.longPressHapticFeedback
+import com.junkfood.seal.ui.common.HapticFeedback.slightHapticFeedback
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.util.DatabaseUtil
 import com.junkfood.seal.util.FileUtil
+import com.junkfood.seal.util.CONFIRM_CANCEL_DOWNLOAD
+import com.junkfood.seal.util.DOWNLOAD_SWIPE_ACTIONS
+import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.GalleryDlStore
 import com.junkfood.seal.util.makeToast
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -110,6 +140,12 @@ private enum class CenterKind {
     GalleryHistory,
 }
 
+private data class PendingCenterRemoval(
+    val recordId: String,
+    val task: Task,
+    val originalState: Task.State,
+)
+
 private data class CenterRecord(
     val id: String,
     val kind: CenterKind,
@@ -119,6 +155,8 @@ private data class CenterRecord(
     val status: CenterStatus,
     val timestamp: Long,
     val badge: String,
+    val accentColor: Color = Color(0xFF607D8B),
+    val thumbnailUrl: String? = null,
     val task: Task? = null,
     val taskState: Task.State? = null,
     val mediaHistory: DownloadedVideoInfo? = null,
@@ -146,6 +184,9 @@ fun UnifiedDownloadCenterPage(
     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var showClearCompletedDialog by remember { mutableStateOf(false) }
     var showActionsMenu by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var pendingRemoval by remember { mutableStateOf<PendingCenterRemoval?>(null) }
+    var pendingRemovalJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
         DatabaseUtil.getVisibleDownloadHistoryFlow().collect { mediaHistory = it }
@@ -159,6 +200,7 @@ fun UnifiedDownloadCenterPage(
             taskMap.mapNotNull { (task, state) ->
                 val mappedStatus = centerStatus(state.downloadState)
                 if (mappedStatus == CenterStatus.Done) return@mapNotNull null
+                val sourceStyle = mediaSourceStyle(state.viewState.extractorKey, task.url)
                 CenterRecord(
                     id = "media-live:${task.id}",
                     kind = CenterKind.MediaLive,
@@ -170,7 +212,9 @@ fun UnifiedDownloadCenterPage(
                     url = task.url,
                     status = mappedStatus,
                     timestamp = task.timeCreated,
-                    badge = mediaBadge(state.viewState.extractorKey, task.url),
+                    badge = sourceStyle.badge,
+                    accentColor = sourceStyle.accentColor,
+                    thumbnailUrl = state.viewState.thumbnailUrl,
                     task = task,
                     taskState = state,
                 )
@@ -181,6 +225,7 @@ fun UnifiedDownloadCenterPage(
     val completedMedia =
         remember(mediaHistory) {
             mediaHistory.take(100).map { info ->
+                val sourceStyle = mediaSourceStyle(info.extractor, info.videoUrl)
                 CenterRecord(
                     id = "media-history:${info.id}",
                     kind = CenterKind.MediaHistory,
@@ -192,7 +237,9 @@ fun UnifiedDownloadCenterPage(
                     url = info.videoUrl,
                     status = CenterStatus.Done,
                     timestamp = if (info.downloadTimeMillis > 0) info.downloadTimeMillis else info.id.toLong(),
-                    badge = mediaBadge(info.extractor, info.videoUrl),
+                    badge = sourceStyle.badge,
+                    accentColor = sourceStyle.accentColor,
+                    thumbnailUrl = info.thumbnailUrl.takeIf { it.isNotBlank() },
                     mediaHistory = info,
                 )
             }
@@ -218,6 +265,7 @@ fun UnifiedDownloadCenterPage(
                     status = recordStatus,
                     timestamp = 0L,
                     badge = "Gallery",
+                    accentColor = Color(0xFF7350A8),
                 )
             }
         }
@@ -239,13 +287,16 @@ fun UnifiedDownloadCenterPage(
                     status = if (record.success) CenterStatus.Done else CenterStatus.Failed,
                     timestamp = record.finishedAt,
                     badge = "Gallery",
+                    accentColor = Color(0xFF7350A8),
                     galleryFileCount = record.fileCount,
                 )
             }
         }
 
     // Unified center: Media and Gallery DL records share the same filter/search/sort pipeline.
-    val allRecords = liveRecords + completedMedia + galleryQueueRecords + galleryHistoryRecords
+    // A pending removal is hidden immediately but kept alive until the Undo snackbar expires.
+    val allRecords = (liveRecords + completedMedia + galleryQueueRecords + galleryHistoryRecords)
+        .filterNot { it.id == pendingRemoval?.recordId }
     val filteredRecords =
         remember(allRecords, engine, status, sort, searchQuery) {
             val q = searchQuery.trim()
@@ -287,6 +338,7 @@ fun UnifiedDownloadCenterPage(
     val doneCount = allRecords.count { it.status == CenterStatus.Done }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             Column {
                 TopAppBar(
@@ -426,7 +478,7 @@ fun UnifiedDownloadCenterPage(
             LazyColumn(
                 modifier = Modifier.widthIn(max = 920.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
             item {
                 CenterFilterPanel(
@@ -482,6 +534,42 @@ fun UnifiedDownloadCenterPage(
                                     "pause" -> downloader.pause(task)
                                     "resume" -> downloader.resume(task)
                                     "retry" -> downloader.restart(task)
+                                    "cancel" -> if (taskMap.containsKey(task)) downloader.cancel(task)
+                                }
+                            }
+                        },
+                        onRequestRemove = { task, originalState ->
+                            pendingRemoval?.let { previous ->
+                                if (taskMap.containsKey(previous.task)) {
+                                    downloader.cancel(previous.task)
+                                    downloader.remove(previous.task)
+                                }
+                            }
+                            pendingRemovalJob?.cancel()
+                            val pending = PendingCenterRemoval(record.id, task, originalState)
+                            pendingRemoval = pending
+                            pendingRemovalJob = scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Download removed",
+                                    actionLabel = "UNDO",
+                                    withDismissAction = true,
+                                    duration = SnackbarDuration.Short,
+                                )
+                                if (pendingRemoval?.recordId == pending.recordId) {
+                                    if (result == androidx.compose.material3.SnackbarResult.Dismissed) {
+                                        taskMap[task]?.let { latestState ->
+                                            when (latestState.downloadState) {
+                                                is Task.DownloadState.Running,
+                                                is Task.DownloadState.FetchingInfo,
+                                                Task.DownloadState.Idle,
+                                                Task.DownloadState.ReadyWithInfo,
+                                                is Task.DownloadState.Paused -> downloader.cancel(task)
+                                                else -> Unit
+                                            }
+                                            downloader.remove(task)
+                                        }
+                                    }
+                                    pendingRemoval = null
                                 }
                             }
                         },
@@ -670,153 +758,408 @@ private fun CenterFilterPanel(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CenterRecordCard(
     record: CenterRecord,
     onOpenMediaQueue: () -> Unit,
     onOpenGallery: () -> Unit,
     onMediaAction: (String) -> Unit,
+    onRequestRemove: (Task, Task.State) -> Unit,
     onOpenMediaFile: () -> Unit,
 ) {
     var showLog by remember { mutableStateOf(false) }
-    if (showLog && record.task != null) {
-        DownloadLogDialog(record.task.id) { showLog = false }
+    var showQuickActions by remember { mutableStateOf(false) }
+    var showCancelConfirmation by remember { mutableStateOf(false) }
+    val task = record.task
+    val taskState = record.taskState
+    val downloadState = taskState?.downloadState
+    val context = LocalContext.current
+    val view = LocalView.current
+    val clipboardManager = LocalClipboardManager.current
+    val uriHandler = LocalUriHandler.current
+    val swipeActionsEnabled = DOWNLOAD_SWIPE_ACTIONS.getBoolean()
+    val confirmCancelEnabled = CONFIRM_CANCEL_DOWNLOAD.getBoolean()
+    val swipeThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
+    var horizontalDrag by remember { mutableFloatStateOf(0f) }
+
+    fun requestCancel() {
+        showQuickActions = false
+        if (confirmCancelEnabled) {
+            showCancelConfirmation = true
+        } else {
+            onMediaAction("cancel")
+        }
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        onClick = {
-            when (record.kind) {
-                CenterKind.MediaLive -> onOpenMediaQueue()
-                CenterKind.MediaHistory -> onOpenMediaFile()
-                CenterKind.GalleryQueue,
-                CenterKind.GalleryHistory -> onOpenGallery()
-            }
-        },
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CenterBadge(record.badge)
-                CenterStatusBadge(record.status, Modifier.padding(start = 8.dp))
-                Spacer(Modifier.weight(1f))
-                if (record.kind == CenterKind.GalleryHistory && record.galleryFileCount > 0) {
-                    Text("${record.galleryFileCount} files", style = MaterialTheme.typography.labelSmall)
+
+    if (showLog && task != null) {
+        DownloadLogDialog(task.id) { showLog = false }
+    }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(swipeActionsEnabled, swipeThresholdPx) {
+                    if (swipeActionsEnabled) {
+                        detectHorizontalDragGestures(
+                            onHorizontalDrag = { change, dragAmount ->
+                                horizontalDrag += dragAmount
+                                change.consume()
+                            },
+                            onDragEnd = {
+                                when {
+                                    horizontalDrag <= -swipeThresholdPx -> {
+                                        showQuickActions = true
+                                        view.slightHapticFeedback()
+                                    }
+                                    horizontalDrag >= swipeThresholdPx -> showQuickActions = false
+                                }
+                                horizontalDrag = 0f
+                            },
+                            onDragCancel = { horizontalDrag = 0f },
+                        )
+                    }
                 }
-            }
-            Text(
-                record.title,
-                modifier = Modifier.padding(top = 8.dp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (record.subtitle.isNotBlank()) {
-                Text(
-                    record.subtitle,
-                    modifier = Modifier.padding(top = 3.dp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                record.url,
-                modifier = Modifier.padding(top = 3.dp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                .combinedClickable(
+                    onClick = {
+                        when (record.kind) {
+                            CenterKind.MediaLive -> onOpenMediaQueue()
+                            CenterKind.MediaHistory -> onOpenMediaFile()
+                            CenterKind.GalleryQueue,
+                            CenterKind.GalleryHistory -> onOpenGallery()
+                        }
+                    },
+                    onLongClick = {
+                        view.longPressHapticFeedback()
+                        showQuickActions = true
+                    },
+                ),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, record.accentColor.copy(alpha = 0.58f)),
+            colors = CardDefaults.cardColors(
+                containerColor = record.accentColor.copy(alpha = 0.085f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    CenterThumbnail(
+                        thumbnailUrl = record.thumbnailUrl,
+                        kind = record.kind,
+                        accentColor = record.accentColor,
+                        modifier = Modifier.width(112.dp),
+                    )
 
-            if (record.kind == CenterKind.MediaLive) {
-                val downloadState = record.taskState?.downloadState
-
-                if (downloadState is Task.DownloadState.Running) {
-                    val stage = ytDlpExperimentStage(record.task, downloadState)
-                    val progress = downloadState.progress
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                stage,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CenterBadge(record.badge, record.accentColor)
+                            CenterStatusBadge(record.status, Modifier.padding(start = 6.dp))
                             Spacer(Modifier.weight(1f))
-                            if (progress >= 0f) {
+                            if (record.kind == CenterKind.GalleryHistory && record.galleryFileCount > 0) {
                                 Text(
-                                    "%.1f%%".format(progress * 100f),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    "${record.galleryFileCount} files",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
-                        if (progress >= 0f) {
-                            LinearProgressIndicator(
-                                progress = { progress.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
-                        if (downloadState.progressText.isNotBlank()) {
+
+                        Text(
+                            record.title,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (record.subtitle.isNotBlank()) {
                             Text(
-                                TransferProgress.cleanText(downloadState.progressText),
-                                maxLines = 3,
+                                record.subtitle,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Text(
+                            record.url,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    when (downloadState) {
-                        is Task.DownloadState.Running ->
-                            TextButton(onClick = { onMediaAction("pause") }) {
-                                Icon(Icons.Outlined.Pause, null, Modifier.size(18.dp))
-                                Text(" Pause")
+                if (record.kind == CenterKind.MediaLive) {
+                    if (downloadState is Task.DownloadState.Running) {
+                        val stage = ytDlpExperimentStage(task, downloadState)
+                        val progress = downloadState.progress
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stage,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = record.accentColor,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                if (progress >= 0f) {
+                                    Text(
+                                        "%.1f%%".format(progress * 100f),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
-                        is Task.DownloadState.Paused ->
-                            TextButton(onClick = { onMediaAction("resume") }) {
-                                Icon(Icons.Outlined.PlayArrow, null, Modifier.size(18.dp))
-                                Text(" Resume")
+                            if (progress >= 0f) {
+                                LinearProgressIndicator(
+                                    progress = { progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = record.accentColor,
+                                )
+                            } else {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = record.accentColor,
+                                )
                             }
-                        is Task.DownloadState.Error,
-                        is Task.DownloadState.Canceled ->
-                            TextButton(onClick = { onMediaAction("retry") }) {
-                                Icon(Icons.Outlined.Replay, null, Modifier.size(18.dp))
-                                Text(" Retry")
+                            if (downloadState.progressText.isNotBlank()) {
+                                Text(
+                                    TransferProgress.cleanText(downloadState.progressText),
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                        else -> Unit
+                        }
                     }
-                    TextButton(onClick = { showLog = true }) { Text("Log") }
-                    TextButton(onClick = onOpenMediaQueue) { Text("Open Queue") }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        when (downloadState) {
+                            is Task.DownloadState.Running ->
+                                TextButton(onClick = { onMediaAction("pause") }) {
+                                    Icon(Icons.Outlined.Pause, null, Modifier.size(18.dp))
+                                    Text(" Pause")
+                                }
+                            is Task.DownloadState.Paused ->
+                                TextButton(onClick = { onMediaAction("resume") }) {
+                                    Icon(Icons.Outlined.PlayArrow, null, Modifier.size(18.dp))
+                                    Text(" Resume")
+                                }
+                            is Task.DownloadState.Error,
+                            is Task.DownloadState.Canceled ->
+                                TextButton(onClick = { onMediaAction("retry") }) {
+                                    Icon(Icons.Outlined.Replay, null, Modifier.size(18.dp))
+                                    Text(" Retry")
+                                }
+                            else -> Unit
+                        }
+                        TextButton(onClick = { showLog = true }) { Text("Log") }
+                        TextButton(onClick = onOpenMediaQueue) { Text("Open Queue") }
+                    }
                 }
             }
+        }
+
+        DropdownMenu(
+            expanded = showQuickActions,
+            onDismissRequest = { showQuickActions = false },
+        ) {
+            if (record.kind == CenterKind.MediaLive && task != null && taskState != null) {
+                when (downloadState) {
+                    is Task.DownloadState.Running -> {
+                        DropdownMenuItem(
+                            text = { Text("Pause") },
+                            leadingIcon = { Icon(Icons.Outlined.Pause, null) },
+                            onClick = {
+                                showQuickActions = false
+                                onMediaAction("pause")
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Cancel Download") },
+                            leadingIcon = { Icon(Icons.Outlined.Cancel, null) },
+                            onClick = { requestCancel() },
+                        )
+                    }
+                    is Task.DownloadState.Paused -> {
+                        DropdownMenuItem(
+                            text = { Text("Resume") },
+                            leadingIcon = { Icon(Icons.Outlined.PlayArrow, null) },
+                            onClick = {
+                                showQuickActions = false
+                                onMediaAction("resume")
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Cancel Download") },
+                            leadingIcon = { Icon(Icons.Outlined.Cancel, null) },
+                            onClick = { requestCancel() },
+                        )
+                    }
+                    is Task.DownloadState.Error,
+                    is Task.DownloadState.Canceled -> {
+                        DropdownMenuItem(
+                            text = { Text("Retry") },
+                            leadingIcon = { Icon(Icons.Outlined.Replay, null) },
+                            onClick = {
+                                showQuickActions = false
+                                onMediaAction("retry")
+                            },
+                        )
+                    }
+                    Task.DownloadState.Idle,
+                    Task.DownloadState.ReadyWithInfo,
+                    is Task.DownloadState.FetchingInfo -> {
+                        DropdownMenuItem(
+                            text = { Text("Cancel Download") },
+                            leadingIcon = { Icon(Icons.Outlined.Cancel, null) },
+                            onClick = { requestCancel() },
+                        )
+                    }
+                    else -> Unit
+                }
+            }
+
+            DropdownMenuItem(
+                text = { Text("Copy URL") },
+                leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+                onClick = {
+                    showQuickActions = false
+                    clipboardManager.setText(AnnotatedString(record.url))
+                    context.makeToast("URL copied")
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Open URL") },
+                leadingIcon = { Icon(Icons.Outlined.OpenInNew, null) },
+                onClick = {
+                    showQuickActions = false
+                    runCatching { uriHandler.openUri(record.url) }
+                        .onFailure { context.makeToast("Unable to open URL") }
+                },
+            )
+            if (task != null) {
+                DropdownMenuItem(
+                    text = { Text("Show Logs") },
+                    leadingIcon = { Icon(Icons.Outlined.History, null) },
+                    onClick = {
+                        showQuickActions = false
+                        showLog = true
+                    },
+                )
+            }
+            if (record.kind == CenterKind.MediaLive && task != null && taskState != null) {
+                DropdownMenuItem(
+                    text = { Text("Remove") },
+                    leadingIcon = { Icon(Icons.Outlined.Clear, null) },
+                    onClick = {
+                        showQuickActions = false
+                        onRequestRemove(task, taskState)
+                    },
+                )
+            }
+        }
+    }
+
+    if (showCancelConfirmation && task != null) {
+        AlertDialog(
+            onDismissRequest = { showCancelConfirmation = false },
+            title = { Text("Cancel this download?") },
+            text = {
+                Text("The current download will stop. Its task record will remain in Download Center so you can retry it later.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCancelConfirmation = false
+                        onMediaAction("cancel")
+                    },
+                ) { Text("Cancel Download") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelConfirmation = false }) { Text("Keep Downloading") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CenterThumbnail(
+    thumbnailUrl: String?,
+    kind: CenterKind,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    var imageLoadFailed by remember(thumbnailUrl) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+
+    Box(
+        modifier = modifier
+            .aspectRatio(16f / 9f)
+            .clip(shape)
+            .background(accentColor.copy(alpha = 0.13f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!thumbnailUrl.isNullOrBlank() && !imageLoadFailed) {
+            AsyncImageImpl(
+                model = thumbnailUrl,
+                contentDescription = "Download thumbnail",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Error) imageLoadFailed = true
+                },
+            )
+        } else {
+            val fallbackIcon =
+                when (kind) {
+                    CenterKind.GalleryQueue,
+                    CenterKind.GalleryHistory -> Icons.Outlined.Folder
+                    CenterKind.MediaLive,
+                    CenterKind.MediaHistory -> Icons.Outlined.FileDownload
+                }
+            Icon(
+                imageVector = fallbackIcon,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = accentColor,
+            )
         }
     }
 }
 
 @Composable
-private fun CenterBadge(text: String) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+private fun CenterBadge(
+    text: String,
+    accentColor: Color,
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = accentColor.copy(alpha = 0.16f),
+    ) {
         Text(
             text,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = accentColor,
         )
     }
 }
@@ -867,12 +1210,42 @@ private fun galleryTitle(url: String): String {
     return host?.let { "Gallery • $it" } ?: "Gallery download"
 }
 
-private fun mediaBadge(extractor: String, url: String): String {
-    val lower = (extractor + " " + url).lowercase()
+private data class CenterSourceStyle(
+    val badge: String,
+    val accentColor: Color,
+)
+
+private fun mediaSourceStyle(extractor: String, url: String): CenterSourceStyle {
+    val source = "$extractor $url".lowercase()
+
     return when {
-        "bilibili" in lower || "b23.tv" in lower -> "Bilibili"
-        "music.youtube" in lower -> "YT Music"
-        "youtube" in lower || "youtu.be" in lower -> "YT"
-        else -> "Media"
+        "music.youtube" in source || "youtubemusic" in source ->
+            CenterSourceStyle("YT Music", Color(0xFFB00020))
+        "youtube" in source || "youtu.be" in source ->
+            CenterSourceStyle("YouTube", Color(0xFFCC0000))
+        "bilibili" in source || "b23.tv" in source ->
+            CenterSourceStyle("Bilibili", Color(0xFF007EA8))
+        "tiktok" in source ->
+            CenterSourceStyle("TikTok", Color(0xFFCB1F49))
+        "instagram" in source ->
+            CenterSourceStyle("Instagram", Color(0xFFB92D5A))
+        "facebook" in source || "fb.watch" in source ->
+            CenterSourceStyle("Facebook", Color(0xFF0754B8))
+        "twitter" in source || "x.com" in source ->
+            CenterSourceStyle("X", Color(0xFF4B4D52))
+        "twitch" in source ->
+            CenterSourceStyle("Twitch", Color(0xFF6F36C5))
+        "reddit" in source ->
+            CenterSourceStyle("Reddit", Color(0xFFC13B0B))
+        "pinterest" in source ->
+            CenterSourceStyle("Pinterest", Color(0xFFA50A22))
+        "soundcloud" in source ->
+            CenterSourceStyle("SoundCloud", Color(0xFFB94700))
+        "vimeo" in source ->
+            CenterSourceStyle("Vimeo", Color(0xFF007FA7))
+        "dailymotion" in source ->
+            CenterSourceStyle("Dailymotion", Color(0xFF007C99))
+        else ->
+            CenterSourceStyle("Media", Color(0xFF607D8B))
     }
 }
