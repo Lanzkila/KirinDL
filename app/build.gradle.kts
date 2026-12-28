@@ -434,7 +434,7 @@ dependencies {
  * Pin the exact model checksum so a changed or incomplete download cannot enter a release APK.
  */
 val demucsGeneratedAssets = layout.buildDirectory.dir("generated/assets/demucsModel")
-android.sourceSets.getByName("main").assets.directories.add(demucsGeneratedAssets)
+android.sourceSets.getByName("main").assets.directories.add(demucsGeneratedAssets.get().asFile.absolutePath)
 
 val prepareDemucsModel =
     tasks.register("prepareDemucsModel") {
