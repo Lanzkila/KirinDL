@@ -36,8 +36,8 @@ enum class VocalSeparatorEngine(val label: String) {
 }
 
 enum class VocalSeparationMode(val label: String, val outputSuffix: String) {
-    INSTRUMENTAL("Instrumental · stereo center reduction", "Instrumental"),
-    VOCAL_FOCUS("Vocal focus · center extraction", "Vocal Focus"),
+    INSTRUMENTAL("Instrumental", "Instrumental"),
+    VOCAL_FOCUS("Vocal focus", "Vocal Focus"),
 }
 
 enum class VocalOutputFormat(
