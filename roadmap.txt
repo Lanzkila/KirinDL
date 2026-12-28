@@ -19,6 +19,8 @@ KirinDL Roadmap
 - [DONE] Keep Android Save As as an alternate per-export destination for Subtitle Editor and Lyrics Synchronizer.
 - [WIP] Rework Subtitle Editor into a compact file/action panel with SRT, VTT, ASS and SSA format conversion, collapsible editing sections and a three-dot menu for information, clear and reset actions.
 - [WIP] Verify format conversions, confirmation/reset behavior, Generic Debug tests, Android compilation and visual layout on a device.
+- [WIP] Replace fixed SealPlus-era colours in Batch URL Import, Thumbnail Download, Video Info Download and Comment Download with the active KirinDL Material 3 scheme; align related dialogs and action contrast.
+- [WIP] Verify light/dark, seed/dynamic/custom/gradient theme behaviour across the tools flow, Generic Debug tests, Android compilation and device rendering.
 - [WIP] Verify subtitle parsing and timestamp-shift tests, Android compilation and local file import/export behavior through CI and device testing.
 
 [WIP] Home Download Preview
