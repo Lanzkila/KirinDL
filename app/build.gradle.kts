@@ -7,6 +7,10 @@ import java.io.FileInputStream
 import java.util.Properties
 import javax.imageio.ImageIO
 
+import java.security.MessageDigest
+import java.net.URL
+import java.net.HttpURLConnection
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.serialization)
@@ -430,7 +434,7 @@ dependencies {
  * Pin the exact model checksum so a changed or incomplete download cannot enter a release APK.
  */
 val demucsGeneratedAssets = layout.buildDirectory.dir("generated/assets/demucsModel")
-android.sourceSets.getByName("main").assets.srcDir(demucsGeneratedAssets)
+android.sourceSets.getByName("main").assets.directories.add(demucsGeneratedAssets)
 
 val prepareDemucsModel =
     tasks.register("prepareDemucsModel") {
@@ -448,7 +452,7 @@ val prepareDemucsModel =
                 "https://huggingface.co/HRSadeghi/demucs-onnx/resolve/main/htdemucs.onnx"
 
             fun sha256(file: File): String {
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                val digest = MessageDigest.getInstance("SHA-256")
                 file.inputStream().buffered().use { input ->
                     val buffer = ByteArray(1024 * 1024)
                     while (true) {
@@ -457,7 +461,7 @@ val prepareDemucsModel =
                         if (count > 0) digest.update(buffer, 0, count)
                     }
                 }
-                return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
             }
 
             if (modelFile.isFile && modelFile.length() > 150L * 1024L * 1024L &&
@@ -472,7 +476,7 @@ val prepareDemucsModel =
                     try {
                         partialFile.delete()
                         val connection =
-                            java.net.URL(modelUrl).openConnection() as java.net.HttpURLConnection
+                            URL(modelUrl).openConnection() as HttpURLConnection
                         connection.instanceFollowRedirects = true
                         connection.connectTimeout = 30_000
                         connection.readTimeout = 120_000
