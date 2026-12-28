@@ -57,4 +57,71 @@ class SubtitleDocumentTest {
         assertTrue(SubtitleDocument.validate(result.content, SubtitleFormat.SRT).isValid)
     }
 
+    @Test
+    fun appendsValidAssCueToAnEmptyDocument() {
+        val result = SubtitleDocument.appendCue("", SubtitleFormat.ASS)
+        assertTrue(result.contains("[V4+ Styles]"))
+        assertTrue(SubtitleDocument.validate(result, SubtitleFormat.ASS).isValid)
+    }
+
+    @Test
+    fun appendsValidSsaCueToAnEmptyDocument() {
+        val result = SubtitleDocument.appendCue("", SubtitleFormat.SSA)
+        assertTrue(result.contains("[V4 Styles]"))
+        assertTrue(result.contains("Dialogue: Marked=0,"))
+        assertTrue(SubtitleDocument.validate(result, SubtitleFormat.SSA).isValid)
+    }
+
+    @Test
+    fun convertsSrtToVttAndPreservesCueTextAndTiming() {
+        val srt = "1\n00:00:01,200 --> 00:00:03,400\nHello again\n\n"
+        val vtt = SubtitleDocument.convertFormat(srt, SubtitleFormat.SRT, SubtitleFormat.VTT)
+
+        assertTrue(vtt.startsWith("WEBVTT\n\n"))
+        assertTrue(vtt.contains("00:00:01.200 --> 00:00:03.400"))
+        assertTrue(vtt.contains("Hello again"))
+        assertTrue(SubtitleDocument.validate(vtt, SubtitleFormat.VTT).isValid)
+
+        val restored = SubtitleDocument.convertFormat(vtt, SubtitleFormat.VTT, SubtitleFormat.SRT)
+        assertTrue(restored.contains("00:00:01,200 --> 00:00:03,400"))
+        assertTrue(restored.contains("Hello again"))
+    }
+
+    @Test
+    fun convertsSrtToAssAndBackWithAValidEventsSection() {
+        val srt = "1\n00:00:01,230 --> 00:00:03,450\nHello, world\n"
+        val ass = SubtitleDocument.convertFormat(srt, SubtitleFormat.SRT, SubtitleFormat.ASS)
+
+        assertTrue(ass.contains("[V4+ Styles]"))
+        assertTrue(ass.contains("[Events]"))
+        assertTrue(ass.contains("Dialogue: 0,0:00:01.23,0:00:03.45"))
+        assertTrue(SubtitleDocument.validate(ass, SubtitleFormat.ASS).isValid)
+
+        val restored = SubtitleDocument.convertFormat(ass, SubtitleFormat.ASS, SubtitleFormat.SRT)
+        assertTrue(restored.contains("00:00:01,230 --> 00:00:03,450"))
+        assertTrue(restored.contains("Hello, world"))
+    }
+
+    @Test
+    fun convertsSrtToSsaUsingLegacyStyleSection() {
+        val srt = "1\n00:00:01,000 --> 00:00:02,000\nLegacy subtitle\n"
+        val ssa = SubtitleDocument.convertFormat(srt, SubtitleFormat.SRT, SubtitleFormat.SSA)
+
+        assertTrue(ssa.contains("ScriptType: v4.00"))
+        assertTrue(ssa.contains("[V4 Styles]"))
+        assertTrue(ssa.contains("Format: Marked, Start, End"))
+        assertTrue(ssa.contains("Dialogue: Marked=0,"))
+        assertTrue(SubtitleDocument.validate(ssa, SubtitleFormat.SSA).isValid)
+    }
+
+    @Test
+    fun keepsBlankDocumentWhenChangingItsSelectedFormat() {
+        SubtitleFormat.entries.forEach { target ->
+            assertEquals(
+                "",
+                SubtitleDocument.convertFormat("", SubtitleFormat.SRT, target),
+            )
+        }
+    }
+
 }

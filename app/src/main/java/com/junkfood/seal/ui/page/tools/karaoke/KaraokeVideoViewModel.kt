@@ -21,6 +21,7 @@ class KaraokeVideoViewModel {
         val background: MediaInput? = null,
         val lyricsText: String = "",
         val lyricsName: String = "",
+        val isLoadingLyrics: Boolean = false,
         val isRunning: Boolean = false,
         val progress: Float? = null,
         val stage: String = "Idle",
@@ -32,7 +33,10 @@ class KaraokeVideoViewModel {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
-    private var job: Job? = null
+
+    private var lyricsJob: Job? = null
+    private var renderJob: Job? = null
+    private var lyricsLoadGeneration = 0L
 
     fun setAudio(context: Context, uri: Uri) {
         if (state.value.isRunning) return
@@ -41,6 +45,20 @@ class KaraokeVideoViewModel {
                 audio = KaraokeEngine.describeInput(context, uri),
                 outputPath = null,
                 errorMessage = null,
+            )
+        }
+    }
+
+    fun clearAudio() {
+        if (state.value.isRunning) return
+        mutableState.update {
+            it.copy(
+                audio = null,
+                outputPath = null,
+                errorMessage = null,
+                progress = null,
+                stage = "Idle",
+                detail = "",
             )
         }
     }
@@ -58,36 +76,89 @@ class KaraokeVideoViewModel {
 
     fun clearBackground() {
         if (state.value.isRunning) return
-        mutableState.update { it.copy(background = null, outputPath = null) }
+        mutableState.update {
+            it.copy(
+                background = null,
+                outputPath = null,
+                errorMessage = null,
+            )
+        }
+    }
+
+    fun clearLyrics() {
+        if (state.value.isRunning) return
+        lyricsLoadGeneration++
+        lyricsJob?.cancel()
+        lyricsJob = null
+        mutableState.update {
+            it.copy(
+                lyricsText = "",
+                lyricsName = "",
+                isLoadingLyrics = false,
+                outputPath = null,
+                errorMessage = null,
+                progress = null,
+                stage = "Idle",
+                detail = "",
+            )
+        }
+    }
+
+    fun resetSelections() {
+        if (state.value.isRunning) return
+        lyricsLoadGeneration++
+        lyricsJob?.cancel()
+        lyricsJob = null
+        mutableState.value = UiState()
     }
 
     fun loadLyrics(context: Context, uri: Uri) {
         if (state.value.isRunning) return
-        job?.cancel()
-        job = scope.launch {
-            mutableState.update { it.copy(stage = "Loading lyrics", errorMessage = null) }
+        lyricsJob?.cancel()
+        val generation = ++lyricsLoadGeneration
+        lyricsJob = scope.launch {
+            mutableState.update {
+                it.copy(
+                    isLoadingLyrics = true,
+                    stage = "Loading lyrics",
+                    errorMessage = null,
+                )
+            }
             try {
                 val content = KaraokeFileIO.readText(context, uri)
                 val document = KaraokeLyrics.parse(content)
+                if (generation != lyricsLoadGeneration) return@launch
                 mutableState.update {
                     it.copy(
                         lyricsText = KaraokeLyrics.serialize(document),
                         lyricsName = uri.lastPathSegment?.substringAfterLast('/') ?: "Imported LRC",
+                        isLoadingLyrics = false,
                         stage = "Ready",
+                        detail = "",
                         outputPath = null,
+                        errorMessage = null,
                     )
                 }
             } catch (_: CancellationException) {
-                mutableState.update { it.copy(stage = "Cancelled") }
+                if (generation == lyricsLoadGeneration) {
+                    mutableState.update {
+                        it.copy(isLoadingLyrics = false, stage = "Cancelled")
+                    }
+                }
             } catch (error: Throwable) {
-                mutableState.update {
-                    it.copy(
-                        stage = "Failed",
-                        errorMessage = error.message ?: "Unable to read the LRC file",
-                    )
+                if (generation == lyricsLoadGeneration) {
+                    mutableState.update {
+                        it.copy(
+                            isLoadingLyrics = false,
+                            stage = "Failed",
+                            errorMessage = error.message ?: "Unable to read the LRC file",
+                        )
+                    }
                 }
             } finally {
-                job = null
+                if (generation == lyricsLoadGeneration) {
+                    lyricsJob = null
+                }
             }
         }
     }
@@ -95,15 +166,17 @@ class KaraokeVideoViewModel {
     fun create(context: Context) {
         val snapshot = state.value
         val audio = snapshot.audio ?: return
-        if (snapshot.isRunning) return
+        if (snapshot.isRunning || snapshot.isLoadingLyrics) return
         val lyrics = try {
             KaraokeLyrics.parse(snapshot.lyricsText)
         } catch (error: Throwable) {
-            mutableState.update { it.copy(errorMessage = error.message ?: "Load a valid LRC file first") }
+            mutableState.update {
+                it.copy(errorMessage = error.message ?: "Load a valid LRC file first")
+            }
             return
         }
 
-        job = scope.launch {
+        renderJob = scope.launch {
             mutableState.update {
                 it.copy(
                     isRunning = true,
@@ -138,7 +211,9 @@ class KaraokeVideoViewModel {
                     )
                 }
             } catch (_: CancellationException) {
-                mutableState.update { it.copy(isRunning = false, progress = null, stage = "Cancelled") }
+                mutableState.update {
+                    it.copy(isRunning = false, progress = null, stage = "Cancelled")
+                }
             } catch (error: Throwable) {
                 mutableState.update {
                     it.copy(
@@ -149,19 +224,25 @@ class KaraokeVideoViewModel {
                     )
                 }
             } finally {
-                job = null
+                renderJob = null
             }
         }
     }
 
     fun cancel() {
-        job?.cancel()
-        job = null
-        mutableState.update { it.copy(isRunning = false, progress = null, stage = "Cancelled") }
+        renderJob?.cancel()
+        renderJob = null
+        mutableState.update {
+            it.copy(isRunning = false, progress = null, stage = "Cancelled")
+        }
     }
 
     fun close() {
-        job?.cancel()
+        lyricsLoadGeneration++
+        lyricsJob?.cancel()
+        renderJob?.cancel()
+        lyricsJob = null
+        renderJob = null
         scope.cancel()
     }
 }

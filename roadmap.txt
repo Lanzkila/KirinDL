@@ -7,6 +7,7 @@ KirinDL Roadmap
 - [WIP] Add Vocal Separator using documented stereo center-channel processing modes; this is not AI stem separation.
 - [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
 - [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
+- [WIP] Add a Karaoke Video Maker overflow menu for clearing audio, clearing LRC lyrics, restoring the default background and resetting all selections without deleting source or rendered files.
 - [DONE] Expose the shared Vocal Separator and Karaoke Video Maker output folder in Settings → Download Directory, including custom path selection and reset.
 - [WIP] Verify LRC/SRT/VTT/ASS/SSA conversion tests, dropdown-state persistence, Android compilation and bundled FFmpeg subtitle-filter support through CI and device testing.
 - [TODO] Consider optional model-backed AI stem separation only after an offline model/runtime can be packaged and tested within Android resource limits.
@@ -17,6 +18,10 @@ KirinDL Roadmap
 - [DONE] Persist the Subtitle Tools dropdown using RememberLastPage and restore it when More Tools is reopened.
 - [DONE] Add a configurable Subtitle Tools output directory shared by Subtitle Downloader, Subtitle Editor and Lyrics Synchronizer exports, defaulting to Downloads/Subtitles with custom path/reset controls.
 - [DONE] Keep Android Save As as an alternate per-export destination for Subtitle Editor and Lyrics Synchronizer.
+- [WIP] Rework Subtitle Editor into a compact file/action panel with SRT, VTT, ASS and SSA format conversion, collapsible editing sections and a three-dot menu for information, clear and reset actions.
+- [WIP] Verify format conversions, confirmation/reset behavior, Generic Debug tests, Android compilation and visual layout on a device.
+- [WIP] Replace fixed SealPlus-era colours in Batch URL Import, Thumbnail Download, Video Info Download and Comment Download with the active KirinDL Material 3 scheme; align related dialogs and action contrast.
+- [WIP] Verify light/dark, seed/dynamic/custom/gradient theme behaviour across the tools flow, Generic Debug tests, Android compilation and device rendering.
 - [WIP] Verify subtitle parsing and timestamp-shift tests, Android compilation and local file import/export behavior through CI and device testing.
 
 [WIP] Home Download Preview
@@ -32,7 +37,7 @@ KirinDL Roadmap
 [WIP] Interface & Interaction
 - [WIP] Add persistent ON/OFF controls for Confirm Cancel Download, Clipboard URL Suggestion, Haptic Feedback and Swipe Actions while retaining Default Download Type.
 - [WIP] Add a long-press quick-action menu, swipe-to-open quick actions and an Undo removal Snackbar that defers task removal until the undo window expires.
-- [WIP] Verify preference persistence, clipboard privacy and URL extraction, confirmation behavior, swipe/long-press actions, Undo restoration and Clear All safety through Android CI and device testing.
+- [WIP] Verify preference persistence, clipboard privacy and URL extraction, confirmation behavior, swipe/long-press actions, Undo restoration and Clear All safety through Android CI.
 
 [WIP] Theme-aware App Icons
 - [DONE] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
