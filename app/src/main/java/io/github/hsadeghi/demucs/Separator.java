@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Chunked separation on top of the exported graph.
@@ -61,6 +62,7 @@ public final class Separator implements AutoCloseable {
 
     private final OrtEnvironment environment = OrtEnvironment.getEnvironment();
     private final List<OrtSession> sessions;
+    private final List<SessionFactory.Opened> sessionResources;
     /** Row-major {@code [model][source]} blend weights; null unless this is a bag. */
     private final float[][] mixing;
     private final SessionFactory.Device device;
@@ -79,62 +81,86 @@ public final class Separator implements AutoCloseable {
         this.options = options;
         ModelBundle bundle = ModelBundle.resolve(modelPath);
 
-        List<OrtSession> opened = new ArrayList<>(bundle.members().size());
-        SessionFactory.Device chosen = SessionFactory.Device.CPU;
-        ModelConfig first = null;
-        for (ModelBundle.Member member : bundle.members()) {
-            SessionFactory.Opened result = SessionFactory.create(member.path(), options.session);
-            opened.add(result.session());
-            chosen = result.device();
+        List<OrtSession> openedSessions = new ArrayList<>(bundle.members().size());
+        List<SessionFactory.Opened> openedResources =
+                new ArrayList<>(bundle.members().size());
+        try {
+            SessionFactory.Device chosen = SessionFactory.Device.CPU;
+            ModelConfig first = null;
+            for (ModelBundle.Member member : bundle.members()) {
+                SessionFactory.Opened result =
+                        SessionFactory.create(member.path(), options.session);
+                openedResources.add(result);
+                openedSessions.add(result.session());
+                chosen = result.device();
 
-            ModelConfig theirs = ModelConfig.fromSession(result.session(), member.path());
-            if (first == null) {
-                first = theirs;
-            } else {
-                String complaint = first.mismatch(theirs);
-                if (complaint != null) {
-                    throw new IllegalArgumentException(member.path()
-                            + " cannot be blended with " + bundle.members().get(0).path()
-                            + ": " + complaint);
+                ModelConfig theirs = ModelConfig.fromSession(result.session(), member.path());
+                if (first == null) {
+                    first = theirs;
+                } else {
+                    String complaint = first.mismatch(theirs);
+                    if (complaint != null) {
+                        throw new IllegalArgumentException(member.path()
+                                + " cannot be blended with " + bundle.members().get(0).path()
+                                + ": " + complaint);
+                    }
                 }
             }
+
+            this.sessions = Collections.unmodifiableList(new ArrayList<>(openedSessions));
+            this.sessionResources =
+                    Collections.unmodifiableList(new ArrayList<>(openedResources));
+            this.device = chosen;
+            this.config = first.renamed(bundle.name());
+            this.mixing = bundle.mixingMatrix(config.sourceCount());
+
+            this.batch = options.batch > 0 ? options.batch
+                    : device == SessionFactory.Device.CPU ? 1 : 4;
+            if (batch > 1 && !config.dynamicBatch()) {
+                throw new IllegalArgumentException(
+                        "this graph has a fixed batch of 1; re-export it with tools/export_onnx.py, "
+                                + "which enables a dynamic batch axis");
+            }
+
+            this.spectrogram =
+                    new Spectrogram(config.nfft(), config.hop(), config.channels(), config.segment());
+            if (spectrogram.frames() != config.frames()) {
+                throw new IllegalArgumentException("the STFT produces " + spectrogram.frames()
+                        + " frames but the graph expects " + config.frames());
+            }
+
+            if (mixing != null) {
+                partSpec = new float[batch * config.sourceCount() * 2 * config.channels()
+                        * config.freqBins() * config.frames()];
+                partWav = new float[batch * config.sourceCount() * config.channels()
+                        * config.segment()];
+            }
+
+            this.weight = OverlapAdd.transitionWeight(config.segment(), options.transitionPower);
+            this.prefetch = options.pipeline
+                    ? Executors.newSingleThreadExecutor(runnable -> {
+                        Thread thread = new Thread(runnable, "demucs-prefetch");
+                        thread.setDaemon(true);
+                        return thread;
+                    })
+                    : null;
+        } catch (OrtException | RuntimeException | Error failure) {
+            closeOpenedResources(openedResources, failure);
+            throw failure;
         }
+    }
 
-        this.sessions = Collections.unmodifiableList(new ArrayList<>(opened));
-        this.device = chosen;
-        this.config = first.renamed(bundle.name());
-        this.mixing = bundle.mixingMatrix(config.sourceCount());
-
-        this.batch = options.batch > 0 ? options.batch
-                : device == SessionFactory.Device.CPU ? 1 : 4;
-        if (batch > 1 && !config.dynamicBatch()) {
-            throw new IllegalArgumentException(
-                    "this graph has a fixed batch of 1; re-export it with tools/export_onnx.py, "
-                            + "which enables a dynamic batch axis");
+    private static void closeOpenedResources(
+            List<SessionFactory.Opened> resources,
+            Throwable originalFailure
+    ) {
+        for (int index = resources.size() - 1; index >= 0; index--) {
+            try {
+                resources.get(index).close();
+            } catch (OrtException | RuntimeException closeFailure) {
+                originalFailure.addSuppressed(closeFailure);
+            }
         }
-
-        this.spectrogram =
-                new Spectrogram(config.nfft(), config.hop(), config.channels(), config.segment());
-        if (spectrogram.frames() != config.frames()) {
-            throw new IllegalArgumentException("the STFT produces " + spectrogram.frames()
-                    + " frames but the graph expects " + config.frames());
-        }
-
-        if (mixing != null) {
-            partSpec = new float[batch * config.sourceCount() * 2 * config.channels()
-                    * config.freqBins() * config.frames()];
-            partWav = new float[batch * config.sourceCount() * config.channels()
-                    * config.segment()];
-        }
-
-        this.weight = OverlapAdd.transitionWeight(config.segment(), options.transitionPower);
-        this.prefetch = options.pipeline
-                ? Executors.newSingleThreadExecutor(runnable -> {
-                    Thread thread = new Thread(runnable, "demucs-prefetch");
-                    thread.setDaemon(true);
-                    return thread;
-                })
-                : null;
     }
 
     public ModelConfig config() {
@@ -268,10 +294,42 @@ public final class Separator implements AutoCloseable {
     public void close() throws OrtException {
         if (prefetch != null) {
             prefetch.shutdown();
+            try {
+                if (!prefetch.awaitTermination(10, TimeUnit.SECONDS)) {
+                    prefetch.shutdownNow();
+                }
+            } catch (InterruptedException error) {
+                prefetch.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
         }
-        for (OrtSession open : sessions) {
-            open.close();
+
+        OrtException closeFailure = null;
+        RuntimeException runtimeFailure = null;
+        for (int index = sessionResources.size() - 1; index >= 0; index--) {
+            try {
+                // Close the session first, then the options retained for that session.
+                sessionResources.get(index).close();
+            } catch (OrtException error) {
+                if (closeFailure == null) {
+                    closeFailure = error;
+                } else {
+                    closeFailure.addSuppressed(error);
+                }
+            } catch (RuntimeException error) {
+                if (runtimeFailure == null) {
+                    runtimeFailure = error;
+                } else {
+                    runtimeFailure.addSuppressed(error);
+                }
+            }
         }
+
+        if (closeFailure != null) {
+            if (runtimeFailure != null) closeFailure.addSuppressed(runtimeFailure);
+            throw closeFailure;
+        }
+        if (runtimeFailure != null) throw runtimeFailure;
     }
 
     /**
