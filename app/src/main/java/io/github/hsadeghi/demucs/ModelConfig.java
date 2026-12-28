@@ -10,6 +10,7 @@ import ai.onnxruntime.TensorInfo;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,7 +42,7 @@ public final class ModelConfig {
                         int segment, int nfft, int hop, int freqBins, int frames,
                         boolean dynamicBatch, String[] inputNames, String[] outputNames) {
         this.name = name;
-        this.sources = List.copyOf(sources);
+        this.sources = Collections.unmodifiableList(new ArrayList<>(sources));
         this.sampleRate = sampleRate;
         this.channels = channels;
         this.segment = segment;
