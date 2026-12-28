@@ -17,7 +17,9 @@ import kotlinx.coroutines.launch
 class VocalSeparatorViewModel {
     data class UiState(
         val input: com.junkfood.seal.ui.page.tools.mediaconverter.MediaInput? = null,
+        val engine: VocalSeparatorEngine = VocalSeparatorEngine.STANDARD,
         val mode: VocalSeparationMode = VocalSeparationMode.INSTRUMENTAL,
+        val format: VocalOutputFormat = VocalOutputFormat.WAV,
         val isRunning: Boolean = false,
         val progress: Float? = null,
         val stage: String = "Idle",
@@ -44,9 +46,21 @@ class VocalSeparatorViewModel {
         }
     }
 
+    fun setEngine(engine: VocalSeparatorEngine) {
+        if (state.value.isRunning) return
+        mutableState.update {
+            it.copy(engine = engine, outputPath = null, errorMessage = null, progress = null, stage = "Ready")
+        }
+    }
+
     fun setMode(mode: VocalSeparationMode) {
         if (state.value.isRunning) return
         mutableState.update { it.copy(mode = mode, outputPath = null, errorMessage = null) }
+    }
+
+    fun setFormat(format: VocalOutputFormat) {
+        if (state.value.isRunning) return
+        mutableState.update { it.copy(format = format, outputPath = null, errorMessage = null) }
     }
 
     fun start(context: Context) {
@@ -66,12 +80,31 @@ class VocalSeparatorViewModel {
                 )
             }
             try {
-                val output = KaraokeEngine.separate(context.applicationContext, input, snapshot.mode) { progress ->
+                val onProgress: suspend (KaraokeProgress) -> Unit = { progress ->
                     mutableState.update {
                         it.copy(
                             progress = progress.fraction,
                             stage = progress.stage,
                             detail = progress.detail,
+                        )
+                    }
+                }
+                val output = when (snapshot.engine) {
+                    VocalSeparatorEngine.STANDARD ->
+                        KaraokeEngine.separate(
+                            context.applicationContext,
+                            input,
+                            snapshot.mode,
+                            snapshot.format,
+                            onProgress,
+                        )
+                    VocalSeparatorEngine.AI_DEMUCS -> {
+                        KaraokeEngine.separateWithDemucs(
+                            context.applicationContext,
+                            input,
+                            snapshot.mode,
+                            snapshot.format,
+                            onProgress,
                         )
                     }
                 }

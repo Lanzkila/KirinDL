@@ -70,14 +70,22 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Stereo center-channel processing",
+                    "Separation engine",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
+                SeparatorEngineDropdown(
+                    selected = state.engine,
+                    enabled = !state.isRunning,
+                    onSelected = viewModel::setEngine,
+                )
                 Text(
-                    "Instrumental mode reduces centered sound by subtracting the left and right channels. " +
-                        "Vocal focus extracts the mono center mix. This is not AI stem separation: " +
-                        "results depend on the stereo mix, and mono files cannot be separated this way.",
+                    when (state.engine) {
+                        VocalSeparatorEngine.STANDARD ->
+                            "Standard uses FFmpeg stereo center processing. Center-panned instruments may also be reduced; this is a fast effect, not full vocal isolation."
+                        VocalSeparatorEngine.AI_DEMUCS ->
+                            "Demucs AI separates vocals, drums, bass and other instruments. It is CPU-intensive, supports tracks up to 15 minutes, and extracts its bundled 169 MB model to private storage on first use."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -101,6 +109,20 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                     selected = state.mode,
                     enabled = !state.isRunning,
                     onSelected = viewModel::setMode,
+                )
+                SeparatorFormatDropdown(
+                    selected = state.format,
+                    enabled = !state.isRunning,
+                    onSelected = viewModel::setFormat,
+                )
+                Text(
+                    if (state.format.isLossless) {
+                        "Lossless output. Separation quality depends on the selected engine."
+                    } else {
+                        "Compressed output preset. Separation quality depends on the selected engine."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     "Output: " + ConverterPreferences.karaokeDirectory().absolutePath,
@@ -153,6 +175,71 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                     ) {
                         Text("Process audio")
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun SeparatorEngineDropdown(
+    selected: VocalSeparatorEngine,
+    enabled: Boolean,
+    onSelected: (VocalSeparatorEngine) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text("Engine", style = MaterialTheme.typography.labelMedium)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(selected.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                VocalSeparatorEngine.entries.forEach { engine ->
+                    DropdownMenuItem(
+                        text = { Text(engine.label) },
+                        onClick = {
+                            expanded = false
+                            onSelected(engine)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeparatorFormatDropdown(
+    selected: VocalOutputFormat,
+    enabled: Boolean,
+    onSelected: (VocalOutputFormat) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text("Output format", style = MaterialTheme.typography.labelMedium)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(selected.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                VocalOutputFormat.entries.forEach { format ->
+                    DropdownMenuItem(
+                        text = { Text(format.label) },
+                        onClick = {
+                            expanded = false
+                            onSelected(format)
+                        },
+                    )
                 }
             }
         }

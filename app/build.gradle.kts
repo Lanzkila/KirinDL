@@ -4,6 +4,9 @@ import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 import java.util.Properties
 import javax.imageio.ImageIO
 
@@ -29,7 +32,6 @@ val baseVersionName = currentVersion.name
 val currentVersionCode = currentVersion.code.toInt()
 val youtubedlAndroidRuntimeVersion = libs.versions.youtubedlAndroid.get()
 val pythonRuntimeVersion = "3.11"
-
 
 android {
     compileSdk = 37
@@ -58,7 +60,7 @@ android {
 
     defaultConfig {
         applicationId = "com.kirin.downloader"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = 302_090_400
         check(versionCode == currentVersionCode)
@@ -143,7 +145,6 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
-
     }
 
     flavorDimensions += "publishChannel"
@@ -166,7 +167,10 @@ android {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
         jniLibs { useLegacyPackaging = true }
     }
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        noCompress += "onnx"
+    }
 
     namespace = "com.junkfood.seal"
 
@@ -177,12 +181,9 @@ android {
             // canonical Maven Central endpoint instead of repo1, which may rate-limit CI.
             it.systemProperty(
                 "robolectric.dependency.repo.url",
-                "https://repo.maven.apache.org/maven2",
+                "https://maven-central-asia.storage-download.googleapis.com/maven2/",
             )
-            it.systemProperty(
-                "robolectric.dependency.repo.id",
-                "maven-central-apache",
-            )
+            it.systemProperty("robolectric.dependency.repo.id", "maven-central-google-asia")
             it.testLogging {
                 events("passed", "failed", "skipped")
                 exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -202,26 +203,27 @@ android {
     }
 }
 
-
 /*
  * Launcher icon variants are generated from the canonical KirinDL dragon artwork.
  * This keeps the five colour choices pixel-aligned and avoids committing duplicate
  * raster files. Android 13+ receives a monochrome alpha mask generated from the same art.
  */
-val generatedLauncherIconResources =
-    layout.buildDirectory.dir("generated/res/kirindlLauncherIcons")
+val generatedLauncherIconResources = layout.buildDirectory.dir("generated/res/kirindlLauncherIcons")
 
-android.sourceSets.getByName("main").res.directories.add(generatedLauncherIconResources.get().asFile.absolutePath)
+android.sourceSets
+    .getByName("main")
+    .res
+    .directories
+    .add(generatedLauncherIconResources.get().asFile.absolutePath)
 
 val generateLauncherIconVariants =
     tasks.register("generateLauncherIconVariants") {
         val foregroundSource =
             layout.projectDirectory.file("src/main/res/drawable/ic_launcher_foreground.png")
         val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
-        val legacySources =
-            densities.map { density ->
-                layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png")
-            }
+        val legacySources = densities.map { density ->
+            layout.projectDirectory.file("src/main/res/mipmap-$density/ic_launcher.png")
+        }
 
         inputs.file(foregroundSource)
         inputs.files(legacySources)
@@ -255,18 +257,9 @@ val generateLauncherIconVariants =
                 }
             }
 
-            fun recolour(
-                sourceFile: File,
-                outputFile: File,
-                hueShiftDegrees: Float,
-            ) {
+            fun recolour(sourceFile: File, outputFile: File, hueShiftDegrees: Float) {
                 val source = loadImage(sourceFile)
-                val output =
-                    BufferedImage(
-                        source.width,
-                        source.height,
-                        BufferedImage.TYPE_INT_ARGB,
-                    )
+                val output = BufferedImage(source.width, source.height, BufferedImage.TYPE_INT_ARGB)
 
                 for (y in 0 until source.height) {
                     for (x in 0 until source.width) {
@@ -287,8 +280,7 @@ val generateLauncherIconVariants =
                         if (hsb[1] >= 0.14f && hsb[2] >= 0.22f) {
                             val shift = hueShiftDegrees / 360f
                             val hue = ((hsb[0] + shift) % 1f + 1f) % 1f
-                            val shiftedRgb =
-                                Color.HSBtoRGB(hue, hsb[1], hsb[2]) and 0x00FFFFFF
+                            val shiftedRgb = Color.HSBtoRGB(hue, hsb[1], hsb[2]) and 0x00FFFFFF
                             output.setRGB(x, y, (alpha shl 24) or shiftedRgb)
                         } else {
                             output.setRGB(x, y, argb)
@@ -367,14 +359,10 @@ $monochromeLine
                     hueShift,
                 )
             }
-
-
         }
     }
 
-tasks.named("preBuild").configure {
-    dependsOn(generateLauncherIconVariants)
-}
+tasks.named("preBuild").configure { dependsOn(generateLauncherIconVariants) }
 
 chaquopy {
     defaultConfig {
@@ -409,6 +397,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.okhttp)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     implementation(libs.bundles.youtubedlAndroid)
     implementation(libs.mmkv)
     implementation(libs.androidx.documentfile)
@@ -418,4 +407,141 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.espresso.core)
     implementation(libs.androidx.compose.ui.tooling)
+}
+
+/*
+ * The Demucs graph is generated build input rather than a Git binary.
+ * Pin the exact model checksum so a changed or incomplete download cannot enter a release APK.
+ */
+val demucsGeneratedAssets = layout.buildDirectory.dir("generated/assets/demucsModel")
+
+android.sourceSets
+    .getByName("main")
+    .assets
+    .directories
+    .add(demucsGeneratedAssets.get().asFile.absolutePath)
+
+val prepareDemucsModel =
+    tasks.register("prepareDemucsModel") {
+        val modelOutput = demucsGeneratedAssets.map { it.file("demucs/htdemucs.onnx") }
+        val sidecarOutput = demucsGeneratedAssets.map { it.file("demucs/htdemucs.json") }
+        outputs.files(modelOutput, sidecarOutput)
+
+        doLast {
+            val modelFile = modelOutput.get().asFile
+            val sidecarFile = sidecarOutput.get().asFile
+            modelFile.parentFile.mkdirs()
+
+            val expectedSha256 = "abaac48bc8fd55fa672268c8f13228b9b00f52f0c4cd10945048982eca4643bc"
+            val modelUrl = "https://huggingface.co/HRSadeghi/demucs-onnx/resolve/main/htdemucs.onnx"
+
+            fun sha256(file: File): String {
+                val digest = MessageDigest.getInstance("SHA-256")
+                file.inputStream().buffered().use { input ->
+                    val buffer = ByteArray(1024 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count > 0) digest.update(buffer, 0, count)
+                    }
+                }
+                return digest.digest().joinToString("") { byte ->
+                    "%02x".format(byte.toInt() and 0xff)
+                }
+            }
+
+            if (
+                modelFile.isFile &&
+                    modelFile.length() > 150L * 1024L * 1024L &&
+                    sha256(modelFile) == expectedSha256
+            ) {
+                println("Verified cached Demucs htdemucs model (${modelFile.length()} bytes)")
+            } else {
+                modelFile.delete()
+                val partialFile = File(modelFile.parentFile, modelFile.name + ".part")
+                var failure: Exception? = null
+                for (attempt in 1..3) {
+                    try {
+                        partialFile.delete()
+                        val connection = URL(modelUrl).openConnection() as HttpURLConnection
+                        connection.instanceFollowRedirects = true
+                        connection.connectTimeout = 30_000
+                        connection.readTimeout = 120_000
+                        connection.setRequestProperty("User-Agent", "KirinDL-Android-Build")
+                        connection.inputStream.use { input ->
+                            partialFile.outputStream().buffered().use { output ->
+                                val buffer = ByteArray(1024 * 1024)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    if (count > 0) output.write(buffer, 0, count)
+                                }
+                            }
+                        }
+                        connection.disconnect()
+                        val actualSha256 = sha256(partialFile)
+                        if (actualSha256 != expectedSha256) {
+                            throw GradleException(
+                                "Demucs model SHA-256 mismatch: expected $expectedSha256, got $actualSha256"
+                            )
+                        }
+                        if (!partialFile.renameTo(modelFile)) {
+                            throw GradleException("Unable to stage the verified Demucs model")
+                        }
+                        failure = null
+                        break
+                    } catch (error: Exception) {
+                        failure = error
+                        partialFile.delete()
+                        if (attempt < 3) {
+                            println(
+                                "Demucs model download attempt $attempt failed; retrying: ${error.message}"
+                            )
+                        }
+                    }
+                }
+                if (failure != null || !modelFile.isFile) {
+                    throw GradleException("Unable to download and verify the Demucs model", failure)
+                }
+                println(
+                    "Downloaded and verified Demucs htdemucs model (${modelFile.length()} bytes)"
+                )
+            }
+
+            sidecarFile.writeText(
+                """
+                {
+                  "name": "htdemucs",
+                  "sources": ["drums", "bass", "other", "vocals"],
+                  "samplerate": 44100,
+                  "audio_channels": 2,
+                  "segment_samples": 343980,
+                  "nfft": 4096,
+                  "hop": 1024,
+                  "freq_bins": 2048,
+                  "frames": 336,
+                  "cac": true,
+                  "dynamic_batch": true
+                }
+                """
+                    .trimIndent(),
+                Charsets.UTF_8,
+            )
+        }
+    }
+
+val demucsDependentTaskNames =
+    setOf(
+        "mergeGenericDebugAssets",
+        "mergeGenericReleaseAssets",
+        "generateGenericDebugLintVitalReportModel",
+        "generateGenericReleaseLintVitalReportModel",
+        "lintVitalAnalyzeGenericDebug",
+        "lintVitalAnalyzeGenericRelease",
+    )
+
+tasks.configureEach {
+    if (name in demucsDependentTaskNames) {
+        dependsOn(prepareDemucsModel)
+    }
 }

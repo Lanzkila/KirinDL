@@ -111,14 +111,18 @@ class AppIconManagerTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24], application = android.app.Application::class)
-class AppIconLegacyResourceTest {
+@Config(sdk = [26], application = android.app.Application::class)
+class AppIconMinimumSdkResourceTest {
     @Test
-    fun preAdaptiveAndroidHasDensitySpecificFallbackIcon() {
+    fun everyLauncherVariantResolvesAsAdaptiveIconOnMinimumSdk() {
         val context = RuntimeEnvironment.getApplication()
-        @Suppress("DEPRECATION")
-        val drawable = context.resources.getDrawable(AppIconVariant.OCEAN.iconRes)
-        assertNotNull(drawable)
+        AppIconVariant.entries.forEach { variant ->
+            val drawable = context.resources.getDrawable(variant.iconRes, context.theme)
+            assertTrue(
+                "${variant.id} must resolve to an adaptive launcher icon on API 26",
+                drawable is AdaptiveIconDrawable,
+            )
+        }
     }
 }
 
