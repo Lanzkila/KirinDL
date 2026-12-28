@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.tools.karaoke
 
 import android.content.Context
+import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,10 +10,16 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import androidx.documentfile.provider.DocumentFile
 import com.junkfood.seal.ui.page.tools.ConverterPreferences
 import com.junkfood.seal.ui.page.tools.mediaconverter.MediaConverterEngine
 import com.junkfood.seal.ui.page.tools.mediaconverter.MediaInput
+import io.github.hsadeghi.demucs.Separator
+import io.github.hsadeghi.demucs.SessionFactory
+import io.github.hsadeghi.demucs.StemSink
+import io.github.hsadeghi.demucs.audio.WavFile
+import io.github.hsadeghi.demucs.audio.WavWriter
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
@@ -20,7 +27,13 @@ import java.io.IOException
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+
+enum class VocalSeparatorEngine(val label: String) {
+    STANDARD("Standard · FFmpeg"),
+    AI_DEMUCS("AI · Demucs stem separation"),
+}
 
 enum class VocalSeparationMode(val label: String, val outputSuffix: String) {
     INSTRUMENTAL("Instrumental · stereo center reduction", "Instrumental"),
@@ -132,6 +145,216 @@ object KaraokeEngine {
             tempInput.delete()
         }
     }
+
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+    suspend fun separateWithDemucs(
+        context: Context,
+        input: MediaInput,
+        mode: VocalSeparationMode,
+        format: VocalOutputFormat,
+        onProgress: suspend (KaraokeProgress) -> Unit = {},
+    ): String = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val processingContext = coroutineContext
+        processingContext.ensureActive()
+        initializeFfmpeg(appContext)
+        onProgress(KaraokeProgress("Preparing AI vocal separation", 0f, input.name))
+
+        val tempInput = copyUriToTemp(appContext, input.uri, input.name, "demucs_source")
+        val workingDirectory = File(appContext.cacheDir, "kirin_karaoke/demucs_work").apply {
+            if (!exists() && !mkdirs()) throw IOException("Unable to create AI processing cache")
+        }
+        var decodedInput: File? = null
+        var stemOutput: File? = null
+        try {
+            val durationSeconds = readDurationSeconds(tempInput)
+                ?: throw IOException("Unable to read the selected audio duration")
+            if (durationSeconds > MAX_DEMUCS_DURATION_SECONDS) {
+                throw IOException(
+                    "AI separation is limited to 15 minutes per track on mobile. " +
+                        "Use Standard mode for longer audio."
+                )
+            }
+            ensureDemucsMemoryAvailable(appContext, durationSeconds)
+            ensureFfmpegComponentAvailable(
+                appContext,
+                component = format.encoder,
+                componentType = "encoder",
+                displayName = format.label,
+            )
+
+            val decoded = File.createTempFile("demucs_decoded_", ".wav", workingDirectory)
+            decodedInput = decoded
+            val stem = File.createTempFile("demucs_stem_", ".wav", workingDirectory)
+            stemOutput = stem
+
+            val decodeCommand = listOf(
+                "-y", "-hide_banner", "-nostdin",
+                "-i", tempInput.absolutePath,
+                "-map", "0:a:0",
+                "-vn",
+                "-ar", "44100",
+                "-ac", "2",
+                "-c:a", "pcm_s16le",
+                decoded.absolutePath,
+            )
+            val decodeExit = MediaConverterEngine.runFfmpeg(appContext, decodeCommand) { line ->
+                val fraction = MediaConverterEngine.parseProgressFraction(line, durationSeconds)
+                if (fraction != null) {
+                    runBlocking {
+                        processingContext.ensureActive()
+                        onProgress(KaraokeProgress("Decoding stereo audio", fraction * 0.08f, input.name))
+                    }
+                }
+            }
+            processingContext.ensureActive()
+            if (decodeExit != 0) {
+                throw IOException("FFmpeg could not decode this audio for AI separation")
+            }
+
+            val audio = WavFile.read(decoded.toPath())
+            if (audio.channels() != 2 || audio.sampleRate() != DEMUCS_SAMPLE_RATE) {
+                throw IOException("AI input conversion did not produce 44.1 kHz stereo audio")
+            }
+            if (audio.frames() <= 0) throw IOException("The selected audio contains no samples")
+
+            onProgress(KaraokeProgress("Loading Demucs AI model", 0.08f, "First use extracts the bundled model"))
+            val modelPath = DemucsModelInstaller.install(appContext)
+            processingContext.ensureActive()
+
+            val options = Separator.Options().apply {
+                batch = 1
+                overlap = 0.25f
+                pipeline = true
+                session.device = SessionFactory.Device.CPU
+                session.threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+            }
+            Separator(modelPath, options).use { separator ->
+                val config = separator.config()
+                if (config.channels() != 2 || config.sampleRate() != DEMUCS_SAMPLE_RATE) {
+                    throw IOException("The installed Demucs model has an unsupported audio layout")
+                }
+                val indices = DemucsStemMixer.resolveIndices(separator.sources())
+                WavWriter(
+                    stem.toPath(),
+                    config.sampleRate(),
+                    config.channels(),
+                    WavWriter.Format.FLOAT32,
+                ).use { writer ->
+                    separator.separate(
+                        audio.samples(),
+                        audio.frames(),
+                        StemSink { _, sampleCount, block ->
+                            processingContext.ensureActive()
+                            val selected = DemucsStemMixer.mixBlock(
+                                block = block,
+                                sourceCount = config.sourceCount(),
+                                channelCount = config.channels(),
+                                sampleCount = sampleCount,
+                                indices = indices,
+                                mode = mode,
+                            )
+                            writer.write(selected, 0, sampleCount, sampleCount)
+                        },
+                        Separator.ProgressListener { done, total ->
+                            runBlocking {
+                                processingContext.ensureActive()
+                                val fraction = if (total > 0) done.toFloat() / total else 0f
+                                onProgress(
+                                    KaraokeProgress(
+                                        "Separating AI stems",
+                                        0.08f + fraction.coerceIn(0f, 1f) * 0.82f,
+                                        "Chunk $done / $total",
+                                    )
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+
+            processingContext.ensureActive()
+            val output = uniqueOutputFile(
+                outputDirectory(),
+                input.name,
+                mode.outputSuffix + " AI",
+                format.extension,
+            )
+            try {
+                onProgress(KaraokeProgress("Encoding ${format.label}", 0.92f, input.name))
+                val encodeExit = MediaConverterEngine.runFfmpeg(
+                    appContext,
+                    buildDemucsEncodeCommand(stem, output, format),
+                ) { line ->
+                    val fraction = MediaConverterEngine.parseProgressFraction(line, durationSeconds)
+                    if (fraction != null) {
+                        runBlocking {
+                            processingContext.ensureActive()
+                            onProgress(
+                                KaraokeProgress(
+                                    "Encoding ${format.label}",
+                                    0.92f + fraction * 0.07f,
+                                    input.name,
+                                )
+                            )
+                        }
+                    }
+                }
+                processingContext.ensureActive()
+                if (encodeExit != 0) {
+                    throw IOException(
+                        "Unable to encode the AI-separated audio as ${format.label}. " +
+                            "Try another output format."
+                    )
+                }
+                verifyOutput(output)
+                MediaScannerConnection.scanFile(appContext, arrayOf(output.absolutePath), null, null)
+                onProgress(KaraokeProgress("Done", 1f, output.name))
+                output.absolutePath
+            } catch (error: Throwable) {
+                output.delete()
+                throw error
+            }
+        } finally {
+            tempInput.delete()
+            decodedInput?.delete()
+            stemOutput?.delete()
+        }
+    }
+
+    internal fun buildDemucsEncodeCommand(
+        input: File,
+        output: File,
+        format: VocalOutputFormat,
+    ): List<String> = buildList {
+        addAll(listOf("-y", "-hide_banner", "-nostdin"))
+        addAll(listOf("-i", input.absolutePath, "-map", "0:a:0", "-vn"))
+        addAll(listOf("-c:a", format.encoder))
+        addAll(format.encoderOptions)
+        add(output.absolutePath)
+    }
+
+    private fun ensureDemucsMemoryAvailable(context: Context, durationSeconds: Double) {
+        val activityManager =
+            context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                ?: throw IOException("Unable to inspect available device memory")
+        val memoryInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
+        val minimumBytes = 512L * 1024L * 1024L +
+            (durationSeconds / 60.0 * 12.0 * 1024.0 * 1024.0).toLong()
+        if (memoryInfo.availMem < minimumBytes) {
+            val availableMb = memoryInfo.availMem / (1024L * 1024L)
+            val requiredMb = minimumBytes / (1024L * 1024L)
+            throw IOException(
+                "Not enough free memory for AI separation (about $requiredMb MB recommended; " +
+                    "$availableMb MB currently available). Close other apps or use Standard mode."
+            )
+        }
+    }
+
+    private const val DEMUCS_SAMPLE_RATE = 44_100
+    private const val MAX_DEMUCS_DURATION_SECONDS = 15.0 * 60.0
 
     internal fun buildSeparationCommand(
         input: File,
