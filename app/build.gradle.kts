@@ -184,11 +184,11 @@ android {
             // canonical Maven Central endpoint instead of repo1, which may rate-limit CI.
             it.systemProperty(
                 "robolectric.dependency.repo.url",
-                "https://repo.maven.apache.org/maven2",
+                "https://maven-central-asia.storage-download.googleapis.com/maven2/",
             )
             it.systemProperty(
                 "robolectric.dependency.repo.id",
-                "maven-central-apache",
+                "maven-central-google-asia",
             )
             it.testLogging {
                 events("passed", "failed", "skipped")
