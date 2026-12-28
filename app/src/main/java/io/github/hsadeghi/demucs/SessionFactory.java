@@ -30,16 +30,21 @@ public final class SessionFactory {
 
     public static Opened create(Path modelPath, Config config) throws OrtException {
         OrtEnvironment environment = OrtEnvironment.getEnvironment();
-        OrtSession.SessionOptions options = new OrtSession.SessionOptions();
-        options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-        options.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL);
-        options.setInterOpNumThreads(1);
-        if (config.threads > 0) {
-            options.setIntraOpNumThreads(config.threads);
+        try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
+            options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+            options.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL);
+            options.setInterOpNumThreads(1);
+            if (config.threads > 0) {
+                options.setIntraOpNumThreads(config.threads);
+            }
+            if (config.verbose) {
+                options.setSessionLogVerbosityLevel(1);
+            }
+
+            // OrtSession owns the native resources after it is created. SessionOptions is
+            // temporary configuration and must be closed immediately to avoid a native leak.
+            OrtSession session = environment.createSession(modelPath.toString(), options);
+            return new Opened(session, Device.CPU);
         }
-        if (config.verbose) {
-            options.setSessionLogVerbosityLevel(1);
-        }
-        return new Opened(environment.createSession(modelPath.toString(), options), Device.CPU);
     }
 }

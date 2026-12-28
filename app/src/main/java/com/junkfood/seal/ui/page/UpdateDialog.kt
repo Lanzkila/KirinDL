@@ -2,6 +2,7 @@ package com.junkfood.seal.ui.page
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -390,159 +391,279 @@ fun UpdateDialogImpl(
 }
 
 @OptIn(ExperimentalTextApi::class)
+internal sealed interface ReleaseNoteSegment {
+    data class Markdown(val lines: List<String>) : ReleaseNoteSegment
+    data class Collapsible(val summary: String, val lines: List<String>) : ReleaseNoteSegment
+}
+
+private val releaseDetailsSummaryPattern =
+    Regex("""(?is)<summary[^>]*>(.*?)</summary>""")
+private val releaseHtmlTagPattern = Regex("""<[^>]+>""")
+
+internal fun parseReleaseNoteSegments(markdown: String): List<ReleaseNoteSegment> {
+    val lines = markdown.lines()
+    val segments = mutableListOf<ReleaseNoteSegment>()
+    val plainLines = mutableListOf<String>()
+
+    fun flushPlainLines() {
+        if (plainLines.isNotEmpty()) {
+            segments += ReleaseNoteSegment.Markdown(plainLines.toList())
+            plainLines.clear()
+        }
+    }
+
+    var index = 0
+    while (index < lines.size) {
+        if (lines[index].trim().startsWith("<details", ignoreCase = true)) {
+            val closingIndex = (index + 1 until lines.size).firstOrNull {
+                lines[it].trim().equals("</details>", ignoreCase = true)
+            }
+            if (closingIndex != null) {
+                val detailsContent = lines.subList(index + 1, closingIndex).joinToString("\n")
+                val summaryMatch = releaseDetailsSummaryPattern.find(detailsContent)
+                if (summaryMatch != null) {
+                    val summary = releaseHtmlTagPattern.replace(summaryMatch.groupValues[1], "")
+                        .replace("&amp;", "&")
+                        .replace("&lt;", "<")
+                        .replace("&gt;", ">")
+                        .trim()
+                    val body = (
+                        detailsContent.substring(0, summaryMatch.range.first) +
+                            detailsContent.substring(summaryMatch.range.last + 1)
+                        ).trim('\n')
+                    flushPlainLines()
+                    segments += ReleaseNoteSegment.Collapsible(
+                        summary = summary.ifBlank { "Show release details" },
+                        lines = body.takeIf { it.isNotBlank() }?.lines().orEmpty(),
+                    )
+                    index = closingIndex + 1
+                    continue
+                }
+            }
+        }
+        plainLines += lines[index]
+        index++
+    }
+
+    flushPlainLines()
+    return segments
+}
+
 @Composable
 private fun ReleaseNotesContent(markdown: String) {
+    val segments = remember(markdown) { parseReleaseNoteSegments(markdown) }
     val uriHandler = LocalUriHandler.current
-    var inCodeBlock = false
 
-    markdown.lines().forEach { sourceLine ->
-        val line = sourceLine.trimEnd()
-        val trimmed = line.trim()
-        val leadingSpaces = line.takeWhile(Char::isWhitespace).length
-        val listIndent = (leadingSpaces / 2).coerceIn(0, 3)
+    Column {
+        segments.forEachIndexed { index, segment ->
+            when (segment) {
+                is ReleaseNoteSegment.Markdown -> {
+                    ReleaseNoteMarkdownLines(
+                        lines = segment.lines,
+                        onOpenUrl = uriHandler::openUri,
+                    )
+                }
 
-        // The dialog header already shows the release/version. GitHub notes often repeat the same
-        // "# KirinDL vX.Y.Z" at the top and again near the footer, which made the popup look noisy.
-        val duplicateVersionHeading =
-            trimmed.matches(
-                Regex(
-                    """#{1,3}\s+KirinDL\s+v?\d+\.\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.]+)?""",
-                    RegexOption.IGNORE_CASE,
+                is ReleaseNoteSegment.Collapsible -> {
+                    var expanded by remember(markdown, index) { mutableStateOf(false) }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expanded = !expanded },
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ReleaseNoteLine(
+                                    text = segment.summary,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    onOpenUrl = uriHandler::openUri,
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = if (expanded) "Hide" else "Show",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                        if (expanded) {
+                            ReleaseNoteMarkdownLines(
+                                lines = segment.lines,
+                                onOpenUrl = uriHandler::openUri,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseNoteMarkdownLines(
+    lines: List<String>,
+    onOpenUrl: (String) -> Unit,
+) {
+    Column {
+        var inCodeBlock = false
+
+        lines.forEach { sourceLine ->
+            val line = sourceLine.trimEnd()
+            val trimmed = line.trim()
+            val leadingSpaces = line.takeWhile(Char::isWhitespace).length
+            val listIndent = (leadingSpaces / 2).coerceIn(0, 3)
+
+            // The dialog header already shows the release/version. GitHub notes often repeat the same
+            // "# KirinDL vX.Y.Z" at the top and again near the footer, which made the popup look noisy.
+            val duplicateVersionHeading =
+                trimmed.matches(
+                    Regex(
+                        """#{1,3}\s+KirinDL\s+v?\d+\.\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.]+)?""",
+                        RegexOption.IGNORE_CASE,
+                    )
                 )
-            )
 
-        when {
-            duplicateVersionHeading -> Unit
+            when {
+                duplicateVersionHeading -> Unit
 
-            trimmed.startsWith("~~~") || trimmed.startsWith("```") -> {
-                inCodeBlock = !inCodeBlock
-                Spacer(modifier = Modifier.height(3.dp))
-            }
+                trimmed.startsWith("~~~") || trimmed.startsWith("```") -> {
+                    inCodeBlock = !inCodeBlock
+                    Spacer(modifier = Modifier.height(3.dp))
+                }
 
-            trimmed.isBlank() -> Spacer(modifier = Modifier.height(6.dp))
+                trimmed.isBlank() -> Spacer(modifier = Modifier.height(6.dp))
 
-            trimmed == "---" -> {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            }
+                trimmed == "---" -> {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                }
 
-            inCodeBlock -> {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Text(
-                        text = line,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        style =
-                            MaterialTheme.typography.bodySmall.copy(
+                inCodeBlock -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            text = line,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = FontFamily.Monospace
                             ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            }
 
-            trimmed.startsWith(">") -> {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
+                trimmed.startsWith(">") -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        ReleaseNoteLine(
+                            text = trimmed.removePrefix(">").trim(),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            onOpenUrl = onOpenUrl,
+                        )
+                    }
+                }
+
+                trimmed.startsWith("### ") -> {
+                    Spacer(modifier = Modifier.height(4.dp))
                     ReleaseNoteLine(
-                        text = trimmed.removePrefix(">").trim(),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        onOpenUrl = uriHandler::openUri,
+                        text = trimmed.removePrefix("### "),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        onOpenUrl = onOpenUrl,
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
-            }
 
-            trimmed.startsWith("### ") -> {
-                Spacer(modifier = Modifier.height(4.dp))
-                ReleaseNoteLine(
-                    text = trimmed.removePrefix("### "),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    onOpenUrl = uriHandler::openUri,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-            }
+                trimmed.startsWith("## ") -> {
+                    Spacer(modifier = Modifier.height(7.dp))
+                    ReleaseNoteLine(
+                        text = trimmed.removePrefix("## "),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        onOpenUrl = onOpenUrl,
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                }
 
-            trimmed.startsWith("## ") -> {
-                Spacer(modifier = Modifier.height(7.dp))
-                ReleaseNoteLine(
-                    text = trimmed.removePrefix("## "),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    onOpenUrl = uriHandler::openUri,
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-            }
+                trimmed.startsWith("# ") -> {
+                    Spacer(modifier = Modifier.height(7.dp))
+                    ReleaseNoteLine(
+                        text = trimmed.removePrefix("# "),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        onOpenUrl = onOpenUrl,
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                }
 
-            trimmed.startsWith("# ") -> {
-                Spacer(modifier = Modifier.height(7.dp))
-                ReleaseNoteLine(
-                    text = trimmed.removePrefix("# "),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    onOpenUrl = uriHandler::openUri,
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-            }
-
-            trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
                             .padding(start = (listIndent * 12).dp, bottom = 3.dp)
-                ) {
-                    Text(
-                        text = "•",
-                        modifier = Modifier.padding(end = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    ReleaseNoteLine(
-                        text = trimmed.drop(2),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        onOpenUrl = uriHandler::openUri,
-                    )
+                    ) {
+                        Text(
+                            text = "•",
+                            modifier = Modifier.padding(end = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        ReleaseNoteLine(
+                            text = trimmed.drop(2),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            onOpenUrl = onOpenUrl,
+                        )
+                    }
                 }
-            }
 
-            trimmed.matches(Regex("""\d+\.\s+.*""")) -> {
-                val marker = trimmed.substringBefore(" ") + " "
-                val body = trimmed.substringAfter(" ", "")
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
+                trimmed.matches(Regex("""\d+\.\s+.*""")) -> {
+                    val marker = trimmed.substringBefore(" ") + " "
+                    val body = trimmed.substringAfter(" ", "")
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
                             .padding(start = (listIndent * 12).dp, bottom = 3.dp)
-                ) {
-                    Text(
-                        text = marker,
-                        modifier = Modifier.padding(end = 5.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    ) {
+                        Text(
+                            text = marker,
+                            modifier = Modifier.padding(end = 5.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        ReleaseNoteLine(
+                            text = body,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            onOpenUrl = onOpenUrl,
+                        )
+                    }
+                }
+
+                else -> {
                     ReleaseNoteLine(
-                        text = body,
-                        modifier = Modifier.weight(1f),
+                        text = trimmed,
+                        modifier = Modifier.padding(bottom = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
-                        onOpenUrl = uriHandler::openUri,
+                        onOpenUrl = onOpenUrl,
                     )
                 }
-            }
-
-            else -> {
-                ReleaseNoteLine(
-                    text = trimmed,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    onOpenUrl = uriHandler::openUri,
-                )
             }
         }
     }

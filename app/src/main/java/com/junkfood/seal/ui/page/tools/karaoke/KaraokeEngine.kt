@@ -341,14 +341,33 @@ object KaraokeEngine {
                 ?: throw IOException("Unable to inspect available device memory")
         val memoryInfo = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(memoryInfo)
-        val minimumBytes = 900L * 1024L * 1024L +
+
+        // Native ONNX allocations need system RAM; the full decoded stereo track lives in the
+        // app heap. Check both pools before FFmpeg creates the intermediate WAV.
+        val minimumSystemBytes = 900L * 1024L * 1024L +
             (durationSeconds / 60.0 * 24.0 * 1024.0 * 1024.0).toLong()
-        if (memoryInfo.lowMemory || memoryInfo.availMem < minimumBytes) {
+        if (memoryInfo.lowMemory || memoryInfo.availMem < minimumSystemBytes) {
             val availableMb = memoryInfo.availMem / (1024L * 1024L)
-            val requiredMb = minimumBytes / (1024L * 1024L)
+            val requiredMb = minimumSystemBytes / (1024L * 1024L)
             throw IOException(
-                "Not enough free memory for AI separation (about $requiredMb MB recommended; " +
+                "Not enough free system memory for AI separation (about $requiredMb MB recommended; " +
                     "$availableMb MB currently available). Close other apps or use Standard mode."
+            )
+        }
+
+        val runtime = Runtime.getRuntime()
+        val usedHeapBytes = runtime.totalMemory() - runtime.freeMemory()
+        val availableHeapBytes = (runtime.maxMemory() - usedHeapBytes).coerceAtLeast(0L)
+        val estimatedFrames = kotlin.math.ceil(durationSeconds * DEMUCS_SAMPLE_RATE).toLong()
+        val decodedTrackBytes = estimatedFrames * 2L * Float.SIZE_BYTES
+        val modelWorkingHeadroomBytes = 128L * 1024L * 1024L
+        val minimumHeapBytes = decodedTrackBytes + modelWorkingHeadroomBytes
+        if (availableHeapBytes < minimumHeapBytes) {
+            val availableMb = availableHeapBytes / (1024L * 1024L)
+            val requiredMb = minimumHeapBytes / (1024L * 1024L)
+            throw IOException(
+                "Not enough application heap for this AI track (about $requiredMb MB free heap " +
+                    "recommended; $availableMb MB currently available). Use a shorter track or Standard mode."
             )
         }
     }
