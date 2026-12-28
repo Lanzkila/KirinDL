@@ -70,14 +70,14 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Stereo center-channel processing",
+                    "Stereo center processing",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "Instrumental mode reduces centered sound by subtracting the left and right channels. " +
-                        "Vocal focus extracts the mono center mix. This is not AI stem separation: " +
-                        "results depend on the stereo mix, and mono files cannot be separated this way.",
+                    "Instrumental mode lowers the stereo Mid (center) signal while retaining stereo output. " +
+                        "Instruments mixed in the center can also become quieter. Vocal focus duplicates the " +
+                        "center mix into stereo. This is not AI stem separation and cannot remove every vocal cleanly.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -101,6 +101,11 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                     selected = state.mode,
                     enabled = !state.isRunning,
                     onSelected = viewModel::setMode,
+                )
+                SeparatorFormatDropdown(
+                    selected = state.format,
+                    enabled = !state.isRunning,
+                    onSelected = viewModel::setFormat,
                 )
                 Text(
                     "Output: " + ConverterPreferences.karaokeDirectory().absolutePath,
@@ -153,6 +158,38 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                     ) {
                         Text("Process audio")
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeparatorFormatDropdown(
+    selected: VocalOutputFormat,
+    enabled: Boolean,
+    onSelected: (VocalOutputFormat) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text("Output format", style = MaterialTheme.typography.labelMedium)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(selected.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                VocalOutputFormat.entries.forEach { format ->
+                    DropdownMenuItem(
+                        text = { Text(format.label) },
+                        onClick = {
+                            expanded = false
+                            onSelected(format)
+                        },
+                    )
                 }
             }
         }
