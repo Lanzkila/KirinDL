@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,8 +48,11 @@ internal fun HomeDownloadPreviewCard(
     task: Task,
     state: Task.State,
     onClick: () -> Unit,
+    clearableDownloadCount: Int,
+    onClearAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showClearAllDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val downloadState = state.downloadState
     val progressValue = when (downloadState) {
         is Task.DownloadState.Running -> downloadState.progress
@@ -203,6 +209,41 @@ internal fun HomeDownloadPreviewCard(
                     )
                 }
             }
+
+            if (clearableDownloadCount > 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = { showClearAllDialog = true }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(" Clear All")
+                    }
+                }
+            }
         }
+    }
+
+    if (showClearAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearAllDialog = false },
+            title = { Text("Clear all active downloads?") },
+            text = {
+                Text(
+                    "This stops and removes $clearableDownloadCount active, queued, paused or failed tasks. Downloaded files and download history are kept."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearAllDialog = false
+                        onClearAll()
+                    }
+                ) { Text("Clear All") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllDialog = false }) { Text("Cancel") }
+            },
+        )
     }
 }
