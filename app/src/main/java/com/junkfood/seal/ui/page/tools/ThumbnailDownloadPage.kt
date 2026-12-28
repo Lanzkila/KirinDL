@@ -251,6 +251,7 @@ fun ThumbnailDownloadPage(
                     Spacer(Modifier.height(16.dp))
                     DownloadActionRow(
                         palette = palette,
+                        gradientBrush = gradientBrush,
                         isDownloading = state.isDownloading,
                         onDownloadHere = { viewModel.downloadThumbnail() },
                     )
@@ -868,6 +869,7 @@ private fun SummaryRow(palette: ToolPalette, label: String, value: String) {
 @Composable
 private fun DownloadActionRow(
     palette: ToolPalette,
+    gradientBrush: Brush,
     isDownloading: Boolean,
     onDownloadHere: () -> Unit,
 ) {
