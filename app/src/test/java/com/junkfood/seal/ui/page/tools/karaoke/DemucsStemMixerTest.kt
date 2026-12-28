@@ -5,6 +5,7 @@ import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DemucsStemMixerTest {
@@ -23,7 +24,7 @@ class DemucsStemMixerTest {
         assertThrows(IOException::class.java) {
             DemucsStemMixer.resolveIndices(listOf("drums", "bass", "other"))
         }
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(IOException::class.java) {
             DemucsStemMixer.resolveIndices(listOf("vocals"))
         }
     }
@@ -80,7 +81,7 @@ class DemucsStemMixerTest {
             )
             val codecIndex = command.indexOf("-c:a")
             assertEquals(format.encoder, command[codecIndex + 1])
-            format.encoderOptions.forEach { option -> assertEquals(true, command.contains(option)) }
+            format.encoderOptions.forEach { option -> assertTrue(command.contains(option)) }
             assertEquals(File("result.${format.extension}").absolutePath, command.last())
         }
     }
