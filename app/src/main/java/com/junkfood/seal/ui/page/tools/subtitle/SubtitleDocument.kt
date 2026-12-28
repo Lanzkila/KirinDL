@@ -114,6 +114,151 @@ internal object SubtitleDocument {
         }
     }
 
+    fun convertFormat(
+        content: String,
+        sourceFormat: SubtitleFormat,
+        targetFormat: SubtitleFormat,
+    ): String {
+        if (sourceFormat == targetFormat || content.isBlank()) return content
+
+        val cues = when (sourceFormat) {
+            SubtitleFormat.SRT, SubtitleFormat.VTT -> parseTimedCues(content)
+            SubtitleFormat.ASS, SubtitleFormat.SSA -> parseAssCues(content)
+        }
+        if (cues.isEmpty()) {
+            throw IllegalArgumentException(
+                "No valid subtitle cues could be converted from \${sourceFormat.extension.uppercase(Locale.ROOT)}."
+            )
+        }
+
+        return when (targetFormat) {
+            SubtitleFormat.SRT -> cues.mapIndexed { index, cue ->
+                "\${index + 1}\\n" +
+                    "\${formatClock(cue.startMs, includeHours = true, separator = ",")} --> " +
+                    "\${formatClock(cue.endMs, includeHours = true, separator = ",")}\\n" +
+                    cue.text
+            }.joinToString("\\n\\n") + "\\n"
+
+            SubtitleFormat.VTT -> "WEBVTT\\n\\n" + cues.joinToString("\\n\\n") { cue ->
+                "\${formatClock(cue.startMs, includeHours = true, separator = ".")} --> " +
+                    "\${formatClock(cue.endMs, includeHours = true, separator = ".")}\\n" +
+                    cue.text
+            } + "\\n"
+
+            SubtitleFormat.ASS -> createAssDocument(cues, useAdvancedFormat = true)
+            SubtitleFormat.SSA -> createAssDocument(cues, useAdvancedFormat = false)
+        }
+    }
+
+    private data class SubtitleCue(
+        val startMs: Long,
+        val endMs: Long,
+        val text: String,
+    )
+
+    private fun parseTimedCues(content: String): List<SubtitleCue> {
+        val lines = content.replace("\\r\\n", "\\n").replace('\\r', '\\n').split('\\n')
+        val cues = ArrayList<SubtitleCue>()
+        var lineIndex = 0
+
+        while (lineIndex < lines.size) {
+            val match = timedCuePattern.matchEntire(lines[lineIndex])
+            if (match == null) {
+                lineIndex++
+                continue
+            }
+
+            val startMs = parseClock(match.groupValues[2], match.groupValues[4])
+            val endMs = parseClock(match.groupValues[6], match.groupValues[8])
+            val cueLines = ArrayList<String>()
+            lineIndex++
+
+            while (lineIndex < lines.size && lines[lineIndex].isNotBlank()) {
+                cueLines += lines[lineIndex]
+                lineIndex++
+            }
+            while (lineIndex < lines.size && lines[lineIndex].isBlank()) {
+                lineIndex++
+            }
+
+            if (startMs != null && endMs != null && endMs >= startMs) {
+                cues += SubtitleCue(
+                    startMs = startMs,
+                    endMs = endMs,
+                    text = cueLines.joinToString("\\n"),
+                )
+            }
+        }
+        return cues
+    }
+
+    private fun parseAssCues(content: String): List<SubtitleCue> {
+        val fields = eventFormatFields(content)
+        val startIndex = fields.indexOfFirst { it.equals("Start", ignoreCase = true) }
+        val endIndex = fields.indexOfFirst { it.equals("End", ignoreCase = true) }
+        val textIndex = fields.indexOfFirst { it.equals("Text", ignoreCase = true) }
+        if (startIndex < 0 || endIndex < 0 || textIndex < 0) return emptyList()
+
+        return assDialoguePattern.findAll(content).mapNotNull { match ->
+            val parsed = parseAssDialogue(match.value, fields, startIndex, endIndex) ?: return@mapNotNull null
+            val values = parsed.second
+            val start = parseAssTime(values[startIndex].trim()) ?: return@mapNotNull null
+            val end = parseAssTime(values[endIndex].trim()) ?: return@mapNotNull null
+            if (end < start) return@mapNotNull null
+
+            SubtitleCue(
+                startMs = start,
+                endMs = end,
+                text = values[textIndex]
+                    .replace(Regex("""\\{\\\\[^}]*}"""), "")
+                    .replace("\\\\N", "\\n")
+                    .replace("\\\\n", "\\n")
+                    .replace("\\\\h", " "),
+            )
+        }.toList()
+    }
+
+    private fun createAssDocument(cues: List<SubtitleCue>, useAdvancedFormat: Boolean): String {
+        val styleSection = if (useAdvancedFormat) {
+            """
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+            Style: Default,Arial,48,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,10,10,30,1
+            """.trimIndent()
+        } else {
+            """
+            [V4 Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, TertiaryColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, AlphaLevel, Encoding
+            Style: Default,Arial,48,16777215,65535,0,0,0,0,1,2,1,2,10,10,30,0,1
+            """.trimIndent()
+        }
+        val scriptType = if (useAdvancedFormat) "v4.00+" else "v4.00"
+        val dialogues = cues.joinToString("\\n") { cue ->
+            val start = formatAssTime(cue.startMs)
+            val end = formatAssTime(cue.endMs)
+            val text = cue.text
+                .replace("\\r\\n", "\\n")
+                .replace('\\r', '\\n')
+                .replace("\\n", "\\\\N")
+            "Dialogue: 0,\$start,\$end,Default,,0,0,0,,\$text"
+        }
+
+        return """
+            [Script Info]
+            ; Generated by KirinDL Subtitle Editor
+            ScriptType: \$scriptType
+            PlayResX: 1920
+            PlayResY: 1080
+            ScaledBorderAndShadow: yes
+
+            \$styleSection
+
+            [Events]
+            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+            \$dialogues
+        """.trimIndent() + "\\n"
+    }
+
     private fun shiftAssTimestamps(content: String, offsetMs: Long): SubtitleShiftResult {
         val fields = eventFormatFields(content)
         val startIndex = fields.indexOfFirst { it.equals("Start", ignoreCase = true) }
