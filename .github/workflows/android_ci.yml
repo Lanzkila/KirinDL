@@ -65,6 +65,17 @@ jobs:
           end
           RUBY
 
+      - name: Generate canonical Ktfmt formatting for app Gradle script
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:ktfmtFormatScripts --stacktrace --no-daemon --no-configuration-cache
+          echo "KTFMT_APP_GRADLE_DIFF_BEGIN"
+          git diff --no-color -- app/build.gradle.kts
+          echo "KTFMT_APP_GRADLE_CONTENT_BEGIN"
+          cat app/build.gradle.kts
+          echo "KTFMT_APP_GRADLE_CONTENT_END"
+
       - name: Check Kotlin formatting
         run: ./gradlew :app:ktfmtCheck --stacktrace --no-daemon --no-configuration-cache
 
