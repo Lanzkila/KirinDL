@@ -2,7 +2,6 @@ package com.junkfood.seal.ui.page.tools.karaoke
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,12 +48,6 @@ class VocalSeparatorViewModel {
 
     fun setEngine(engine: VocalSeparatorEngine) {
         if (state.value.isRunning) return
-        if (engine == VocalSeparatorEngine.AI_DEMUCS && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            mutableState.update {
-                it.copy(errorMessage = "AI Demucs requires Android 8.0 or newer.")
-            }
-            return
-        }
         mutableState.update {
             it.copy(engine = engine, outputPath = null, errorMessage = null, progress = null, stage = "Ready")
         }
@@ -106,9 +99,6 @@ class VocalSeparatorViewModel {
                             onProgress,
                         )
                     VocalSeparatorEngine.AI_DEMUCS -> {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                            throw IllegalStateException("AI Demucs requires Android 8.0 or newer.")
-                        }
                         KaraokeEngine.separateWithDemucs(
                             context.applicationContext,
                             input,
