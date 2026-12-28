@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -70,3 +70,80 @@ jobs:
 
       - name: Compile Generic Debug
         run: ./gradlew assembleGenericDebug --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Assemble Generic Release APK variants
+        run: ./gradlew assembleGenericRelease --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Verify all Release APK sizes and package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          export KIRIN_AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
+
+          python - <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          version_source = Path("buildSrc/src/main/kotlin/Version.kt").read_text(encoding="utf-8")
+          match = re.search(
+              r"Version\\.Stable\\(versionMajor\\s*=\\s*(\\d+),\\s*"
+              r"versionMinor\\s*=\\s*(\\d+),\\s*"
+              r"versionPatch\\s*=\\s*(\\d+)(?:,\\s*versionBuild\\s*=\\s*(\\d+))?",
+              version_source,
+          )
+          if not match:
+              raise SystemExit("Could not determine the stable app version from Version.kt")
+
+          major, minor, patch, build = match.groups()
+          version = f"{major}.{minor}.{patch}" + (f".{build}" if build and int(build) > 0 else "")
+          apk_dir = Path("app/build/outputs/apk/generic/release")
+          variants = ("universal", "arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+          aapt = os.environ["KIRIN_AAPT"]
+          maximum_bytes = 500_000_000
+
+          for variant in variants:
+              apk = apk_dir / f"KirinDL-{version}-{variant}.apk"
+              if not apk.is_file():
+                  raise SystemExit(f"Missing Release APK: {apk}")
+
+              size = apk.stat().st_size
+              if size <= 0 or size > maximum_bytes:
+                  raise SystemExit(
+                      f"{apk.name} has invalid size {size} bytes; limit is {maximum_bytes} bytes"
+                  )
+
+              badging = subprocess.run(
+                  [aapt, "dump", "badging", str(apk)],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              ).stdout
+              package_line = next(
+                  (line for line in badging.splitlines() if line.startswith("package:")),
+                  "",
+              )
+              package_match = re.search(r"name='([^']+)'", package_line)
+              version_match = re.search(r"versionName='([^']+)'", package_line)
+              package_name = package_match.group(1) if package_match else ""
+              apk_version = version_match.group(1) if version_match else ""
+
+              if package_name != "com.kirin.downloader":
+                  raise SystemExit(f"{apk.name} has unexpected package ID: {package_name!r}")
+              if apk_version != version:
+                  raise SystemExit(
+                      f"{apk.name} has version {apk_version!r}; expected {version!r}"
+                  )
+
+              print(f"PASS: {apk.name} · {size} bytes · {package_name} · v{apk_version}")
+
+          actual = {path.name for path in apk_dir.glob("KirinDL-*.apk")}
+          expected = {f"KirinDL-{version}-{variant}.apk" for variant in variants}
+          if actual != expected:
+              raise SystemExit(
+                  "Unexpected Release APK set: "
+                  f"missing={sorted(expected - actual)}, extra={sorted(actual - expected)}"
+              )
+          PY
