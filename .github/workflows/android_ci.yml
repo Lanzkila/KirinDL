@@ -65,22 +65,40 @@ jobs:
           end
           RUBY
 
-      - name: Generate canonical Ktfmt formatting for app Gradle script
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./gradlew :app:ktfmtFormatScripts --stacktrace --no-daemon --no-configuration-cache
-          echo "KTFMT_APP_GRADLE_DIFF_BEGIN"
-          git diff --no-color -- app/build.gradle.kts
-          echo "KTFMT_APP_GRADLE_CONTENT_BEGIN"
-          cat app/build.gradle.kts
-          echo "KTFMT_APP_GRADLE_CONTENT_END"
-
       - name: Check Kotlin formatting
         run: ./gradlew :app:ktfmtCheck --stacktrace --no-daemon --no-configuration-cache
 
       - name: Run Android Lint
         run: ./gradlew :app:lintGenericDebug --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Print complete Android Lint errors
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="app/build/intermediates/lint_intermediate_text_report/genericDebug/lintReportGenericDebug/lint-results-genericDebug.txt"
+          if [[ ! -f "$REPORT" ]]; then
+            echo "::warning::Android Lint text report was not generated at $REPORT"
+            find app/build -type f \\( -name 'lint-results-*.txt' -o -name 'lint-results-*.html' \\) -print || true
+            exit 0
+          fi
+
+          echo "Complete Android Lint error list:"
+          if ! grep -n "Error:" "$REPORT"; then
+            echo "No Error markers found. First 160 report lines:"
+            sed -n '1,160p' "$REPORT"
+          fi
+
+      - name: Upload Android Lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kirindl-android-lint-report
+          path: |
+            app/build/intermediates/lint_intermediate_text_report/genericDebug/lintReportGenericDebug/lint-results-genericDebug.txt
+            app/build/reports/lint-results-genericDebug.html
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Run Generic Debug Unit Tests
         run: ./gradlew testGenericDebugUnitTest --stacktrace --no-daemon --no-configuration-cache
