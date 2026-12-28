@@ -37,3 +37,6 @@ KirinDL Roadmap
 - [DONE] Add a dedicated main-branch trigger and manual fallback for replacing an existing release without creating a new GitHub Release.
 - [WIP] Rebuild and verify all five release APK variants (Universal, ARM64-v8a, ARMv7, x86 and x86_64), including their package/version/versionCode and matching signing identities.
 - [WIP] Replace all five APK assets together, regenerate and verify SHA256SUMS.txt, and preserve full rollback copies, the existing release channel, release notes and other release metadata.
+
+[WIP] Settings Icon Clarity
+- [WIP] Use a distinct Apps grid icon for App Icon settings while retaining the Palette icon for Look & Feel.
