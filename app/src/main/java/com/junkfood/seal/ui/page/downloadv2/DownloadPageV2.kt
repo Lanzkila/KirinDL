@@ -328,7 +328,9 @@ fun DownloadPageV2(
                 TextButton(
                     onClick = {
                         pendingCancelTask = null
-                        downloader.cancel(taskToConfirm)
+                        if (downloader.getTaskStateMap().containsKey(taskToConfirm)) {
+                            downloader.cancel(taskToConfirm)
+                        }
                     },
                 ) { Text("Cancel Download") }
             },
