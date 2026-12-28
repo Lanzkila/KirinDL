@@ -401,7 +401,7 @@ private fun ExportSection(
             ) {
                 Text(
                     stringResource(R.string.export_as_json),
-                    color = Color.White,
+                    color = palette.onPrimary,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                 )

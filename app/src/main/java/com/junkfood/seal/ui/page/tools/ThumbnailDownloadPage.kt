@@ -80,6 +80,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -114,6 +115,7 @@ fun ThumbnailDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
+    val gradientBrush = rememberToolGradientBrush()
     val scope = rememberCoroutineScope()
     val pageScrollState = rememberScrollState()
 
@@ -250,6 +252,7 @@ fun ThumbnailDownloadPage(
                     Spacer(Modifier.height(16.dp))
                     DownloadActionRow(
                         palette = palette,
+                        gradientBrush = gradientBrush,
                         isDownloading = state.isDownloading,
                         onDownloadHere = { viewModel.downloadThumbnail() },
                     )
@@ -396,12 +399,12 @@ private fun ThumbnailUrlInputCard(
                     Icons.Outlined.ContentPaste,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Color.White,
+                    tint = palette.onPrimary,
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.paste),
-                    color = Color.White,
+                    color = palette.onPrimary,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
@@ -867,6 +870,7 @@ private fun SummaryRow(palette: ToolPalette, label: String, value: String) {
 @Composable
 private fun DownloadActionRow(
     palette: ToolPalette,
+    gradientBrush: Brush,
     isDownloading: Boolean,
     onDownloadHere: () -> Unit,
 ) {
@@ -891,7 +895,7 @@ private fun DownloadActionRow(
                     .clip(RoundedCornerShape(12.dp))
                     .then(
                         if (isDownloading) Modifier.background(palette.surfaceVariant)
-                        else Modifier.background(ToolGradientBrush)
+                        else Modifier.background(gradientBrush)
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -907,14 +911,14 @@ private fun DownloadActionRow(
                             Icons.Outlined.CloudDownload,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = Color.White,
+                            tint = palette.onPrimary,
                         )
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = if (isDownloading) stringResource(R.string.downloading_thumbnail)
                         else stringResource(R.string.download_thumbnail),
-                        color = if (isDownloading) palette.textSecondary else Color.White,
+                        color = if (isDownloading) palette.textSecondary else palette.onPrimary,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

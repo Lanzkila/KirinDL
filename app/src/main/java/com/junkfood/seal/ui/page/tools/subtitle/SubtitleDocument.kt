@@ -31,7 +31,7 @@ internal object SubtitleDocument {
     private val timedCuePattern = Regex(
         """(?m)^(\s*)((?:\d{1,2}:)?\d{2}:\d{2})([,.])(\d{3})(\s*-->\s*)((?:\d{1,2}:)?\d{2}:\d{2})([,.])(\d{3})([^\n]*)$"""
     )
-    private val assDialoguePattern = Regex("""(?mi)^Dialogue:[^\r\n]*""")
+    private val assDialoguePattern = Regex("""(?mi)^[ \t]*Dialogue:[^\r\n]*""")
     private val assTimePattern = Regex("""^(\d+):(\d{2}):(\d{2})\.(\d{2})$""")
 
     fun validate(content: String, format: SubtitleFormat): SubtitleValidation {
@@ -110,7 +110,152 @@ internal object SubtitleDocument {
                 val header = if (base.isEmpty()) "WEBVTT\n\n" else "$base$separator"
                 "${header}00:00:00.000 --> 00:00:03.000\nNew subtitle"
             }
-            SubtitleFormat.ASS, SubtitleFormat.SSA -> appendAssCue(base)
+            SubtitleFormat.ASS, SubtitleFormat.SSA -> appendAssCue(base, format)
+        }
+    }
+
+    fun convertFormat(
+        content: String,
+        sourceFormat: SubtitleFormat,
+        targetFormat: SubtitleFormat,
+    ): String {
+        if (sourceFormat == targetFormat || content.isBlank()) return content
+
+        val cues = when (sourceFormat) {
+            SubtitleFormat.SRT, SubtitleFormat.VTT -> parseTimedCues(content)
+            SubtitleFormat.ASS, SubtitleFormat.SSA -> parseAssCues(content)
+        }
+        if (cues.isEmpty()) {
+            throw IllegalArgumentException(
+                "No valid subtitle cues could be converted from ${sourceFormat.extension.uppercase(Locale.ROOT)}."
+            )
+        }
+
+        return when (targetFormat) {
+            SubtitleFormat.SRT -> cues.mapIndexed { index, cue ->
+                "${index + 1}\n" +
+                    "${formatClock(cue.startMs, includeHours = true, separator = ",")} --> ${formatClock(cue.endMs, includeHours = true, separator = ",")}\n" +
+                    cue.text
+            }.joinToString("\n\n") + "\n"
+
+            SubtitleFormat.VTT -> "WEBVTT\n\n" + cues.joinToString("\n\n") { cue ->
+                "${formatClock(cue.startMs, includeHours = true, separator = ".")} --> ${formatClock(cue.endMs, includeHours = true, separator = ".")}\n" +
+                    cue.text
+            } + "\n"
+
+            SubtitleFormat.ASS -> createAssDocument(cues, useAdvancedFormat = true)
+            SubtitleFormat.SSA -> createAssDocument(cues, useAdvancedFormat = false)
+        }
+    }
+
+    private data class SubtitleCue(
+        val startMs: Long,
+        val endMs: Long,
+        val text: String,
+    )
+
+    private fun parseTimedCues(content: String): List<SubtitleCue> {
+        val lines = content.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+        val cues = ArrayList<SubtitleCue>()
+        var lineIndex = 0
+
+        while (lineIndex < lines.size) {
+            val match = timedCuePattern.matchEntire(lines[lineIndex])
+            if (match == null) {
+                lineIndex++
+                continue
+            }
+
+            val startMs = parseClock(match.groupValues[2], match.groupValues[4])
+            val endMs = parseClock(match.groupValues[6], match.groupValues[8])
+            val cueLines = ArrayList<String>()
+            lineIndex++
+
+            while (lineIndex < lines.size && lines[lineIndex].isNotBlank()) {
+                cueLines += lines[lineIndex]
+                lineIndex++
+            }
+            while (lineIndex < lines.size && lines[lineIndex].isBlank()) {
+                lineIndex++
+            }
+
+            if (startMs != null && endMs != null && endMs >= startMs) {
+                cues += SubtitleCue(
+                    startMs = startMs,
+                    endMs = endMs,
+                    text = cueLines.joinToString("\n"),
+                )
+            }
+        }
+        return cues
+    }
+
+    private fun parseAssCues(content: String): List<SubtitleCue> {
+        val fields = eventFormatFields(content)
+        val startIndex = fields.indexOfFirst { it.equals("Start", ignoreCase = true) }
+        val endIndex = fields.indexOfFirst { it.equals("End", ignoreCase = true) }
+        val textIndex = fields.indexOfFirst { it.equals("Text", ignoreCase = true) }
+        if (startIndex < 0 || endIndex < 0 || textIndex < 0) return emptyList()
+
+        return assDialoguePattern.findAll(content).mapNotNull { match ->
+            val parsed = parseAssDialogue(match.value, fields, startIndex, endIndex) ?: return@mapNotNull null
+            val values = parsed.second
+            val start = parseAssTime(values[startIndex].trim()) ?: return@mapNotNull null
+            val end = parseAssTime(values[endIndex].trim()) ?: return@mapNotNull null
+            if (end < start) return@mapNotNull null
+
+            SubtitleCue(
+                startMs = start,
+                endMs = end,
+                text = values[textIndex]
+                    .replace(Regex("""\{\\[^}]*}"""), "")
+                    .replace("\\N", "\n")
+                    .replace("\\n", "\n")
+                    .replace("\\h", " "),
+            )
+        }.toList()
+    }
+
+    private fun createAssDocument(cues: List<SubtitleCue>, useAdvancedFormat: Boolean): String {
+        val styleSection = if (useAdvancedFormat) {
+            """
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+            Style: Default,Arial,48,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,10,10,30,1
+            """.trimIndent()
+        } else {
+            """
+            [V4 Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, TertiaryColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, AlphaLevel, Encoding
+            Style: Default,Arial,48,16777215,65535,0,0,0,0,1,2,1,2,10,10,30,0,1
+            """.trimIndent()
+        }
+        val scriptType = if (useAdvancedFormat) "v4.00+" else "v4.00"
+        val eventField = if (useAdvancedFormat) "Layer" else "Marked"
+        val dialogueMarker = if (useAdvancedFormat) "0" else "Marked=0"
+        val dialogues = cues.joinToString("\n") { cue ->
+            val start = formatAssTime(cue.startMs)
+            val end = formatAssTime(cue.endMs)
+            val text = cue.text
+                .replace("\r\n", "\n")
+                .replace('\r', '\n')
+                .replace("\n", "\\N")
+            "Dialogue: $dialogueMarker,$start,$end,Default,,0,0,0,,$text"
+        }
+
+        return buildString {
+            appendLine("[Script Info]")
+            appendLine("; Generated by KirinDL Subtitle Editor")
+            appendLine("ScriptType: $scriptType")
+            appendLine("PlayResX: 1920")
+            appendLine("PlayResY: 1080")
+            appendLine("ScaledBorderAndShadow: yes")
+            appendLine()
+            appendLine(styleSection)
+            appendLine()
+            appendLine("[Events]")
+            appendLine("Format: $eventField, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text")
+            if (dialogues.isNotEmpty()) appendLine(dialogues)
         }
     }
 
@@ -165,15 +310,30 @@ internal object SubtitleDocument {
         return formatLine.split(',').map(String::trim).filter(String::isNotEmpty)
     }
 
-    private fun appendAssCue(content: String): String {
+    private fun appendAssCue(content: String, format: SubtitleFormat): String {
         val fields = eventFormatFields(content)
         if (fields.isEmpty()) {
-            val fallback = "Dialogue: 0,0:00:00.00,0:00:03.00,Default,,0,0,0,,New subtitle"
-            return if (content.isEmpty()) fallback else "$content\n$fallback"
+            if (content.isEmpty()) {
+                return createAssDocument(
+                    cues = listOf(SubtitleCue(0L, 3_000L, "New subtitle")),
+                    useAdvancedFormat = format == SubtitleFormat.ASS,
+                )
+            }
+            throw IllegalArgumentException("The ASS/SSA Events Format line is missing.")
         }
+
+        val startIndex = fields.indexOfFirst { it.equals("Start", ignoreCase = true) }
+        val endIndex = fields.indexOfFirst { it.equals("End", ignoreCase = true) }
+        val textIndex = fields.indexOfFirst { it.equals("Text", ignoreCase = true) }
+        if (startIndex < 0 || endIndex < 0 || textIndex < 0) {
+            throw IllegalArgumentException("The ASS/SSA Events Format must include Start, End and Text fields.")
+        }
+
         val values = fields.map { field ->
             when (field.lowercase(Locale.ROOT)) {
-                "layer", "marked", "marginl", "marginr", "marginv" -> "0"
+                "layer" -> "0"
+                "marked" -> "Marked=0"
+                "marginl", "marginr", "marginv" -> "0"
                 "start" -> "0:00:00.00"
                 "end" -> "0:00:03.00"
                 "style" -> "Default"
@@ -181,7 +341,7 @@ internal object SubtitleDocument {
                 else -> ""
             }
         }
-        val line = "Dialogue: ${values.joinToString(",")}"
+        val line = "Dialogue: " + values.joinToString(",")
         return if (content.isEmpty()) line else "$content\n$line"
     }
 

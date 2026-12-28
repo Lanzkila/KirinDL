@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -64,6 +65,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -73,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -90,9 +93,6 @@ import com.junkfood.seal.R
 import com.junkfood.seal.database.objects.SavedCommentSet
 import com.junkfood.seal.ui.common.AsyncImageImpl
 import com.junkfood.seal.ui.component.BackButton
-import com.junkfood.seal.ui.component.ConfirmButton
-import com.junkfood.seal.ui.component.DismissButton
-import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.util.makeToast
 import org.koin.androidx.compose.koinViewModel
 
@@ -109,6 +109,7 @@ fun CommentDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
+    val gradientBrush = rememberToolGradientBrush()
 
     val state by viewModel.viewStateFlow.collectAsStateWithLifecycle()
     val savedCommentSets by viewModel.savedCommentSetsFlow.collectAsStateWithLifecycle()
@@ -168,6 +169,7 @@ fun CommentDownloadPage(
 
             CommentUrlInputCard(
                 palette = palette,
+                gradientBrush = gradientBrush,
                 url = state.url,
                 isLoading = state.isLoading,
                 fetchLimit = state.fetchLimit,
@@ -324,38 +326,59 @@ fun CommentDownloadPage(
     }
 
     pendingDeleteId?.let { id ->
-        SealDialog(
+        AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            icon = { Icon(Icons.Outlined.Chat, null, tint = palette.primary) },
             title = { Text(stringResource(R.string.delete_saved_comments)) },
-            text = { Text(stringResource(R.string.delete_saved_comments_msg)) },
+            text = {
+                Text(stringResource(R.string.delete_saved_comments_msg), color = palette.textSecondary)
+            },
             confirmButton = {
-                ConfirmButton {
+                TextButton(onClick = {
                     viewModel.deleteSavedCommentSetById(id)
                     pendingDeleteId = null
+                }) {
+                    Text("Delete", color = palette.error)
                 }
             },
-            dismissButton = { DismissButton { pendingDeleteId = null } },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) {
+                    Text("Cancel", color = palette.primary)
+                }
+            },
+            containerColor = palette.surface,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
         )
     }
 
     if (showBulkDeleteDialog) {
-        SealDialog(
+        AlertDialog(
             onDismissRequest = { showBulkDeleteDialog = false },
-            icon = { Icon(Icons.Outlined.Delete, null, tint = palette.error) },
             title = { Text(stringResource(R.string.delete_selected_comments)) },
             text = {
-                Text(stringResource(R.string.delete_selected_comments_msg).format(selectedIds.size))
+                Text(
+                    stringResource(R.string.delete_selected_comments_msg).format(selectedIds.size),
+                    color = palette.textSecondary,
+                )
             },
             confirmButton = {
-                ConfirmButton {
+                TextButton(onClick = {
                     viewModel.deleteSavedCommentSets(selectedIds.toSet())
                     selectedIds.clear()
                     isSelectionMode = false
                     showBulkDeleteDialog = false
+                }) {
+                    Text("Delete", color = palette.error)
                 }
             },
-            dismissButton = { DismissButton { showBulkDeleteDialog = false } },
+            dismissButton = {
+                TextButton(onClick = { showBulkDeleteDialog = false }) {
+                    Text("Cancel", color = palette.primary)
+                }
+            },
+            containerColor = palette.surface,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
         )
     }
 }
@@ -363,6 +386,7 @@ fun CommentDownloadPage(
 @Composable
 private fun CommentUrlInputCard(
     palette: ToolPalette,
+    gradientBrush: Brush,
     url: String,
     isLoading: Boolean,
     fetchLimit: CommentFetchLimit,
@@ -544,7 +568,7 @@ private fun CommentUrlInputCard(
                             .clip(RoundedCornerShape(12.dp))
                             .then(
                                 if (isLoading) Modifier.background(palette.surfaceVariant)
-                                else Modifier.background(ToolGradientBrush)
+                                else Modifier.background(gradientBrush)
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -560,14 +584,14 @@ private fun CommentUrlInputCard(
                                     Icons.Outlined.Search,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = Color.White,
+                                    tint = palette.onPrimary,
                                 )
                             }
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (isLoading) stringResource(R.string.fetching_comments)
                                 else stringResource(R.string.fetch_comments),
-                                color = if (isLoading) palette.textSecondary else Color.White,
+                                color = if (isLoading) palette.textSecondary else palette.onPrimary,
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

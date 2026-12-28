@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Rework Subtitle Editor and unify tool theming (`1d1ecd14`)
 - ui(karaoke): shorten subtitle export action label (`24cc6f5d`)
 - Bump version to 3.2.9 and simplify subtitle export (`434e0e1e`)
 - Refresh Download Center cards and add interaction controls (`62302db0`)
