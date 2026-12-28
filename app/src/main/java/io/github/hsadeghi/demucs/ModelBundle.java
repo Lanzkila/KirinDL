@@ -18,6 +18,7 @@ import java.util.List;
  * network (ISTFT, cross-fade, denormalisation) is linear, the same answer comes out of blending
  * the raw graph outputs chunk by chunk, which is what {@link Separator} does.
  */
+@androidx.annotation.RequiresApi(26)
 public record ModelBundle(String name, List<Member> members) {
 
     /** One network of a bag, and how much of each stem it contributes. */
