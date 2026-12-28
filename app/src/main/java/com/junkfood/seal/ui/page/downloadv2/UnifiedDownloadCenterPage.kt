@@ -169,6 +169,7 @@ fun UnifiedDownloadCenterPage(
             taskMap.mapNotNull { (task, state) ->
                 val mappedStatus = centerStatus(state.downloadState)
                 if (mappedStatus == CenterStatus.Done) return@mapNotNull null
+                val sourceStyle = mediaSourceStyle(state.viewState.extractorKey, task.url)
                 CenterRecord(
                     id = "media-live:${task.id}",
                     kind = CenterKind.MediaLive,
@@ -180,8 +181,8 @@ fun UnifiedDownloadCenterPage(
                     url = task.url,
                     status = mappedStatus,
                     timestamp = task.timeCreated,
-                    badge = mediaSourceStyle(state.viewState.extractorKey, task.url).badge,
-                    accentColor = mediaSourceStyle(state.viewState.extractorKey, task.url).accentColor,
+                    badge = sourceStyle.badge,
+                    accentColor = sourceStyle.accentColor,
                     thumbnailUrl = state.viewState.thumbnailUrl,
                     task = task,
                     taskState = state,
@@ -193,6 +194,7 @@ fun UnifiedDownloadCenterPage(
     val completedMedia =
         remember(mediaHistory) {
             mediaHistory.take(100).map { info ->
+                val sourceStyle = mediaSourceStyle(info.extractor, info.videoUrl)
                 CenterRecord(
                     id = "media-history:${info.id}",
                     kind = CenterKind.MediaHistory,
@@ -204,9 +206,9 @@ fun UnifiedDownloadCenterPage(
                     url = info.videoUrl,
                     status = CenterStatus.Done,
                     timestamp = if (info.downloadTimeMillis > 0) info.downloadTimeMillis else info.id.toLong(),
-                    badge = mediaSourceStyle(info.extractor, info.videoUrl).badge,
-                    accentColor = mediaSourceStyle(info.extractor, info.videoUrl).accentColor,
-                    thumbnailUrl = info.thumbnailUrl.takeIf(String::isNotBlank),
+                    badge = sourceStyle.badge,
+                    accentColor = sourceStyle.accentColor,
+                    thumbnailUrl = info.thumbnailUrl.takeIf { it.isNotBlank() },
                     mediaHistory = info,
                 )
             }
@@ -973,7 +975,7 @@ private fun mediaSourceStyle(extractor: String, url: String): CenterSourceStyle 
     val source = "$extractor $url".lowercase()
 
     return when {
-        "music.youtube" in source ->
+        "music.youtube" in source || "youtubemusic" in source ->
             CenterSourceStyle("YT Music", Color(0xFFB00020))
         "youtube" in source || "youtu.be" in source ->
             CenterSourceStyle("YouTube", Color(0xFFCC0000))
