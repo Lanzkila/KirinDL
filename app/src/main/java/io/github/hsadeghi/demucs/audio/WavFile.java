@@ -17,6 +17,7 @@ import java.nio.file.StandardOpenOption;
  * {@code ffmpeg -i song.mp3 -ar 44100 -ac 2 song.wav}). Mapping avoids making a second
  * full-size byte-array copy of a long track before decoding its samples to planar floats.
  */
+@androidx.annotation.RequiresApi(26)
 public final class WavFile {
 
     private static final long MAX_MAPPED_FILE_BYTES = Integer.MAX_VALUE;
