@@ -133,6 +133,7 @@ import com.junkfood.seal.ui.theme.SealTheme
 import com.junkfood.seal.util.DownloadUtil
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.QUEUE_BULK_CONFIRM
+import com.junkfood.seal.util.CONFIRM_CANCEL_DOWNLOAD
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.getErrorReport
 import com.junkfood.seal.util.makeToast
@@ -232,6 +233,7 @@ fun DownloadPageV2(
     val uriHandler = LocalUriHandler.current
     val activity = context as? Activity
     var showExitDialog by remember { mutableStateOf(false) }
+    var pendingCancelTask by remember { mutableStateOf<Task?>(null) }
 
     // Top-level queue can still confirm app exit; nested Download Center navigation goes back.
     BackHandler {
@@ -261,7 +263,13 @@ fun DownloadPageV2(
         view.slightHapticFeedback()
         when (action) {
             UiAction.Pause -> downloader.pause(task)
-            UiAction.Cancel -> downloader.cancel(task)
+            UiAction.Cancel -> {
+                if (CONFIRM_CANCEL_DOWNLOAD.getBoolean()) {
+                    pendingCancelTask = task
+                } else {
+                    downloader.cancel(task)
+                }
+            }
             UiAction.Retry -> downloader.restart(task)
             UiAction.Delete -> {
                 scope.launch(Dispatchers.IO) {
@@ -307,6 +315,27 @@ fun DownloadPageV2(
                 // Handled in NewHomePage - no action needed here
             }
         }
+    }
+
+    pendingCancelTask?.let { taskToConfirm ->
+        AlertDialog(
+            onDismissRequest = { pendingCancelTask = null },
+            title = { Text("Cancel this download?") },
+            text = {
+                Text("The current download will stop. Its task record will remain in the queue so you can retry it later.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingCancelTask = null
+                        downloader.cancel(taskToConfirm)
+                    },
+                ) { Text("Cancel Download") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCancelTask = null }) { Text("Keep Downloading") }
+            },
+        )
     }
 
     var preferences by remember {
