@@ -6,8 +6,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +57,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -74,6 +80,8 @@ import com.junkfood.seal.database.objects.DownloadedVideoInfo
 import com.junkfood.seal.download.DownloaderV2
 import com.junkfood.seal.download.Task
 import com.junkfood.seal.download.TransferProgress
+import coil3.compose.AsyncImagePainter
+import com.junkfood.seal.ui.common.AsyncImageImpl
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.util.DatabaseUtil
 import com.junkfood.seal.util.FileUtil
@@ -119,6 +127,8 @@ private data class CenterRecord(
     val status: CenterStatus,
     val timestamp: Long,
     val badge: String,
+    val accentColor: Color = Color(0xFF607D8B),
+    val thumbnailUrl: String? = null,
     val task: Task? = null,
     val taskState: Task.State? = null,
     val mediaHistory: DownloadedVideoInfo? = null,
@@ -170,7 +180,9 @@ fun UnifiedDownloadCenterPage(
                     url = task.url,
                     status = mappedStatus,
                     timestamp = task.timeCreated,
-                    badge = mediaBadge(state.viewState.extractorKey, task.url),
+                    badge = mediaSourceStyle(state.viewState.extractorKey, task.url).badge,
+                    accentColor = mediaSourceStyle(state.viewState.extractorKey, task.url).accentColor,
+                    thumbnailUrl = state.viewState.thumbnailUrl,
                     task = task,
                     taskState = state,
                 )
@@ -192,7 +204,9 @@ fun UnifiedDownloadCenterPage(
                     url = info.videoUrl,
                     status = CenterStatus.Done,
                     timestamp = if (info.downloadTimeMillis > 0) info.downloadTimeMillis else info.id.toLong(),
-                    badge = mediaBadge(info.extractor, info.videoUrl),
+                    badge = mediaSourceStyle(info.extractor, info.videoUrl).badge,
+                    accentColor = mediaSourceStyle(info.extractor, info.videoUrl).accentColor,
+                    thumbnailUrl = info.thumbnailUrl.takeIf(String::isNotBlank),
                     mediaHistory = info,
                 )
             }
@@ -218,6 +232,7 @@ fun UnifiedDownloadCenterPage(
                     status = recordStatus,
                     timestamp = 0L,
                     badge = "Gallery",
+                    accentColor = Color(0xFF7350A8),
                 )
             }
         }
@@ -239,6 +254,7 @@ fun UnifiedDownloadCenterPage(
                     status = if (record.success) CenterStatus.Done else CenterStatus.Failed,
                     timestamp = record.finishedAt,
                     badge = "Gallery",
+                    accentColor = Color(0xFF7350A8),
                     galleryFileCount = record.fileCount,
                 )
             }
@@ -426,7 +442,7 @@ fun UnifiedDownloadCenterPage(
             LazyColumn(
                 modifier = Modifier.widthIn(max = 920.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
             item {
                 CenterFilterPanel(
@@ -682,9 +698,15 @@ private fun CenterRecordCard(
     if (showLog && record.task != null) {
         DownloadLogDialog(record.task.id) { showLog = false }
     }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, record.accentColor.copy(alpha = 0.58f)),
+        colors = CardDefaults.cardColors(
+            containerColor = record.accentColor.copy(alpha = 0.085f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         onClick = {
             when (record.kind) {
                 CenterKind.MediaLive -> onOpenMediaQueue()
@@ -694,40 +716,60 @@ private fun CenterRecordCard(
             }
         },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CenterBadge(record.badge)
-                CenterStatusBadge(record.status, Modifier.padding(start = 8.dp))
-                Spacer(Modifier.weight(1f))
-                if (record.kind == CenterKind.GalleryHistory && record.galleryFileCount > 0) {
-                    Text("${record.galleryFileCount} files", style = MaterialTheme.typography.labelSmall)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                CenterThumbnail(
+                    thumbnailUrl = record.thumbnailUrl,
+                    kind = record.kind,
+                    accentColor = record.accentColor,
+                    modifier = Modifier.width(112.dp),
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CenterBadge(record.badge, record.accentColor)
+                        CenterStatusBadge(record.status, Modifier.padding(start = 6.dp))
+                        Spacer(Modifier.weight(1f))
+                        if (record.kind == CenterKind.GalleryHistory && record.galleryFileCount > 0) {
+                            Text(
+                                "${record.galleryFileCount} files",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    Text(
+                        record.title,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (record.subtitle.isNotBlank()) {
+                        Text(
+                            record.subtitle,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        record.url,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-            Text(
-                record.title,
-                modifier = Modifier.padding(top = 8.dp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (record.subtitle.isNotBlank()) {
-                Text(
-                    record.subtitle,
-                    modifier = Modifier.padding(top = 3.dp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                record.url,
-                modifier = Modifier.padding(top = 3.dp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
 
             if (record.kind == CenterKind.MediaLive) {
                 val downloadState = record.taskState?.downloadState
@@ -736,7 +778,7 @@ private fun CenterRecordCard(
                     val stage = ytDlpExperimentStage(record.task, downloadState)
                     val progress = downloadState.progress
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         Row(
@@ -747,7 +789,7 @@ private fun CenterRecordCard(
                                 stage,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = record.accentColor,
                             )
                             Spacer(Modifier.weight(1f))
                             if (progress >= 0f) {
@@ -762,9 +804,13 @@ private fun CenterRecordCard(
                             LinearProgressIndicator(
                                 progress = { progress.coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
+                                color = record.accentColor,
                             )
                         } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = record.accentColor,
+                            )
                         }
                         if (downloadState.progressText.isNotBlank()) {
                             Text(
@@ -779,7 +825,7 @@ private fun CenterRecordCard(
                 }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.End,
                 ) {
                     when (downloadState) {
@@ -810,13 +856,64 @@ private fun CenterRecordCard(
 }
 
 @Composable
-private fun CenterBadge(text: String) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+private fun CenterThumbnail(
+    thumbnailUrl: String?,
+    kind: CenterKind,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    var imageLoadFailed by remember(thumbnailUrl) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+
+    Box(
+        modifier = modifier
+            .aspectRatio(16f / 9f)
+            .clip(shape)
+            .background(accentColor.copy(alpha = 0.13f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!thumbnailUrl.isNullOrBlank() && !imageLoadFailed) {
+            AsyncImageImpl(
+                model = thumbnailUrl,
+                contentDescription = "Download thumbnail",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Error) imageLoadFailed = true
+                },
+            )
+        } else {
+            val fallbackIcon =
+                when (kind) {
+                    CenterKind.GalleryQueue,
+                    CenterKind.GalleryHistory -> Icons.Outlined.Folder
+                    CenterKind.MediaLive,
+                    CenterKind.MediaHistory -> Icons.Outlined.FileDownload
+                }
+            Icon(
+                imageVector = fallbackIcon,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = accentColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CenterBadge(
+    text: String,
+    accentColor: Color,
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = accentColor.copy(alpha = 0.16f),
+    ) {
         Text(
             text,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = accentColor,
         )
     }
 }
@@ -867,12 +964,42 @@ private fun galleryTitle(url: String): String {
     return host?.let { "Gallery • $it" } ?: "Gallery download"
 }
 
-private fun mediaBadge(extractor: String, url: String): String {
-    val lower = (extractor + " " + url).lowercase()
+private data class CenterSourceStyle(
+    val badge: String,
+    val accentColor: Color,
+)
+
+private fun mediaSourceStyle(extractor: String, url: String): CenterSourceStyle {
+    val source = "$extractor $url".lowercase()
+
     return when {
-        "bilibili" in lower || "b23.tv" in lower -> "Bilibili"
-        "music.youtube" in lower -> "YT Music"
-        "youtube" in lower || "youtu.be" in lower -> "YT"
-        else -> "Media"
+        "music.youtube" in source ->
+            CenterSourceStyle("YT Music", Color(0xFFB00020))
+        "youtube" in source || "youtu.be" in source ->
+            CenterSourceStyle("YouTube", Color(0xFFCC0000))
+        "bilibili" in source || "b23.tv" in source ->
+            CenterSourceStyle("Bilibili", Color(0xFF007EA8))
+        "tiktok" in source ->
+            CenterSourceStyle("TikTok", Color(0xFFCB1F49))
+        "instagram" in source ->
+            CenterSourceStyle("Instagram", Color(0xFFB92D5A))
+        "facebook" in source || "fb.watch" in source ->
+            CenterSourceStyle("Facebook", Color(0xFF0754B8))
+        "twitter" in source || "x.com" in source ->
+            CenterSourceStyle("X", Color(0xFF4B4D52))
+        "twitch" in source ->
+            CenterSourceStyle("Twitch", Color(0xFF6F36C5))
+        "reddit" in source ->
+            CenterSourceStyle("Reddit", Color(0xFFC13B0B))
+        "pinterest" in source ->
+            CenterSourceStyle("Pinterest", Color(0xFFA50A22))
+        "soundcloud" in source ->
+            CenterSourceStyle("SoundCloud", Color(0xFFB94700))
+        "vimeo" in source ->
+            CenterSourceStyle("Vimeo", Color(0xFF007FA7))
+        "dailymotion" in source ->
+            CenterSourceStyle("Dailymotion", Color(0xFF007C99))
+        else ->
+            CenterSourceStyle("Media", Color(0xFF607D8B))
     }
 }
