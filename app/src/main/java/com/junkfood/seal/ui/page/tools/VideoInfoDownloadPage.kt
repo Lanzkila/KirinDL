@@ -79,7 +79,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -110,7 +109,7 @@ fun VideoInfoDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
-    val gradientBrush = remembergradientBrush()
+    val gradientBrush = rememberToolGradientBrush()
 
     val viewState by viewModel.viewStateFlow.collectAsStateWithLifecycle()
     val savedInfoList by viewModel.savedInfoListFlow.collectAsStateWithLifecycle()
