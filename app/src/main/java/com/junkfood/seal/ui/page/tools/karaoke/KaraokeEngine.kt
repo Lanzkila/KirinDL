@@ -65,10 +65,11 @@ object KaraokeEngine {
         val tempInput = copyUriToTemp(appContext, input.uri, input.name, "vocal_input")
         val output = uniqueOutputFile(destination, input.name, mode.outputSuffix, format.extension)
         try {
-            val channelCount = readAudioChannelCount(appContext, input.uri)
-            if (channelCount == 1) {
+            val channelCount = readAudioChannelCount(tempInput)
+            if (channelCount != 2) {
                 throw IOException(
-                    "Vocal center processing needs a stereo source. This file has one audio channel."
+                    "Vocal center processing requires two-channel stereo audio. " +
+                        "Detected ${channelCount} channel(s)."
                 )
             }
 
@@ -132,7 +133,7 @@ object KaraokeEngine {
             // Keep stereo output and reduce the Mid (center) signal instead of collapsing
             // the Left-minus-Right signal to mono. Center-panned instruments are reduced too.
             VocalSeparationMode.INSTRUMENTAL ->
-                "aformat=channel_layouts=stereo,stereotools=mlev=0.2:slev=1.0"
+                "aformat=channel_layouts=stereo,stereotools=mlev=0.015625:slev=1.0"
             VocalSeparationMode.VOCAL_FOCUS ->
                 "aformat=channel_layouts=stereo," +
                     "pan=stereo|c0=0.5*FL+0.5*FR|c1=0.5*FL+0.5*FR"
@@ -166,39 +167,43 @@ object KaraokeEngine {
             throw IOException("Unable to inspect bundled FFmpeg $componentType capabilities")
         }
 
-        val available = listing.lineSequence().any { line ->
-            line.trim().split(Regex("\\s+")).getOrNull(1) == component
-        }
+        val available = hasFfmpegComponent(listing.toString(), component)
         if (!available) {
             throw IOException(
                 "Bundled FFmpeg does not include $displayName ($component). " +
-                    "Choose WAV or FLAC, or use another supported format."
+                    "Choose another format supported by this FFmpeg build."
             )
         }
     }
 
-    private fun readAudioChannelCount(context: Context, uri: Uri): Int? {
+    private fun readAudioChannelCount(file: File): Int {
         val extractor = MediaExtractor()
         return try {
-            extractor.setDataSource(context, uri, null)
+            extractor.setDataSource(file.absolutePath)
             for (index in 0 until extractor.trackCount) {
                 val track = extractor.getTrackFormat(index)
                 val mime = track.getString(MediaFormat.KEY_MIME)
                 if (mime?.startsWith("audio/") == true) {
-                    return if (track.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                        track.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                    } else {
-                        null
+                    if (!track.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                        throw IOException("Unable to read the source audio channel count")
                     }
+                    return track.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                 }
             }
-            null
-        } catch (_: Exception) {
-            null
+            throw IOException("The selected file has no readable audio track")
+        } catch (error: IOException) {
+            throw error
+        } catch (error: Exception) {
+            throw IOException("Unable to inspect the source audio channel layout", error)
         } finally {
             runCatching { extractor.release() }
         }
     }
+
+    internal fun hasFfmpegComponent(listing: String, component: String): Boolean =
+        listing.lineSequence().any { line ->
+            line.trim().split(Regex("\\s+")).getOrNull(1) == component
+        }
 
     suspend fun createVideo(
         context: Context,
