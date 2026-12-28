@@ -110,7 +110,7 @@ internal object SubtitleDocument {
                 val header = if (base.isEmpty()) "WEBVTT\n\n" else "$base$separator"
                 "${header}00:00:00.000 --> 00:00:03.000\nNew subtitle"
             }
-            SubtitleFormat.ASS, SubtitleFormat.SSA -> appendAssCue(base)
+            SubtitleFormat.ASS, SubtitleFormat.SSA -> appendAssCue(base, format)
         }
     }
 
@@ -310,23 +310,37 @@ internal object SubtitleDocument {
         return formatLine.split(',').map(String::trim).filter(String::isNotEmpty)
     }
 
-    private fun appendAssCue(content: String): String {
+    private fun appendAssCue(content: String, format: SubtitleFormat): String {
         val fields = eventFormatFields(content)
         if (fields.isEmpty()) {
-            val fallback = "Dialogue: 0,0:00:00.00,0:00:03.00,Default,,0,0,0,,New subtitle"
-            return if (content.isEmpty()) fallback else "$content\n$fallback"
+            if (content.isEmpty()) {
+                return createAssDocument(
+                    cues = listOf(SubtitleCue(0L, 3_000L, "New subtitle")),
+                    useAdvancedFormat = format == SubtitleFormat.ASS,
+                )
+            }
+            throw IllegalArgumentException("The ASS/SSA Events Format line is missing.")
         }
+
+        val startIndex = fields.indexOfFirst { it.equals("Start", ignoreCase = true) }
+        val endIndex = fields.indexOfFirst { it.equals("End", ignoreCase = true) }
+        val textIndex = fields.indexOfFirst { it.equals("Text", ignoreCase = true) }
+        if (startIndex < 0 || endIndex < 0 || textIndex < 0) {
+            throw IllegalArgumentException("The ASS/SSA Events Format must include Start, End and Text fields.")
+        }
+
         val values = fields.map { field ->
             when (field.lowercase(Locale.ROOT)) {
-                "layer", "marked", "marginl", "marginr", "marginv" -> "0"
+                "layer" -> "0"
+                "marked" -> "Marked=0"
                 "start" -> "0:00:00.00"
                 "end" -> "0:00:03.00"
                 "style" -> "Default"
                 "text" -> "New subtitle"
-                else -> ""
+                else -> "0"
             }
         }
-        val line = "Dialogue: ${values.joinToString(",")}"
+        val line = "Dialogue: " + values.joinToString(",")
         return if (content.isEmpty()) line else "$content\n$line"
     }
 
