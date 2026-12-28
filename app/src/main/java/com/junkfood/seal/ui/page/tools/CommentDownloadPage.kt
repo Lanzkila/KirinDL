@@ -108,7 +108,7 @@ fun CommentDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
-    val gradientBrush = remembergradientBrush()
+    val gradientBrush = rememberToolGradientBrush()
 
     val state by viewModel.viewStateFlow.collectAsStateWithLifecycle()
     val savedCommentSets by viewModel.savedCommentSetsFlow.collectAsStateWithLifecycle()
