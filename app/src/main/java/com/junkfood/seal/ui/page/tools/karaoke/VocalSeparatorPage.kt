@@ -108,6 +108,15 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                     onSelected = viewModel::setFormat,
                 )
                 Text(
+                    if (state.format.isLossless) {
+                        "Uncompressed / lossless codec output. The stereo center filter still changes the mix."
+                    } else {
+                        "Compressed output preset. The stereo center filter still changes the mix."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
                     "Output: " + ConverterPreferences.karaokeDirectory().absolutePath,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
