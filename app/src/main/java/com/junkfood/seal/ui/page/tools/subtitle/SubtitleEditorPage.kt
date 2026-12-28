@@ -551,8 +551,12 @@ fun SubtitleEditorPage(onNavigateBack: () -> Unit) {
 
             Button(
                 onClick = {
-                    subtitleText = SubtitleDocument.appendCue(subtitleText, format)
-                    statusMessage = "A new cue was appended."
+                    try {
+                        subtitleText = SubtitleDocument.appendCue(subtitleText, format)
+                        statusMessage = "A new cue was appended."
+                    } catch (exception: Exception) {
+                        dialogMessage = exception.message ?: "Unable to add a subtitle cue."
+                    }
                 },
                 enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth(),
