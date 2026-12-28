@@ -94,6 +94,8 @@ class SubtitleDocumentTest {
 
         assertTrue(ssa.contains("ScriptType: v4.00"))
         assertTrue(ssa.contains("[V4 Styles]"))
+        assertTrue(ssa.contains("Format: Marked, Start, End"))
+        assertTrue(ssa.contains("Dialogue: Marked=0,"))
         assertTrue(SubtitleDocument.validate(ssa, SubtitleFormat.SSA).isValid)
     }
 
