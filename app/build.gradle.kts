@@ -60,7 +60,7 @@ android {
 
     defaultConfig {
         applicationId = "com.kirin.downloader"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = 302_090_400
         check(versionCode == currentVersionCode)
@@ -536,13 +536,12 @@ val demucsDependentTaskNames =
         "mergeGenericReleaseAssets",
         "generateGenericDebugLintVitalReportModel",
         "generateGenericReleaseLintVitalReportModel",
+        "lintVitalAnalyzeGenericDebug",
+        "lintVitalAnalyzeGenericRelease",
     )
 
 tasks.configureEach {
-    if (
-        name in demucsDependentTaskNames ||
-            name.startsWith("lintVitalAnalyze")
-    ) {
+    if (name in demucsDependentTaskNames) {
         dependsOn(prepareDemucsModel)
     }
 }
