@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.tools.karaoke
 
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -19,7 +20,7 @@ class DemucsStemMixerTest {
 
     @Test
     fun rejectsModelsWithoutVocalsOrAccompaniment() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(IOException::class.java) {
             DemucsStemMixer.resolveIndices(listOf("drums", "bass", "other"))
         }
         assertThrows(IllegalArgumentException::class.java) {
@@ -80,7 +81,7 @@ class DemucsStemMixerTest {
             val codecIndex = command.indexOf("-c:a")
             assertEquals(format.encoder, command[codecIndex + 1])
             format.encoderOptions.forEach { option -> assertEquals(true, command.contains(option)) }
-            assertEquals("result.${format.extension}", command.last())
+            assertEquals(File("result.${format.extension}").absolutePath, command.last())
         }
     }
 }
