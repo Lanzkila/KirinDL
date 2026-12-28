@@ -7,8 +7,10 @@ KirinDL Roadmap
 - [WIP] Keep the quick center-reduction mode stereo and use FFmpeg's strong karaoke-style Mid attenuation (mlev=0.015625) instead of collapsing Left-minus-Right to mono; clearly disclose that center-panned instruments are reduced too.
 - [WIP] Add Vocal Separator export choices: WAV, FLAC, MP3, M4A/AAC, Opus and Ogg Vorbis, with encoder capability checks and lossless/lossy labels.
 - [WIP] Integrate the bundled FP32 Demucs ONNX model and CPU ONNX Runtime as a second Vocal Separator engine; keep the model checksum-pinned and generated during Gradle builds instead of committing the 169 MB binary.
-- [WIP] Add AI vocal/instrumental stem routing, shared WAV/FLAC/MP3/M4A/Opus/OGG exports, Android 8+ gating, memory checks, 15-minute mobile limit and first-use private model extraction.
+- [WIP] Add AI vocal/instrumental stem routing, shared WAV/FLAC/MP3/M4A/Opus/OGG exports, memory checks, 15-minute mobile limit and first-use private model extraction.
 - [WIP] Verify the final five APK sizes remain below 500 MiB, ONNX model integrity, low-memory/cancellation behavior, performance and model-weight licensing; physical-device audio-quality testing is still required.
+- [WIP] Raise the minimum app API from 24 to 26 (Android 8.0) and remove redundant Android 8 runtime gates from Vocal Separator; verify supported-device behavior and update/install compatibility.
+- [WIP] Verify the explicit `prepareDemucsModel` dependencies for Release asset merge and `lintVitalAnalyze` tasks under Gradle 9 before marking Release packaging complete.
 - [WIP] Render HTML <details>/<summary> release-note groups as expandable sections in the app's What's New dialog so long version notes stay compact on GitHub and in KirinDL.
 - [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
 - [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
