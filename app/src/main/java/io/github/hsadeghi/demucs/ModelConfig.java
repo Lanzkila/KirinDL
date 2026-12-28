@@ -21,6 +21,7 @@ import java.util.Optional;
  * <p>Tensor shapes come from the graph, which cannot disagree with itself; the human-readable parts
  * -- stem names, sample rate -- come from the sidecar JSON written by {@code tools/export_onnx.py}.
  */
+@androidx.annotation.RequiresApi(26)
 public final class ModelConfig {
 
     private static final String[] DEFAULT_SOURCES = {"drums", "bass", "other", "vocals"};
