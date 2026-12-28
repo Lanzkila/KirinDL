@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.EnergySavingsLeaf
 import androidx.compose.material.icons.rounded.Folder
@@ -201,7 +202,7 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 PreferenceItem(
                     title = stringResource(id = R.string.app_icon),
                     description = stringResource(id = R.string.app_icon_desc),
-                    icon = Icons.Rounded.Palette,
+                    icon = Icons.Rounded.Apps,
                     trailingIcon = { trailingChevron() },
                     onClick = { onNavigateTo(Route.APP_ICON) },
                 )
