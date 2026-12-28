@@ -55,6 +55,7 @@ import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +69,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,9 +97,6 @@ import com.junkfood.seal.R
 import com.junkfood.seal.database.objects.SavedVideoInfo
 import com.junkfood.seal.ui.common.AsyncImageImpl
 import com.junkfood.seal.ui.component.BackButton
-import com.junkfood.seal.ui.component.ConfirmButton
-import com.junkfood.seal.ui.component.DismissButton
-import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.util.makeToast
 import org.koin.androidx.compose.koinViewModel
 
@@ -111,6 +110,7 @@ fun VideoInfoDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
+    val gradientBrush = remembergradientBrush()
 
     val viewState by viewModel.viewStateFlow.collectAsStateWithLifecycle()
     val savedInfoList by viewModel.savedInfoListFlow.collectAsStateWithLifecycle()
@@ -325,38 +325,59 @@ fun VideoInfoDownloadPage(
     }
 
     pendingDeleteId?.let { id ->
-        SealDialog(
+        AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            icon = { Icon(Icons.Outlined.Bookmark, null, tint = palette.primary) },
             title = { Text(stringResource(R.string.delete_saved_info)) },
-            text = { Text(stringResource(R.string.delete_saved_info_msg)) },
+            text = {
+                Text(stringResource(R.string.delete_saved_info_msg), color = palette.textSecondary)
+            },
             confirmButton = {
-                ConfirmButton {
+                TextButton(onClick = {
                     viewModel.deleteSavedInfo(id)
                     pendingDeleteId = null
+                }) {
+                    Text("Delete", color = palette.error)
                 }
             },
-            dismissButton = { DismissButton { pendingDeleteId = null } },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) {
+                    Text("Cancel", color = palette.primary)
+                }
+            },
+            containerColor = palette.surface,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
         )
     }
 
     if (showBulkDeleteDialog) {
-        SealDialog(
+        AlertDialog(
             onDismissRequest = { showBulkDeleteDialog = false },
-            icon = { Icon(Icons.Outlined.Delete, null, tint = palette.error) },
             title = { Text(stringResource(R.string.delete_selected_info)) },
             text = {
-                Text(stringResource(R.string.delete_selected_info_msg).format(selectedIds.size))
+                Text(
+                    stringResource(R.string.delete_selected_info_msg).format(selectedIds.size),
+                    color = palette.textSecondary,
+                )
             },
             confirmButton = {
-                ConfirmButton {
+                TextButton(onClick = {
                     viewModel.deleteSavedInfoList(selectedIds.toSet())
                     selectedIds.clear()
                     isSelectionMode = false
                     showBulkDeleteDialog = false
+                }) {
+                    Text("Delete", color = palette.error)
                 }
             },
-            dismissButton = { DismissButton { showBulkDeleteDialog = false } },
+            dismissButton = {
+                TextButton(onClick = { showBulkDeleteDialog = false }) {
+                    Text("Cancel", color = palette.primary)
+                }
+            },
+            containerColor = palette.surface,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
         )
     }
 }
@@ -466,7 +487,7 @@ private fun UrlInputCard(
                             .clip(RoundedCornerShape(12.dp))
                             .then(
                                 if (isLoading) Modifier.background(palette.surfaceVariant)
-                                else Modifier.background(ToolGradientBrush)
+                                else Modifier.background(gradientBrush)
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -482,14 +503,14 @@ private fun UrlInputCard(
                                     Icons.Outlined.Search,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = Color.White,
+                                    tint = palette.onPrimary,
                                 )
                             }
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (isLoading) stringResource(R.string.fetching_info)
                                 else stringResource(R.string.fetch_info),
-                                color = if (isLoading) palette.textSecondary else Color.White,
+                                color = if (isLoading) palette.textSecondary else palette.onPrimary,
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             )
                         }
