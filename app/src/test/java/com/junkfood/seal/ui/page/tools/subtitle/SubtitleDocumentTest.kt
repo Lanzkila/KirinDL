@@ -58,6 +58,21 @@ class SubtitleDocumentTest {
     }
 
     @Test
+    fun appendsValidAssCueToAnEmptyDocument() {
+        val result = SubtitleDocument.appendCue("", SubtitleFormat.ASS)
+        assertTrue(result.contains("[V4+ Styles]"))
+        assertTrue(SubtitleDocument.validate(result, SubtitleFormat.ASS).isValid)
+    }
+
+    @Test
+    fun appendsValidSsaCueToAnEmptyDocument() {
+        val result = SubtitleDocument.appendCue("", SubtitleFormat.SSA)
+        assertTrue(result.contains("[V4 Styles]"))
+        assertTrue(result.contains("Dialogue: Marked=0,"))
+        assertTrue(SubtitleDocument.validate(result, SubtitleFormat.SSA).isValid)
+    }
+
+    @Test
     fun convertsSrtToVttAndPreservesCueTextAndTiming() {
         val srt = "1\n00:00:01,200 --> 00:00:03,400\nHello again\n\n"
         val vtt = SubtitleDocument.convertFormat(srt, SubtitleFormat.SRT, SubtitleFormat.VTT)
