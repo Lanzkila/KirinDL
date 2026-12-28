@@ -541,32 +541,34 @@ fun UnifiedDownloadCenterPage(
                         },
                         onRequestRemove = { task, originalState ->
                             pendingRemoval?.let { previous ->
-                                val previousState = taskMap[previous.task] ?: previous.originalState
-                                downloader.cancel(previous.task)
-                                downloader.remove(previous.task)
+                                if (taskMap.containsKey(previous.task)) {
+                                    downloader.cancel(previous.task)
+                                    downloader.remove(previous.task)
+                                }
                             }
                             pendingRemovalJob?.cancel()
                             val pending = PendingCenterRemoval(record.id, task, originalState)
                             pendingRemoval = pending
                             pendingRemovalJob = scope.launch {
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Download hidden",
+                                    message = "Download removed",
                                     actionLabel = "UNDO",
                                     withDismissAction = true,
                                     duration = SnackbarDuration.Short,
                                 )
                                 if (pendingRemoval?.recordId == pending.recordId) {
                                     if (result == androidx.compose.material3.SnackbarResult.Dismissed) {
-                                        val latestState = taskMap[task] ?: pending.originalState
-                                        when (latestState.downloadState) {
-                                            is Task.DownloadState.Running,
-                                            is Task.DownloadState.FetchingInfo,
-                                            Task.DownloadState.Idle,
-                                            Task.DownloadState.ReadyWithInfo,
-                                            is Task.DownloadState.Paused -> downloader.cancel(task)
-                                            else -> Unit
+                                        taskMap[task]?.let { latestState ->
+                                            when (latestState.downloadState) {
+                                                is Task.DownloadState.Running,
+                                                is Task.DownloadState.FetchingInfo,
+                                                Task.DownloadState.Idle,
+                                                Task.DownloadState.ReadyWithInfo,
+                                                is Task.DownloadState.Paused -> downloader.cancel(task)
+                                                else -> Unit
+                                            }
+                                            downloader.remove(task)
                                         }
-                                        downloader.remove(task)
                                     }
                                     pendingRemoval = null
                                 }
