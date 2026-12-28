@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -30,7 +31,7 @@ record Sidecar(String text) {
     /** The named file, or an empty sidecar if it cannot be read. */
     static Sidecar read(Path path) {
         try {
-            return new Sidecar(Files.readString(path, StandardCharsets.UTF_8));
+            return new Sidecar(new String(Files.readAllBytes(path), StandardCharsets.UTF_8));
         } catch (IOException error) {
             return new Sidecar("");
         }
@@ -87,7 +88,7 @@ record Sidecar(String text) {
     List<Sidecar> objects(String key) {
         int start = valuePosition(key);
         if (start < 0 || text.charAt(start) != '[') {
-            return List.of();
+            return Collections.emptyList();
         }
 
         List<Sidecar> items = new ArrayList<>();
