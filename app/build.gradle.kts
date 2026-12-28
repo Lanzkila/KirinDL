@@ -529,7 +529,8 @@ val prepareDemucsModel =
                   "hop": 1024,
                   "freq_bins": 2048,
                   "frames": 336,
-                  "cac": true
+                  "cac": true,
+                  "dynamic_batch": true
                 }
                 """.trimIndent(),
                 Charsets.UTF_8,
