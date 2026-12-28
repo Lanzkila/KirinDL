@@ -9,9 +9,11 @@ KirinDL Roadmap
 - [WIP] Integrate the bundled FP32 Demucs ONNX model and CPU ONNX Runtime as a second Vocal Separator engine; keep the model checksum-pinned and generated during Gradle builds instead of committing the 169 MB binary.
 - [WIP] Add AI vocal/instrumental stem routing, shared WAV/FLAC/MP3/M4A/Opus/OGG exports, memory checks, 15-minute mobile limit and first-use private model extraction.
 - [WIP] Verify the final five APK sizes remain below 500 MiB, ONNX model integrity, low-memory/cancellation behavior, performance and model-weight licensing; physical-device audio-quality testing is still required.
-- [WIP] Raise the minimum app API from 24 to 26 (Android 8.0) and remove redundant Android 8 runtime gates from Vocal Separator; verify supported-device behavior and update/install compatibility.
-- [WIP] Verify the explicit `prepareDemucsModel` dependencies for Release asset merge and `lintVitalAnalyze` tasks under Gradle 9 before marking Release packaging complete.
-- [WIP] Render HTML <details>/<summary> release-note groups as expandable sections in the app's What's New dialog so long version notes stay compact on GitHub and in KirinDL.
+- [DONE] Raise the minimum app API from 24 to 26 (Android 8.0), remove redundant Android 8 runtime gates from Vocal Separator, and pass the final Generic Debug/Release CI checks.
+- [WIP] Verify Android 8+ device behavior and update/install compatibility on physical devices.
+- [DONE] Declare explicit `prepareDemucsModel` dependencies for Debug/Release asset merge and `lintVitalAnalyze` tasks; all five Generic Release APK variants now build successfully under Gradle 9.
+- [DONE] Render HTML <details>/<summary> release-note groups as expandable sections in the app's What's New dialog and pass parser tests in CI.
+- [WIP] Check the expandable release-note layout on a physical device.
 - [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
 - [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
 - [DONE] Expose the shared Vocal Separator and Karaoke Video Maker output folder in Settings → Download Directory, including custom path selection and reset.
@@ -44,7 +46,7 @@ KirinDL Roadmap
 - [DONE] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
 - [DONE] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
 - [DONE] Reuse the existing KirinDL monochrome artwork in every Android 13+ adaptive launcher icon, while retaining the full-colour fallback when system theming is disabled or unsupported.
-- [DONE] Verify alias switching, density resources, the existing monochrome drawable and API 24/29/32/33 behaviour through Robolectric tests and Android CI.
+- [DONE] Verify alias switching, density resources, the existing monochrome drawable and API 26/29/32/33 behaviour through Robolectric tests and Android CI.
 - [TODO] Check launcher refresh and icon-cache behaviour across OEM launchers before stable release.
 
 [DONE] Utility Source Organization
