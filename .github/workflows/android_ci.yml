@@ -79,15 +79,12 @@ jobs:
           REPORT="app/build/intermediates/lint_intermediate_text_report/genericDebug/lintReportGenericDebug/lint-results-genericDebug.txt"
           if [[ ! -f "$REPORT" ]]; then
             echo "::warning::Android Lint text report was not generated at $REPORT"
-            find app/build -type f \\( -name 'lint-results-*.txt' -o -name 'lint-results-*.html' \\) -print || true
+            find app/build -type f -name 'lint-results-*.txt' -print || true
             exit 0
           fi
 
           echo "Complete Android Lint error list:"
-          if ! grep -n "Error:" "$REPORT"; then
-            echo "No Error markers found. First 160 report lines:"
-            sed -n '1,160p' "$REPORT"
-          fi
+          grep -n -B 1 -A 4 "Error:" "$REPORT" || true
 
       - name: Upload Android Lint reports
         if: always()
