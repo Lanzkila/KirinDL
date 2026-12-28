@@ -10,7 +10,6 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Build
 import androidx.documentfile.provider.DocumentFile
 import com.junkfood.seal.ui.page.tools.ConverterPreferences
 import com.junkfood.seal.ui.page.tools.mediaconverter.MediaConverterEngine
@@ -147,7 +146,6 @@ object KaraokeEngine {
     }
 
 
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
     suspend fun separateWithDemucs(
         context: Context,
         input: MediaInput,
