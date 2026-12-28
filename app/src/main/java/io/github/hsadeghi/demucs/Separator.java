@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.FloatBuffer;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -99,7 +100,7 @@ public final class Separator implements AutoCloseable {
             }
         }
 
-        this.sessions = List.copyOf(opened);
+        this.sessions = Collections.unmodifiableList(new ArrayList<>(opened));
         this.device = chosen;
         this.config = first.renamed(bundle.name());
         this.mixing = bundle.mixingMatrix(config.sourceCount());
