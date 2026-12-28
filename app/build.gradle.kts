@@ -539,7 +539,10 @@ val demucsDependentTaskNames =
     )
 
 tasks.configureEach {
-    if (name in demucsDependentTaskNames) {
+    if (
+        name in demucsDependentTaskNames ||
+            name.startsWith("lintVitalAnalyze")
+    ) {
         dependsOn(prepareDemucsModel)
     }
 }
