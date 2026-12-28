@@ -7,6 +7,7 @@ import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 
 /** Android CPU-only ONNX Runtime session factory. */
@@ -24,7 +25,7 @@ public final class SessionFactory {
     private SessionFactory() {}
 
     public static List<Device> availableDevices() {
-        return List.of(Device.CPU);
+        return Collections.singletonList(Device.CPU);
     }
 
     public static Opened create(Path modelPath, Config config) throws OrtException {
