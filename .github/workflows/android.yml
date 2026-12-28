@@ -40,7 +40,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -398,6 +398,14 @@ jobs:
               echo "::error::Missing Release APK: $NAME"
               exit 1
             }
+
+            APK_SIZE="$(stat -c%s "$APK")"
+            MAX_APK_BYTES=500000000
+            if (( APK_SIZE > MAX_APK_BYTES )); then
+              echo "::error::$NAME is $APK_SIZE bytes; the maximum allowed size is 500 MB."
+              exit 1
+            fi
+            echo "APK size validated: $NAME ($APK_SIZE bytes)"
 
             BADGING="$("$AAPT" dump badging "$APK")"
             PACKAGE_ID="$(printf '%s\n' "$BADGING" | sed -n "s/package: name='\([^']*\)'.*/\1/p" | head -n 1)"
