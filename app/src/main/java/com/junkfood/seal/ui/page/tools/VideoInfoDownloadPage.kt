@@ -170,6 +170,7 @@ fun VideoInfoDownloadPage(
 
             UrlInputCard(
                 palette = palette,
+                gradientBrush = gradientBrush,
                 url = viewState.url,
                 isLoading = viewState.isLoading,
                 onUrlChange = viewModel::updateUrl,
@@ -384,6 +385,7 @@ fun VideoInfoDownloadPage(
 @Composable
 private fun UrlInputCard(
     palette: ToolPalette,
+    gradientBrush: Brush,
     url: String,
     isLoading: Boolean,
     onUrlChange: (String) -> Unit,
