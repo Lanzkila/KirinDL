@@ -6,6 +6,7 @@ package io.github.hsadeghi.demucs;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -58,7 +59,7 @@ public record ModelBundle(String name, List<Member> members) {
     }
 
     private static ModelBundle single(Path path) {
-        return new ModelBundle(Sidecar.stem(path), List.of(new Member(path, null)));
+        return new ModelBundle(Sidecar.stem(path), Collections.singletonList(new Member(path, null)));
     }
 
     private static ModelBundle fromManifest(Path path) {
@@ -81,7 +82,7 @@ public record ModelBundle(String name, List<Member> members) {
             members.add(new Member(member, entry.numbers("weights").orElse(null)));
         }
         return new ModelBundle(manifest.string("name").orElse(Sidecar.stem(path)),
-                List.copyOf(members));
+                Collections.unmodifiableList(new ArrayList<>(members)));
     }
 
     /**
