@@ -114,7 +114,7 @@ fun ThumbnailDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
-    val gradientBrush = remembergradientBrush()
+    val gradientBrush = rememberToolGradientBrush()
     val scope = rememberCoroutineScope()
     val pageScrollState = rememberScrollState()
 
