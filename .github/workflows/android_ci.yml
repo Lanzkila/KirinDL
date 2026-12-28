@@ -89,9 +89,9 @@ jobs:
 
           version_source = Path("buildSrc/src/main/kotlin/Version.kt").read_text(encoding="utf-8")
           match = re.search(
-              r"Version\\.Stable\\(versionMajor\\s*=\\s*(\\d+),\\s*"
-              r"versionMinor\\s*=\\s*(\\d+),\\s*"
-              r"versionPatch\\s*=\\s*(\\d+)(?:,\\s*versionBuild\\s*=\\s*(\\d+))?",
+              r"Version\.Stable\(versionMajor\s*=\s*(\d+),\s*"
+              r"versionMinor\s*=\s*(\d+),\s*"
+              r"versionPatch\s*=\s*(\d+)(?:,\s*versionBuild\s*=\s*(\d+))?",
               version_source,
           )
           if not match:
