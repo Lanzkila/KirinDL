@@ -114,6 +114,7 @@ fun ThumbnailDownloadPage(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val palette = rememberToolPalette()
+    val gradientBrush = remembergradientBrush()
     val scope = rememberCoroutineScope()
     val pageScrollState = rememberScrollState()
 
@@ -396,12 +397,12 @@ private fun ThumbnailUrlInputCard(
                     Icons.Outlined.ContentPaste,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Color.White,
+                    tint = palette.onPrimary,
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.paste),
-                    color = Color.White,
+                    color = palette.onPrimary,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
@@ -891,7 +892,7 @@ private fun DownloadActionRow(
                     .clip(RoundedCornerShape(12.dp))
                     .then(
                         if (isDownloading) Modifier.background(palette.surfaceVariant)
-                        else Modifier.background(ToolGradientBrush)
+                        else Modifier.background(gradientBrush)
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -907,14 +908,14 @@ private fun DownloadActionRow(
                             Icons.Outlined.CloudDownload,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = Color.White,
+                            tint = palette.onPrimary,
                         )
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = if (isDownloading) stringResource(R.string.downloading_thumbnail)
                         else stringResource(R.string.download_thumbnail),
-                        color = if (isDownloading) palette.textSecondary else Color.White,
+                        color = if (isDownloading) palette.textSecondary else palette.onPrimary,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
