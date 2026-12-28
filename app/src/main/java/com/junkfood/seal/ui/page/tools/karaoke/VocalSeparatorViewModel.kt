@@ -2,6 +2,7 @@ package com.junkfood.seal.ui.page.tools.karaoke
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 class VocalSeparatorViewModel {
     data class UiState(
         val input: com.junkfood.seal.ui.page.tools.mediaconverter.MediaInput? = null,
+        val engine: VocalSeparatorEngine = VocalSeparatorEngine.STANDARD,
         val mode: VocalSeparationMode = VocalSeparationMode.INSTRUMENTAL,
         val format: VocalOutputFormat = VocalOutputFormat.WAV,
         val isRunning: Boolean = false,
@@ -42,6 +44,19 @@ class VocalSeparatorViewModel {
                 progress = null,
                 stage = "Ready",
             )
+        }
+    }
+
+    fun setEngine(engine: VocalSeparatorEngine) {
+        if (state.value.isRunning) return
+        if (engine == VocalSeparatorEngine.AI_DEMUCS && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            mutableState.update {
+                it.copy(errorMessage = "AI Demucs requires Android 8.0 or newer.")
+            }
+            return
+        }
+        mutableState.update {
+            it.copy(engine = engine, outputPath = null, errorMessage = null, progress = null, stage = "Ready")
         }
     }
 
@@ -72,17 +87,34 @@ class VocalSeparatorViewModel {
                 )
             }
             try {
-                val output = KaraokeEngine.separate(
-                    context.applicationContext,
-                    input,
-                    snapshot.mode,
-                    snapshot.format,
-                ) { progress ->
+                val onProgress: suspend (KaraokeProgress) -> Unit = { progress ->
                     mutableState.update {
                         it.copy(
                             progress = progress.fraction,
                             stage = progress.stage,
                             detail = progress.detail,
+                        )
+                    }
+                }
+                val output = when (snapshot.engine) {
+                    VocalSeparatorEngine.STANDARD ->
+                        KaraokeEngine.separate(
+                            context.applicationContext,
+                            input,
+                            snapshot.mode,
+                            snapshot.format,
+                            onProgress,
+                        )
+                    VocalSeparatorEngine.AI_DEMUCS -> {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                            throw IllegalStateException("AI Demucs requires Android 8.0 or newer.")
+                        }
+                        KaraokeEngine.separateWithDemucs(
+                            context.applicationContext,
+                            input,
+                            snapshot.mode,
+                            snapshot.format,
+                            onProgress,
                         )
                     }
                 }
