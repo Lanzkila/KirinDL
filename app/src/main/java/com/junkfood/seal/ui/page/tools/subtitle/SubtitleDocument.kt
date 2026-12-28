@@ -231,6 +231,8 @@ internal object SubtitleDocument {
             """.trimIndent()
         }
         val scriptType = if (useAdvancedFormat) "v4.00+" else "v4.00"
+        val eventField = if (useAdvancedFormat) "Layer" else "Marked"
+        val dialogueMarker = if (useAdvancedFormat) "0" else "Marked=0"
         val dialogues = cues.joinToString("\n") { cue ->
             val start = formatAssTime(cue.startMs)
             val end = formatAssTime(cue.endMs)
@@ -238,7 +240,7 @@ internal object SubtitleDocument {
                 .replace("\r\n", "\n")
                 .replace('\r', '\n')
                 .replace("\n", "\\N")
-            "Dialogue: 0,$start,$end,Default,,0,0,0,,$text"
+            "Dialogue: $dialogueMarker,$start,$end,Default,,0,0,0,,$text"
         }
 
         return """
@@ -252,7 +254,7 @@ internal object SubtitleDocument {
             $styleSection
 
             [Events]
-            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+            Format: $eventField, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             $dialogues
         """.trimIndent() + "\n"
     }
