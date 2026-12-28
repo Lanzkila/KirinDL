@@ -65,6 +65,12 @@ jobs:
           end
           RUBY
 
+      - name: Check Kotlin formatting
+        run: ./gradlew :app:ktfmtCheck --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Run Android Lint
+        run: ./gradlew :app:lintGenericDebug --stacktrace --no-daemon --no-configuration-cache
+
       - name: Run Generic Debug Unit Tests
         run: ./gradlew testGenericDebugUnitTest --stacktrace --no-daemon --no-configuration-cache
 
