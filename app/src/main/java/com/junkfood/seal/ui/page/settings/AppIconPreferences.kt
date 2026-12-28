@@ -53,6 +53,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppIconPreferences(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
+    val iconUpdatedMessage = stringResource(R.string.app_icon_updated)
+    val iconUpdateFailedMessage = stringResource(R.string.app_icon_update_failed)
     val supportsColorVariants = AppIconManager.supportsColorVariants(Build.VERSION.SDK_INT)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -126,10 +128,7 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
                             if (selected) selectedVariant = variant
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    context.getString(
-                                        if (selected) R.string.app_icon_updated
-                                        else R.string.app_icon_update_failed
-                                    )
+                                    if (selected) iconUpdatedMessage else iconUpdateFailedMessage
                                 )
                             }
                         },
