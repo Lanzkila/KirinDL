@@ -1,8 +1,6 @@
 package com.junkfood.seal.ui.page.tools.karaoke
 
 import android.content.Context
-import android.os.Build
-import androidx.annotation.RequiresApi
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -12,7 +10,6 @@ import java.nio.file.Path
  * Installs the checksum-pinned model from the APK into app-private storage for ONNX Runtime.
  * The large model is bundled as an uncompressed asset; it is never committed to the Git repository.
  */
-@RequiresApi(Build.VERSION_CODES.O)
 internal object DemucsModelInstaller {
     private const val ASSET_MODEL = "demucs/htdemucs.onnx"
     private const val MODEL_NAME = "htdemucs.onnx"
