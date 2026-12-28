@@ -18,6 +18,7 @@ class VocalSeparatorViewModel {
     data class UiState(
         val input: com.junkfood.seal.ui.page.tools.mediaconverter.MediaInput? = null,
         val mode: VocalSeparationMode = VocalSeparationMode.INSTRUMENTAL,
+        val format: VocalOutputFormat = VocalOutputFormat.WAV,
         val isRunning: Boolean = false,
         val progress: Float? = null,
         val stage: String = "Idle",
@@ -49,6 +50,11 @@ class VocalSeparatorViewModel {
         mutableState.update { it.copy(mode = mode, outputPath = null, errorMessage = null) }
     }
 
+    fun setFormat(format: VocalOutputFormat) {
+        if (state.value.isRunning) return
+        mutableState.update { it.copy(format = format, outputPath = null, errorMessage = null) }
+    }
+
     fun start(context: Context) {
         val snapshot = state.value
         val input = snapshot.input ?: return
@@ -66,7 +72,12 @@ class VocalSeparatorViewModel {
                 )
             }
             try {
-                val output = KaraokeEngine.separate(context.applicationContext, input, snapshot.mode) { progress ->
+                val output = KaraokeEngine.separate(
+                    context.applicationContext,
+                    input,
+                    snapshot.mode,
+                    snapshot.format,
+                ) { progress ->
                     mutableState.update {
                         it.copy(
                             progress = progress.fraction,
