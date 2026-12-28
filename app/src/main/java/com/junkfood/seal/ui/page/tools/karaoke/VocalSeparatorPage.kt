@@ -1,6 +1,5 @@
 package com.junkfood.seal.ui.page.tools.karaoke
 
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +84,7 @@ fun VocalSeparatorPage(onNavigateBack: () -> Unit) {
                         VocalSeparatorEngine.STANDARD ->
                             "Standard uses FFmpeg stereo center processing. Center-panned instruments may also be reduced; this is a fast effect, not full vocal isolation."
                         VocalSeparatorEngine.AI_DEMUCS ->
-                            "Demucs AI separates vocals, drums, bass and other instruments. It is CPU-intensive, supports tracks up to 15 minutes, and extracts its bundled 169 MB model to private storage on first use. Requires Android 8.0+."
+                            "Demucs AI separates vocals, drums, bass and other instruments. It is CPU-intensive, supports tracks up to 15 minutes, and extracts its bundled 169 MB model to private storage on first use."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -202,14 +201,11 @@ private fun SeparatorEngineDropdown(
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 VocalSeparatorEngine.entries.forEach { engine ->
-                    val supported = engine != VocalSeparatorEngine.AI_DEMUCS ||
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     DropdownMenuItem(
                         text = { Text(engine.label) },
-                        enabled = supported,
                         onClick = {
                             expanded = false
-                            if (supported) onSelected(engine)
+                            onSelected(engine)
                         },
                     )
                 }
