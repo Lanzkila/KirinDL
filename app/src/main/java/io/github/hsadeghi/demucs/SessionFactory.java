@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Android CPU-only ONNX Runtime session factory. */
+@androidx.annotation.RequiresApi(26)
 public final class SessionFactory {
     public enum Device { AUTO, CPU }
 
