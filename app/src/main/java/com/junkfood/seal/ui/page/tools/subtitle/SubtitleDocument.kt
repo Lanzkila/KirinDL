@@ -333,11 +333,12 @@ internal object SubtitleDocument {
             when (field.lowercase(Locale.ROOT)) {
                 "layer" -> "0"
                 "marked" -> "Marked=0"
+                "marginl", "marginr", "marginv" -> "0"
                 "start" -> "0:00:00.00"
                 "end" -> "0:00:03.00"
                 "style" -> "Default"
                 "text" -> "New subtitle"
-                else -> "0"
+                else -> ""
             }
         }
         val line = "Dialogue: " + values.joinToString(",")
