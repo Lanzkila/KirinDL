@@ -7,6 +7,7 @@ KirinDL Roadmap
 - [WIP] Add Vocal Separator using documented stereo center-channel processing modes; this is not AI stem separation.
 - [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
 - [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
+- [WIP] Add a Karaoke Video Maker overflow menu for clearing audio, clearing LRC lyrics, restoring the default background and resetting all selections without deleting source or rendered files.
 - [DONE] Expose the shared Vocal Separator and Karaoke Video Maker output folder in Settings → Download Directory, including custom path selection and reset.
 - [WIP] Verify LRC/SRT/VTT/ASS/SSA conversion tests, dropdown-state persistence, Android compilation and bundled FFmpeg subtitle-filter support through CI and device testing.
 - [TODO] Consider optional model-backed AI stem separation only after an offline model/runtime can be packaged and tested within Android resource limits.
@@ -36,7 +37,7 @@ KirinDL Roadmap
 [WIP] Interface & Interaction
 - [WIP] Add persistent ON/OFF controls for Confirm Cancel Download, Clipboard URL Suggestion, Haptic Feedback and Swipe Actions while retaining Default Download Type.
 - [WIP] Add a long-press quick-action menu, swipe-to-open quick actions and an Undo removal Snackbar that defers task removal until the undo window expires.
-- [WIP] Verify preference persistence, clipboard privacy and URL extraction, confirmation behavior, swipe/long-press actions, Undo restoration and Clear All safety through Android CI and device testing.
+- [WIP] Verify preference persistence, clipboard privacy and URL extraction, confirmation behavior, swipe/long-press actions, Undo restoration and Clear All safety through Android CI.
 
 [WIP] Theme-aware App Icons
 - [DONE] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
