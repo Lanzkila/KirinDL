@@ -4,14 +4,13 @@ KirinDL Roadmap
 - [WIP] Add compact red BETA badges beside the Karaoke Tools and Subtitle Tools category headings.
 - [DONE] Add a third Material 3 dropdown category beside Video Tools and Gallery Tools.
 - [DONE] Persist the selected category with RememberLastPage, matching the existing Video and Gallery categories.
-- [WIP] Keep the quick center-reduction mode stereo, reduce the Mid signal instead of collapsing Left-minus-Right to mono, and clearly disclose that center-panned instruments are reduced too.
+- [WIP] Keep the quick center-reduction mode stereo and use FFmpeg's strong karaoke-style Mid attenuation (mlev=0.015625) instead of collapsing Left-minus-Right to mono; clearly disclose that center-panned instruments are reduced too.
 - [WIP] Add Vocal Separator export choices: WAV, FLAC, MP3, M4A/AAC, Opus and Ogg Vorbis, with encoder capability checks and lossless/lossy labels.
 - [TODO] Add optional on-device AI vocal separation only after the ONNX runtime/model size, memory use, CPU performance, licensing notices and low-RAM fallback are verified.
 - [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
 - [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
 - [DONE] Expose the shared Vocal Separator and Karaoke Video Maker output folder in Settings → Download Directory, including custom path selection and reset.
 - [WIP] Verify LRC/SRT/VTT/ASS/SSA conversion tests, dropdown-state persistence, Android compilation and bundled FFmpeg subtitle-filter support through CI and device testing.
-- [TODO] Consider optional model-backed AI stem separation only after an offline model/runtime can be packaged and tested within Android resource limits.
 
 [WIP] Subtitle Tools
 - [DONE] Move Subtitle Downloader out of Video Tools into a dedicated Subtitle Tools category below Karaoke Tools.
