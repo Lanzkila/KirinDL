@@ -535,7 +535,7 @@ fun UnifiedDownloadCenterPage(
                                     "pause" -> downloader.pause(task)
                                     "resume" -> downloader.resume(task)
                                     "retry" -> downloader.restart(task)
-                                    "cancel" -> downloader.cancel(task)
+                                    "cancel" -> if (taskMap.containsKey(task)) downloader.cancel(task)
                                 }
                             }
                         },
@@ -1091,7 +1091,9 @@ private fun CenterRecordCard(
                 TextButton(
                     onClick = {
                         showCancelConfirmation = false
-                        onMediaAction("cancel")
+                        if (taskMap.containsKey(task)) {
+                            onMediaAction("cancel")
+                        }
                     },
                 ) { Text("Cancel Download") }
             },
