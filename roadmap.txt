@@ -22,6 +22,11 @@ KirinDL Roadmap
 - [WIP] Add an isolated preview card for the newest active yt-dlp task below the Home Download Center metrics; tapping it opens the existing shared Download Center.
 - [WIP] Verify latest-task selection, thumbnail/title fallbacks, queue/loading/progress/error states and Android CI before merge.
 
+[WIP] Download Center Card Refresh
+- [WIP] Display available thumbnails on active and completed Media records, with a source-icon fallback when an image is missing or fails to load.
+- [WIP] Give each Media and Gallery record a separate rounded card with clear spacing, a subtle source-colour tint and border, and platform-matched badge/progress accents.
+- [WIP] Verify Generic Debug tests, Kotlin formatting, Android lint, compilation, and thumbnail/card rendering on a device.
+
 [WIP] Theme-aware App Icons
 - [DONE] Add five selectable dragon colour variants for Android 10–12 using launcher activity aliases; keep the original Ocean Blue icon as the default.
 - [DONE] Generate recoloured adaptive and legacy density resources from the canonical KirinDL foreground artwork during the Gradle build.
