@@ -17,7 +17,6 @@ import androidx.core.content.FileProvider
 import com.junkfood.seal.App
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.util.PreferenceUtil.getInt
-import com.junkfood.seal.util.PreferenceUtil.getLong
 import com.junkfood.seal.util.PreferenceUtil.updateInt
 import com.junkfood.seal.util.PreferenceUtil.updateLong
 import com.yausername.youtubedl_android.YoutubeDL
@@ -57,8 +56,6 @@ object UpdateUtil {
     private const val KEY_PENDING_VERSION = "pending_version"
     private const val KEY_PENDING_APK_PATH = "pending_apk_path"
     private const val KEY_LAST_INSTALLED_VERSION = "last_installed_version"
-    private const val KEY_LAST_CHECKED_VERSION = "last_checked_version"
-    private const val KEY_LAST_CHECKED_CHANNEL = "last_checked_channel"
     private const val KEY_AVAILABLE_RELEASE_JSON = "available_release_json"
     private const val KEY_WAITING_INSTALL_PERMISSION = "waiting_install_permission"
     private const val NO_DOWNLOAD_ID = -1L
@@ -249,10 +246,9 @@ object UpdateUtil {
     /**
      * Synchronize the installed app version with updater state.
      *
-     * Android keeps SharedPreferences across an in-place APK update. Without this reset, the
-     * automatic checker can inherit the previous version's cooldown and incorrectly wait up to
-     * two days before checking again. A changed installed version clears that cooldown
-     * immediately, so the newly installed KirinDL build becomes the new update baseline.
+     * Android keeps SharedPreferences across an in-place APK update. A changed installed
+     * version clears pending download state and stale release data so the new installation
+     * becomes the updater baseline.
      */
     fun syncInstalledVersionState(context: Context = App.context): Boolean {
         val installed = context.getCurrentVersionName()
@@ -262,15 +258,12 @@ object UpdateUtil {
 
         prefs.edit()
             .putString(KEY_LAST_INSTALLED_VERSION, installed)
-            .remove(KEY_LAST_CHECKED_VERSION)
-            .remove(KEY_LAST_CHECKED_CHANNEL)
             .remove(KEY_PENDING_DOWNLOAD_ID)
             .remove(KEY_PENDING_VERSION)
             .remove(KEY_PENDING_APK_PATH)
             .remove(KEY_AVAILABLE_RELEASE_JSON)
             .putBoolean(KEY_WAITING_INSTALL_PERMISSION, false)
             .apply()
-        APP_UPDATE_CHECK_TIME.updateLong(0L)
         _availableAppUpdate.value = null
         NotificationUtil.cancelAppUpdateAvailableNotification(context)
         return previous != null
@@ -682,23 +675,6 @@ object UpdateUtil {
         return apkAssets.firstOrNull { it.name.orEmpty().contains("universal", ignoreCase = true) }
     }
 
-    fun shouldRunAutomaticUpdateCheck(
-        context: Context = App.context,
-        intervalMs: Long,
-    ): Boolean {
-        val prefs = context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
-        val installed = context.getCurrentVersionName()
-        val checkedVersion = prefs.getString(KEY_LAST_CHECKED_VERSION, null)
-        val checkedChannel = prefs.getInt(KEY_LAST_CHECKED_CHANNEL, Int.MIN_VALUE)
-        val currentChannel = UPDATE_CHANNEL.getInt()
-        val lastChecked = APP_UPDATE_CHECK_TIME.getLong()
-        val now = System.currentTimeMillis()
-
-        if (checkedVersion != installed || checkedChannel != currentChannel) return true
-        if (lastChecked <= 0L || now < lastChecked) return true
-        return now - lastChecked >= intervalMs
-    }
-
     /**
      * Performs an immediate release check. This is intentionally not gated by a cooldown:
      * AppUpdater calls it on resume and periodically while KirinDL is in the foreground.
@@ -710,15 +686,6 @@ object UpdateUtil {
         automaticUpdateCheckMutex.withLock {
             checkForUpdateResult(context)
         }
-
-    private fun recordSuccessfulAppUpdateCheck(context: Context) {
-        context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LAST_CHECKED_VERSION, context.getCurrentVersionName())
-            .putInt(KEY_LAST_CHECKED_CHANNEL, UPDATE_CHANNEL.getInt())
-            .apply()
-        APP_UPDATE_CHECK_TIME.updateLong(System.currentTimeMillis())
-    }
 
     suspend fun checkForUpdateResult(context: Context = App.context): Result<Release?> =
         withContext(Dispatchers.IO) {
@@ -739,7 +706,6 @@ object UpdateUtil {
                         prefs.edit().remove(KEY_AVAILABLE_RELEASE_JSON).apply()
                         NotificationUtil.cancelAppUpdateAvailableNotification(context)
                     }
-                    recordSuccessfulAppUpdateCheck(context)
                 }
         }
 
