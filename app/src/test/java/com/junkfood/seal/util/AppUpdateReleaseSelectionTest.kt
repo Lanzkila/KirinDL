@@ -2,8 +2,8 @@ package com.junkfood.seal.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppUpdateReleaseSelectionTest {
@@ -29,7 +29,7 @@ class AppUpdateReleaseSelectionTest {
                     listOf(
                         UpdateUtil.ReleaseAsset(
                             name = "SHA256SUMS.txt",
-                            browserDownloadUrl = "https://github.com/Lanzkila/KirinDL/releases/download/v3.2.9/SHA256SUMS.txt",
+                            browserDownloadUrl = "https://example.com/SHA256SUMS.txt",
                         ),
                     ),
             )
@@ -39,7 +39,7 @@ class AppUpdateReleaseSelectionTest {
                     listOf(
                         UpdateUtil.ReleaseAsset(
                             name = "KirinDL-3.2.9-universal.apk",
-                            browserDownloadUrl = "https://github.com/Lanzkila/KirinDL/releases/download/v3.2.9/KirinDL-3.2.9-universal.apk",
+                            browserDownloadUrl = "https://example.com/KirinDL-3.2.9-universal.apk",
                         ),
                     ),
             )
