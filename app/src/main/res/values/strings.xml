@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name" translatable="false">KirinDL</string>
     <string name="app_icon">App icon</string>
+    <string name="app_icon_info_title">App icon information</string>
+    <string name="app_icon_info_system_theme_note">The launcher icon follows the Android launcher colour theme, not KirinDL's in-app theme. The launcher must support themed icons and the feature must be enabled.</string>
     <string name="app_icon_desc">Choose the launcher icon colour</string>
     <string name="app_icon_choose_header">Choose your dragon colour</string>
     <string name="app_icon_legacy_hint">Available on Android 10 to 12. Changing this option updates the KirinDL icon on your Home Screen.</string>
