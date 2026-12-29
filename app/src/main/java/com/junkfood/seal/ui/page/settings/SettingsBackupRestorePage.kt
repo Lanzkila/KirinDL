@@ -153,7 +153,6 @@ fun SettingsBackupRestorePage(onNavigateBack: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(R.string.settings_backup_create),
-                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
 
