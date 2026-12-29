@@ -1,5 +1,7 @@
 package com.junkfood.seal.ui.page.search
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -76,18 +78,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.HapticFeedback.slightHapticFeedback
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialogViewModel
@@ -105,6 +110,20 @@ private enum class SearchResultSort(val label: String) {
     RELEVANCE("Relevance"),
     LATEST("Latest"),
     VIEWS("Views"),
+}
+
+private enum class SearchPlatform(
+    val contentDescription: String,
+    val siteFilters: List<String>,
+    val iconRes: Int,
+) {
+    YOUTUBE("YouTube", listOf("youtube.com", "youtu.be"), R.drawable.ic_search_platform_youtube),
+    YOUTUBE_MUSIC("YouTube Music", listOf("music.youtube.com"), R.drawable.ic_search_platform_youtube_music),
+    BILIBILI("Bilibili", listOf("bilibili.com"), R.drawable.ic_search_platform_bilibili),
+    TIKTOK("TikTok", listOf("tiktok.com"), R.drawable.ic_search_platform_tiktok),
+    TWITCH("Twitch", listOf("twitch.tv"), R.drawable.ic_search_platform_twitch),
+    DAILYMOTION("Dailymotion", listOf("dailymotion.com"), R.drawable.ic_search_platform_dailymotion),
+    KICK("Kick", listOf("kick.com"), R.drawable.ic_search_platform_kick),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,6 +144,7 @@ fun KirinSearchPage(
     val initialUiState = remember { KirinSearchStore.loadUiState(context) }
 
     var query by remember { mutableStateOf(initialUiState.query) }
+    var selectedPlatform by remember { mutableStateOf<SearchPlatform?>(null) }
     val source = KirinSearchStore.SearchSource.UNIVERSAL
     var results by remember { mutableStateOf(emptyList<KirinSearchEngine.ResultItem>()) }
     var loading by remember { mutableStateOf(false) }
@@ -247,8 +267,9 @@ fun KirinSearchPage(
         errorText = ""
         selectedUrls.clear()
 
+        val siteFilters = selectedPlatform?.siteFilters.orEmpty()
         scope.launch {
-            KirinSearchEngine.search(query = clean)
+            KirinSearchEngine.search(query = clean, siteFilters = siteFilters)
                 .onSuccess { items ->
                     if (thisRequest != requestSerial) return@onSuccess
                     results = items
@@ -325,6 +346,15 @@ fun KirinSearchPage(
                         shape = MaterialTheme.shapes.large,
                     )
                 }
+            }
+
+            item {
+                SearchPlatformRow(
+                    selectedPlatform = selectedPlatform,
+                    onPlatformSelected = { platform ->
+                        selectedPlatform = if (selectedPlatform == platform) null else platform
+                    },
+                )
             }
 
             item {
@@ -491,6 +521,65 @@ fun KirinSearchPage(
                                 .onFailure { context.makeToast("Could not open this link") }
                         },
         )
+    }
+}
+
+@Composable
+private fun SearchPlatformRow(
+    selectedPlatform: SearchPlatform?,
+    onPlatformSelected: (SearchPlatform) -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val spacing = 4.dp
+        val itemSize =
+            ((maxWidth - spacing * (SearchPlatform.entries.size - 1)) / SearchPlatform.entries.size)
+                .coerceAtMost(44.dp)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SearchPlatform.entries.forEach { platform ->
+                val selected = selectedPlatform == platform
+                Surface(
+                    modifier =
+                        Modifier
+                            .size(itemSize)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onPlatformSelected(platform) },
+                    shape = RoundedCornerShape(12.dp),
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                    border =
+                        if (selected) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            null
+                        },
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Image(
+                            painter = painterResource(platform.iconRes),
+                            contentDescription = platform.contentDescription,
+                            modifier = Modifier.size(itemSize * 0.52f),
+                            colorFilter =
+                                ColorFilter.tint(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                ),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
