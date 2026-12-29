@@ -79,6 +79,7 @@ object KirinSearchEngine {
         query: String,
         source: KirinSearchStore.SearchSource = KirinSearchStore.SearchSource.UNIVERSAL,
         limit: Int = DEFAULT_LIMIT,
+        siteFilters: List<String> = emptyList(),
     ): Result<List<ResultItem>> =
         withContext(Dispatchers.IO) {
             try {
@@ -92,12 +93,14 @@ object KirinSearchEngine {
                 }
 
                 val boundedLimit = limit.coerceIn(8, 30)
-                val cacheKey = "${source.name}:${clean.lowercase()}:$boundedLimit"
+                val cleanSiteFilters = siteFilters.map(String::trim).filter(String::isNotBlank).distinct().sorted()
+                val cacheKey = "${source.name}:${clean.lowercase()}:${cleanSiteFilters.joinToString(",")}:$boundedLimit"
                 getCached(cacheKey)?.let { return@withContext Result.success(it) }
 
                 val candidateLimit =
                     (boundedLimit * SEARCH_CANDIDATE_MULTIPLIER).coerceAtMost(MAX_SEARCH_CANDIDATES)
-                val candidates = fetchSearchCandidates(clean, candidateLimit)
+                val searchQuery = buildSearchQuery(clean, cleanSiteFilters)
+                val candidates = fetchSearchCandidates(searchQuery, candidateLimit)
                 if (candidates.isEmpty()) {
                     throw IOException(
                         "Universal search returned no public links. Try a different query or paste a media URL.",
@@ -141,6 +144,24 @@ object KirinSearchEngine {
                 Result.failure(error)
             }
         }
+
+    internal fun buildSearchQuery(query: String, siteFilters: List<String>): String {
+        val validDomains =
+            siteFilters
+                .map { it.trim().lowercase() }
+                .filter { domain ->
+                    domain.matches(Regex("[a-z0-9.-]+")) &&
+                        domain.contains('.') &&
+                        !domain.startsWith('.') &&
+                        !domain.endsWith('.') &&
+                        ".." !in domain
+                }
+                .distinct()
+        if (validDomains.isEmpty()) return query.trim()
+
+        val siteQuery = validDomains.joinToString(" OR ") { "site:$it" }
+        return "($siteQuery) ${query.trim()}"
+    }
 
     private fun fetchSearchCandidates(query: String, limit: Int): List<SearchCandidate> {
         val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.toString())
