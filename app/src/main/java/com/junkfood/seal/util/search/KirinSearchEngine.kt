@@ -348,7 +348,22 @@ object KirinSearchEngine {
     }
 
     private val DIRECT_VIDEO_EXTENSIONS =
-        setOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "flv", "wmv", "mpeg", "mpg", "3gp", "m3u8", "mpd", "ts")
+        setOf(
+            "mp4",
+            "m4v",
+            "mkv",
+            "webm",
+            "mov",
+            "avi",
+            "flv",
+            "wmv",
+            "mpeg",
+            "mpg",
+            "3gp",
+            "m3u8",
+            "mpd",
+            "ts",
+        )
 
     @Synchronized
     private fun getCached(key: String): List<ResultItem>? {
