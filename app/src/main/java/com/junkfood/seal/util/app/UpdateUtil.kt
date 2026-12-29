@@ -46,7 +46,7 @@ import okhttp3.Request
 
 object UpdateUtil {
 
-    const val AUTO_UPDATE_CHECK_INTERVAL_MS = 60L * 60L * 1000L
+    const val FOREGROUND_UPDATE_POLL_INTERVAL_MS = 5L * 60L * 1000L
     private val automaticUpdateCheckMutex = Mutex()
 
     private const val OWNER = "Lanzkila"
@@ -700,20 +700,14 @@ object UpdateUtil {
     }
 
     /**
-     * Serializes automatic checks shared by the app updater and the Home alert.
-     * The cooldown is checked again while holding the lock, so both entry points cannot
-     * issue duplicate GitHub requests during the same launch/resume event.
-     *
-     * Returns null when a successful check is still within its cooldown.
+     * Performs an immediate release check. This is intentionally not gated by a cooldown:
+     * AppUpdater calls it on resume and periodically while KirinDL is in the foreground.
+     * The mutex only prevents simultaneous requests from multiple app entry points.
      */
-    suspend fun checkForUpdateIfDue(
+    suspend fun checkForUpdateNow(
         context: Context = App.context,
-        intervalMs: Long = AUTO_UPDATE_CHECK_INTERVAL_MS,
-    ): Result<Release?>? =
+    ): Result<Release?> =
         automaticUpdateCheckMutex.withLock {
-            if (!shouldRunAutomaticUpdateCheck(context, intervalMs)) {
-                return@withLock null
-            }
             checkForUpdateResult(context)
         }
 
