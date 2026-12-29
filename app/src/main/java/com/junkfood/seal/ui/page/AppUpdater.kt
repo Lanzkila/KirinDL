@@ -24,7 +24,7 @@ fun AppUpdater() {
     fun refreshUpdates() {
         scope.launch {
             if (
-                !PreferenceUtil.isNetworkAvailableForDownload() ||
+                !PreferenceUtil.isNetworkAvailable() ||
                     !PreferenceUtil.isAutoUpdateEnabled()
             ) {
                 return@launch
