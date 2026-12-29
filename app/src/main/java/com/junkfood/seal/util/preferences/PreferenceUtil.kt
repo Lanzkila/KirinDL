@@ -635,6 +635,25 @@ object PreferenceUtil {
         )
     val AppSettingsStateFlow = mutableAppSettingsStateFlow.asStateFlow()
 
+    /** Refresh Compose-observed theme state after importing a settings backup. */
+    fun refreshAppSettingsFromStorage() {
+        mutableAppSettingsStateFlow.value =
+            AppSettings(
+                darkTheme =
+                    DarkThemePreference(
+                        darkThemeValue = kv.decodeInt(DARK_THEME_VALUE, DarkThemePreference.ON),
+                        isHighContrastModeEnabled = kv.decodeBool(HIGH_CONTRAST, false),
+                    ),
+                isDynamicColorEnabled =
+                    kv.decodeBool(DYNAMIC_COLOR, DynamicColors.isDynamicColorAvailable()),
+                seedColor = kv.decodeInt(THEME_COLOR, DEFAULT_SEED_COLOR),
+                paletteStyleIndex = kv.decodeInt(PALETTE_STYLE, 0),
+                isGradientDarkModeEnabled = kv.decodeBool(GRADIENT_DARK_MODE, true),
+                bodyColorPreset = kv.decodeInt(KIRIN_BODY_COLOR_PRESET, 0),
+                buttonColorPreset = kv.decodeInt(KIRIN_BUTTON_COLOR_PRESET, 0),
+            )
+    }
+
     fun modifyDarkThemePreference(
         darkThemeValue: Int = AppSettingsStateFlow.value.darkTheme.darkThemeValue,
         isHighContrastModeEnabled: Boolean =
