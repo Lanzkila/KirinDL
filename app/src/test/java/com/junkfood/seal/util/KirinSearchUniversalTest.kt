@@ -75,4 +75,24 @@ class KirinSearchUniversalTest {
         assertEquals(1, candidates.size)
         assertEquals("Vimeo result", candidates.single().title)
     }
+    @Test
+    fun buildsPlatformSiteFiltersWithoutChangingUniversalSearch() {
+        assertEquals("ambient piano", KirinSearchEngine.buildSearchQuery("ambient piano", emptyList()))
+        assertEquals(
+            "(site:tiktok.com OR site:twitch.tv) ambient piano",
+            KirinSearchEngine.buildSearchQuery("ambient piano", listOf("tiktok.com", "twitch.tv")),
+        )
+    }
+
+    @Test
+    fun ignoresInvalidAndDuplicatePlatformSiteFilters() {
+        assertEquals(
+            "(site:kick.com) live stream",
+            KirinSearchEngine.buildSearchQuery(
+                "live stream",
+                listOf("kick.com", "kick.com", "bad domain", "https://example.com"),
+            ),
+        )
+    }
+
 }
