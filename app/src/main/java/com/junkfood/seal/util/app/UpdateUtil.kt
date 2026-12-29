@@ -403,9 +403,33 @@ object UpdateUtil {
      * from the normal media downloader: Android owns the background transfer and its notification,
      * while KirinDL keeps app installation manual.
      */
+    /**
+     * Starts a background APK download from the system update notification.
+     * The cached release is revalidated against the selected channel and installed version.
+     */
+    fun enqueueBackgroundAppUpdateFromNotification(
+        context: Context,
+        releaseTag: String,
+    ): Result<Long> =
+        runCatching {
+            val release =
+                restoreCachedAvailableUpdate(context)
+                    ?: throw IOException("The KirinDL update is no longer available")
+            val cachedTag = (release.tagName ?: release.name).orEmpty().removePrefix("v")
+            if (cachedTag != releaseTag.removePrefix("v")) {
+                throw IOException("The selected KirinDL update is no longer current")
+            }
+            enqueueBackgroundAppUpdate(
+                context = context,
+                release = release,
+                showProgressNotification = true,
+            ).getOrThrow()
+        }
+
     fun enqueueBackgroundAppUpdate(
         context: Context = App.context,
         release: Release,
+        showProgressNotification: Boolean = false,
     ): Result<Long> =
         runCatching {
             val asset = preferredApkAsset(release)
@@ -426,7 +450,11 @@ object UpdateUtil {
                     .setMimeType("application/vnd.android.package-archive")
                     .setAllowedOverRoaming(false)
                     .setNotificationVisibility(
-                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                        if (showProgressNotification) {
+                            DownloadManager.Request.VISIBILITY_VISIBLE
+                        } else {
+                            DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                        }
                     )
                     .setDestinationInExternalPublicDir(
                         Environment.DIRECTORY_DOWNLOADS,
