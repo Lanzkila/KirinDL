@@ -122,6 +122,12 @@ jobs:
               ".github/workflows/auto-changelog.yml",
           }
 
+          removed_tool_history = re.compile(
+              r"karaoke|demucs|vocal[\\s_-]*separator|lyrics?[\\s_-]*synchronizer|"
+              r"htdemucs|hsadeghi|onnx[\\s_-]*runtime|stem[\\s_-]*mixer",
+              re.IGNORECASE,
+          )
+
           entries = []
           for line in raw.splitlines():
               if not line.strip():
@@ -130,6 +136,8 @@ jobs:
               full_sha, short_sha, day, subject = line.split("\x1f", 3)
 
               if subject.startswith(ignored_subject_prefixes):
+                  continue
+              if removed_tool_history.search(subject):
                   continue
 
               changed_paths = subprocess.check_output(
