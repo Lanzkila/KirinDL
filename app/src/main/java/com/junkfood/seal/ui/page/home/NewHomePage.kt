@@ -1395,6 +1395,11 @@ fun NewHomePage(
                 }
             }
 
+            // Show the available Stable/Pre-release build detected by the shared updater.
+            item {
+                KirinDLHomeUpdateAlert(onOpenUpdate = onOpenAppUpdate)
+            }
+
             // Quick-access row for the 5 More Tools — icon-only, no labels/section header per
             // design intent, so it reads as a native strip of shortcuts rather than a separate
             // "section" bolted onto the home screen.
