@@ -26,20 +26,14 @@ fun AppUpdater() {
             return
         }
 
-        val result =
-            UpdateUtil.checkForUpdateIfDue(
-                context = context,
-                intervalMs = UpdateUtil.AUTO_UPDATE_CHECK_INTERVAL_MS,
-            ) ?: return
-
-        result
+        UpdateUtil.checkForUpdateNow(context)
             .onSuccess { candidate ->
                 if (candidate != null && APP_UPDATE_NOTIFICATIONS.getBoolean()) {
                     NotificationUtil.notifyAppUpdateAvailable(candidate)
                 }
             }
             .onFailure { error ->
-                // Failed checks are not recorded as successful checks.
+                // Failed requests are retried on the next foreground polling cycle.
                 error.printStackTrace()
             }
     }
@@ -47,19 +41,19 @@ fun AppUpdater() {
     LaunchedEffect(context, lifecycleOwner) {
         UpdateUtil.syncInstalledVersionState(context)
 
-        // Restore and validate the saved release before starting network checks.
+        // Restore a valid cached update before the first foreground check.
         UpdateUtil.restoreCachedAvailableUpdate(context)?.let { cached ->
             if (APP_UPDATE_NOTIFICATIONS.getBoolean()) {
                 NotificationUtil.notifyAppUpdateAvailable(cached)
             }
         }
 
-        // Check immediately on resume, then periodically while KirinDL stays in the foreground.
-        // repeatOnLifecycle cancels the loop in the background and restarts it on the next resume.
+        // No cooldown: check immediately and keep checking while KirinDL is foregrounded.
+        // The loop pauses in the background and starts again immediately on the next resume.
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 refreshUpdates()
-                delay(UpdateUtil.AUTO_UPDATE_CHECK_INTERVAL_MS)
+                delay(UpdateUtil.FOREGROUND_UPDATE_POLL_INTERVAL_MS)
             }
         }
     }
