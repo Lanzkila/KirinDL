@@ -49,6 +49,19 @@ class KirinSearchUniversalTest {
     }
 
     @Test
+    fun distinguishesDirectVideoUrlsFromCollectionPages() {
+        assertTrue(KirinSearchEngine.looksLikeDirectVideoUrl("https://youtu.be/abc123"))
+        assertTrue(KirinSearchEngine.looksLikeDirectVideoUrl("https://www.youtube.com/watch?v=abc123"))
+        assertTrue(KirinSearchEngine.looksLikeDirectVideoUrl("https://www.bilibili.com/video/BV123"))
+        assertTrue(KirinSearchEngine.looksLikeDirectVideoUrl("https://cdn.example/video.mp4?token=abc"))
+        assertTrue(KirinSearchEngine.looksLikeDirectVideoUrl("https://cdn.example/live/index.m3u8"))
+
+        assertFalse(KirinSearchEngine.looksLikeDirectVideoUrl("https://www.youtube.com/@creator"))
+        assertFalse(KirinSearchEngine.looksLikeDirectVideoUrl("https://www.youtube.com/playlist?list=abc"))
+        assertFalse(KirinSearchEngine.looksLikeDirectVideoUrl("https://vimeo.com/123456"))
+    }
+
+    @Test
     fun filtersDuplicateAndNonSearchAnchors() {
         val html =
             """
