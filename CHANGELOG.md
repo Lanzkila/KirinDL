@@ -40,12 +40,9 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
-- Add AI Vocal Separator and v3.2.9 release notes (`26b00cd4`)
 - Rework Subtitle Editor and unify tool theming (`1d1ecd14`)
-- ui(karaoke): shorten subtitle export action label (`24cc6f5d`)
 - Bump version to 3.2.9 and simplify subtitle export (`434e0e1e`)
 - Refresh Download Center cards and add interaction controls (`62302db0`)
-- Add red BETA badges to Karaoke and Subtitle categories (`5ff08620`)
 - Use a distinct icon for App Icon settings (`e6e87414`)
 
 ## 2026-12-27
@@ -66,7 +63,6 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 - Add matching round launcher icons to each activity alias (`beedd672`)
 - Fix generated resource path and add round icon variants (`374c738c`)
 - Add clickable Home download preview card (`48ab12be`)
-- Add configurable Karaoke and Subtitle output directories (`914ff39b`)
 - Import LazyColumn items extension for icon choices (`5bfb48b9`)
 - Connect the app icon settings list to the collapsing top bar (`8b78cfa6`)
 - Use the non-deprecated Android resource source-set API (`34d08827`)
