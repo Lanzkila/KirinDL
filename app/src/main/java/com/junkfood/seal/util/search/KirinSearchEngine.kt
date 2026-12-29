@@ -193,6 +193,7 @@ object KirinSearchEngine {
             if (candidates.isNotEmpty()) return candidates
         }
         lastError?.let { throw it }
+        return emptyList()
     }
 
     private fun resolveCandidate(
