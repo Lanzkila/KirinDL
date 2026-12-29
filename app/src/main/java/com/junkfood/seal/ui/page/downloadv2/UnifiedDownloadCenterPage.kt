@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.downloadv2
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,12 +26,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FileDownload
@@ -184,6 +190,9 @@ fun UnifiedDownloadCenterPage(
     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var showClearCompletedDialog by remember { mutableStateOf(false) }
     var showActionsMenu by remember { mutableStateOf(false) }
+    var selectedRecordIds by remember { mutableStateOf(emptySet<String>()) }
+    var pendingCompletedDelete by remember { mutableStateOf<CenterRecord?>(null) }
+    var showBulkDeleteDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingRemoval by remember { mutableStateOf<PendingCenterRemoval?>(null) }
     var pendingRemovalJob by remember { mutableStateOf<Job?>(null) }
@@ -331,6 +340,61 @@ fun UnifiedDownloadCenterPage(
                 }
         }
 
+    val allCompletedIds = allRecords.filter { it.status == CenterStatus.Done }.map { it.id }.toSet()
+    LaunchedEffect(allCompletedIds) {
+        selectedRecordIds = selectedRecordIds.intersect(allCompletedIds)
+    }
+    val filteredCompletedIds = filteredRecords
+        .filter { it.status == CenterStatus.Done }
+        .map { it.id }
+        .toSet()
+    val allFilteredCompletedSelected =
+        filteredCompletedIds.isNotEmpty() && selectedRecordIds.containsAll(filteredCompletedIds)
+    val selectedCompletedRecords =
+        allRecords.filter { it.status == CenterStatus.Done && it.id in selectedRecordIds }
+    val selectedCount = selectedCompletedRecords.size
+
+    fun removeCompletedRecords(records: List<CenterRecord>) {
+        if (records.isEmpty()) return
+        val removedIds = records.map { it.id }.toSet()
+        scope.launch {
+            val mediaInfo = records.mapNotNull { it.mediaHistory }
+            if (mediaInfo.isNotEmpty()) {
+                // Remove history only; the downloaded media files stay on device.
+                DatabaseUtil.deleteInfoList(mediaInfo, deleteFile = false)
+            }
+
+            val galleryQueueIds = records
+                .filter { it.kind == CenterKind.GalleryQueue }
+                .map { it.id.removePrefix("gallery-queue:") }
+                .toSet()
+            if (galleryQueueIds.isNotEmpty()) {
+                GalleryDlStore.saveQueue(
+                    context,
+                    GalleryDlStore.loadQueue(context).filterNot { it.id in galleryQueueIds },
+                )
+            }
+
+            val galleryHistoryIds = records
+                .filter { it.kind == CenterKind.GalleryHistory }
+                .map { it.id.removePrefix("gallery-history:") }
+                .toSet()
+            if (galleryHistoryIds.isNotEmpty()) {
+                GalleryDlStore.saveHistory(
+                    context,
+                    GalleryDlStore.loadHistory(context).filterNot { it.id in galleryHistoryIds },
+                )
+            }
+
+            selectedRecordIds = selectedRecordIds - removedIds
+            refreshKey++
+            snackbarHostState.showSnackbar(
+                if (records.size == 1) "Removed from Download Center. Downloaded files were kept."
+                else "${records.size} entries removed. Downloaded files were kept."
+            )
+        }
+    }
+
     val activeCount = allRecords.count { it.status == CenterStatus.Active }
     val queueCount = allRecords.count { it.status == CenterStatus.Queue }
     val pausedCount = allRecords.count { it.status == CenterStatus.Paused }
@@ -342,7 +406,7 @@ fun UnifiedDownloadCenterPage(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Download Center") },
+                    title = { Text(if (selectedCount > 0) "${selectedCount} selected" else "Download Center") },
                     navigationIcon = { BackButton(onNavigateBack) },
                     actions = {
                         IconButton(
@@ -363,6 +427,27 @@ fun UnifiedDownloadCenterPage(
                         IconButton(onClick = { refreshKey++ }) {
                             Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
                         }
+                        if (selectedCount > 0) {
+                            IconButton(
+                                enabled = filteredCompletedIds.isNotEmpty(),
+                                onClick = {
+                                    selectedRecordIds =
+                                        if (allFilteredCompletedSelected) {
+                                            selectedRecordIds - filteredCompletedIds
+                                        } else {
+                                            selectedRecordIds + filteredCompletedIds
+                                        }
+                                },
+                            ) {
+                                Icon(
+                                    if (allFilteredCompletedSelected) Icons.Outlined.CheckBox
+                                    else Icons.Outlined.CheckBoxOutlineBlank,
+                                    contentDescription =
+                                        if (allFilteredCompletedSelected) "Deselect all visible completed downloads"
+                                        else "Select all visible completed downloads",
+                                )
+                            }
+                        }
                         Box {
                             IconButton(onClick = { showActionsMenu = true }) {
                                 Icon(Icons.Outlined.MoreVert, contentDescription = "Download Center actions")
@@ -371,6 +456,16 @@ fun UnifiedDownloadCenterPage(
                                 expanded = showActionsMenu,
                                 onDismissRequest = { showActionsMenu = false },
                             ) {
+                                if (selectedCount > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("Delete Selected (${selectedCount})") },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                        onClick = {
+                                            showActionsMenu = false
+                                            showBulkDeleteDialog = true
+                                        },
+                                    )
+                                }
                                 DropdownMenuItem(
                                     text = { Text("Media Queue") },
                                     leadingIcon = { Icon(Icons.Outlined.FileDownload, null) },
@@ -526,6 +621,13 @@ fun UnifiedDownloadCenterPage(
                 items(filteredRecords, key = { it.id }) { record ->
                     CenterRecordCard(
                         record = record,
+                        isSelected = record.id in selectedRecordIds,
+                        onToggleSelection = {
+                            selectedRecordIds =
+                                if (record.id in selectedRecordIds) selectedRecordIds - record.id
+                                else selectedRecordIds + record.id
+                        },
+                        onRequestDeleteCompleted = { pendingCompletedDelete = record },
                         onOpenMediaQueue = onOpenMediaQueue,
                         onOpenGallery = onOpenGallery,
                         onMediaAction = { action ->
@@ -585,6 +687,48 @@ fun UnifiedDownloadCenterPage(
                 item { Spacer(Modifier.height(24.dp)) }
             }
         }
+    }
+
+    pendingCompletedDelete?.let { record ->
+        AlertDialog(
+            onDismissRequest = { pendingCompletedDelete = null },
+            title = { Text("Delete completed entry?") },
+            text = {
+                Text("This removes the entry from Download Center. The downloaded files will remain on your device.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingCompletedDelete = null
+                        removeCompletedRecords(listOf(record))
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCompletedDelete = null }) { Text("Keep") }
+            },
+        )
+    }
+
+    if (showBulkDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showBulkDeleteDialog = false },
+            title = { Text("Delete ${selectedCount} selected entries?") },
+            text = {
+                Text("The selected entries will be removed from Download Center. Downloaded files will remain on your device.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBulkDeleteDialog = false
+                        removeCompletedRecords(selectedCompletedRecords)
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBulkDeleteDialog = false }) { Text("Keep") }
+            },
+        )
     }
 
     if (showClearCompletedDialog) {
@@ -762,6 +906,9 @@ private fun CenterFilterPanel(
 @Composable
 private fun CenterRecordCard(
     record: CenterRecord,
+    isSelected: Boolean,
+    onToggleSelection: () -> Unit,
+    onRequestDeleteCompleted: () -> Unit,
     onOpenMediaQueue: () -> Unit,
     onOpenGallery: () -> Unit,
     onMediaAction: (String) -> Unit,
@@ -770,6 +917,7 @@ private fun CenterRecordCard(
 ) {
     var showLog by remember { mutableStateOf(false) }
     var showQuickActions by remember { mutableStateOf(false) }
+    var showSwipeAction by remember { mutableStateOf(false) }
     var showCancelConfirmation by remember { mutableStateOf(false) }
     val task = record.task
     val taskState = record.taskState
@@ -781,9 +929,20 @@ private fun CenterRecordCard(
     val swipeActionsEnabled = DOWNLOAD_SWIPE_ACTIONS.getBoolean()
     val confirmCancelEnabled = CONFIRM_CANCEL_DOWNLOAD.getBoolean()
     val swipeThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
+    val swipeActionWidth = 84.dp
+    val swipeActionLabel = when {
+        record.status == CenterStatus.Done -> "Delete"
+        record.kind == CenterKind.MediaLive && downloadState is Task.DownloadState.Running -> "Cancel"
+        else -> null
+    }
+    val swipeActionOffset by animateDpAsState(
+        targetValue = if (showSwipeAction && swipeActionLabel != null) -swipeActionWidth else 0.dp,
+        label = "download-center-swipe-action",
+    )
     var horizontalDrag by remember { mutableFloatStateOf(0f) }
 
     fun requestCancel() {
+        showSwipeAction = false
         showQuickActions = false
         if (confirmCancelEnabled) {
             showCancelConfirmation = true
@@ -797,11 +956,49 @@ private fun CenterRecordCard(
     }
 
     Box(modifier = Modifier.fillMaxWidth()) {
+        if (swipeActionLabel != null) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 4.dp)
+                    .width(swipeActionWidth)
+                    .height(96.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = if (swipeActionLabel == "Cancel") {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                },
+            ) {
+                TextButton(
+                    onClick = {
+                        showSwipeAction = false
+                        if (swipeActionLabel == "Cancel") requestCancel()
+                        else onRequestDeleteCompleted()
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(4.dp),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            if (swipeActionLabel == "Cancel") Icons.Outlined.Cancel else Icons.Outlined.Delete,
+                            contentDescription = null,
+                        )
+                        Text(swipeActionLabel, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .pointerInput(swipeActionsEnabled, swipeThresholdPx) {
-                    if (swipeActionsEnabled) {
+                .offset(x = swipeActionOffset)
+                .pointerInput(swipeActionsEnabled, swipeThresholdPx, swipeActionLabel, showSwipeAction) {
+                    if (swipeActionsEnabled && swipeActionLabel != null) {
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { change, dragAmount ->
                                 horizontalDrag += dragAmount
@@ -810,10 +1007,17 @@ private fun CenterRecordCard(
                             onDragEnd = {
                                 when {
                                     horizontalDrag <= -swipeThresholdPx -> {
-                                        showQuickActions = true
+                                        showSwipeAction = true
                                         view.slightHapticFeedback()
                                     }
-                                    horizontalDrag >= swipeThresholdPx -> showQuickActions = false
+                                    horizontalDrag >= swipeThresholdPx -> {
+                                        if (showSwipeAction) {
+                                            showSwipeAction = false
+                                        } else if (record.status == CenterStatus.Done) {
+                                            onToggleSelection()
+                                            view.slightHapticFeedback()
+                                        }
+                                    }
                                 }
                                 horizontalDrag = 0f
                             },
@@ -823,22 +1027,32 @@ private fun CenterRecordCard(
                 }
                 .combinedClickable(
                     onClick = {
-                        when (record.kind) {
-                            CenterKind.MediaLive -> onOpenMediaQueue()
-                            CenterKind.MediaHistory -> onOpenMediaFile()
-                            CenterKind.GalleryQueue,
-                            CenterKind.GalleryHistory -> onOpenGallery()
+                        if (showSwipeAction) {
+                            showSwipeAction = false
+                        } else {
+                            when (record.kind) {
+                                CenterKind.MediaLive -> onOpenMediaQueue()
+                                CenterKind.MediaHistory -> onOpenMediaFile()
+                                CenterKind.GalleryQueue,
+                                CenterKind.GalleryHistory -> onOpenGallery()
+                            }
                         }
                     },
                     onLongClick = {
+                        showSwipeAction = false
                         view.longPressHapticFeedback()
                         showQuickActions = true
                     },
                 ),
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, record.accentColor.copy(alpha = 0.58f)),
+            border = BorderStroke(
+                if (isSelected) 2.dp else 1.dp,
+                if (isSelected) MaterialTheme.colorScheme.primary else record.accentColor.copy(alpha = 0.58f),
+            ),
             colors = CardDefaults.cardColors(
-                containerColor = record.accentColor.copy(alpha = 0.085f),
+                containerColor =
+                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                    else record.accentColor.copy(alpha = 0.085f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
         ) {
@@ -978,6 +1192,15 @@ private fun CenterRecordCard(
             }
         }
 
+        if (isSelected) {
+            Icon(
+                Icons.Outlined.CheckCircle,
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(24.dp),
+            )
+        }
+
         DropdownMenu(
             expanded = showQuickActions,
             onDismissRequest = { showQuickActions = false },
@@ -1073,6 +1296,16 @@ private fun CenterRecordCard(
                     onClick = {
                         showQuickActions = false
                         onRequestRemove(task, taskState)
+                    },
+                )
+            }
+            if (record.status == CenterStatus.Done) {
+                DropdownMenuItem(
+                    text = { Text("Delete") },
+                    leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                    onClick = {
+                        showQuickActions = false
+                        onRequestDeleteCompleted()
                     },
                 )
             }
