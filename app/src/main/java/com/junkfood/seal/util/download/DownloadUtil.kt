@@ -97,6 +97,52 @@ object DownloadUtil {
         }
     }
 
+    /**
+     * Resolve one media URL for Universal Search without downloading it.
+     *
+     * Reuses the same extractor recovery, plugin installation, user cookies, user-agent and
+     * extractor arguments as normal downloads. This is important for sites that require an
+     * authenticated session or KirinDL's bundled yt-dlp extractor extension.
+     */
+    fun fetchSearchMetadata(
+        url: String,
+        processId: String,
+        cancellationCheck: () -> Unit = {},
+    ): Result<String> =
+        runCatching {
+            val preferences = DownloadPreferences.createFromPreferences().withCurrentCookieSettings()
+            val request =
+                YoutubeDLRequest(url).apply {
+                    addOption("--dump-single-json")
+                    addOption("--skip-download")
+                    addOption("--no-playlist")
+                    addOption("--no-warnings")
+                    addOption("--no-progress")
+                    addOption("--no-call-home")
+                    addOption("-R", "1")
+                    addOption("--socket-timeout", "15")
+                    addOption("--extractor-retries", "1")
+
+                    if (preferences.cookies) {
+                        enableCookies(preferences.userAgentString)
+                    }
+                    if (preferences.forceIpv4) {
+                        addOption("-4")
+                    }
+                    if (preferences.noCheckCertificate) {
+                        addOption("--no-check-certificate")
+                    }
+                }
+
+            executeDownloadWithRecovery(
+                url = url,
+                request = request,
+                processId = processId,
+                callback = null,
+                cancellationCheck = cancellationCheck,
+            ).out
+        }
+
     /** Explain Youtube's actual authentication challenge without hiding yt-dlp's error. */
     private fun explainYouTubeVerification(
         url: String,
