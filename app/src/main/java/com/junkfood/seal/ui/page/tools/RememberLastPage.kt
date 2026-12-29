@@ -18,7 +18,6 @@ internal enum class MoreToolsDropdownSection(val storageValue: String) {
     NONE("none"),
     VIDEO("video"),
     GALLERY("gallery"),
-    KARAOKE("karaoke"),
     SUBTITLE("subtitle");
 
     companion object {
