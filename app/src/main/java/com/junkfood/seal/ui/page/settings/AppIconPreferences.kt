@@ -14,16 +14,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,25 +62,48 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
     var selectedVariant by remember(context) {
         mutableStateOf(AppIconManager.selectedVariant(context))
     }
-    val scrollBehavior =
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-            rememberTopAppBarState(),
-            canScroll = { true },
-        )
+    var showIconInfo by remember { mutableStateOf(false) }
+    val iconInfoText =
+        when {
+            supportsColorVariants -> stringResource(R.string.app_icon_legacy_hint)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                listOf(
+                    stringResource(R.string.app_icon_system_desc),
+                    stringResource(R.string.app_icon_system_steps),
+                    stringResource(R.string.app_icon_info_system_theme_note),
+                ).joinToString("\n\n")
+            else -> stringResource(R.string.app_icon_unavailable_desc)
+        }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            LargeTopAppBar(
-                title = { Text(text = stringResource(R.string.app_icon)) },
-                navigationIcon = { BackButton(onNavigateBack) },
-                scrollBehavior = scrollBehavior,
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BackButton(onNavigateBack)
+                        Text(
+                            text = stringResource(R.string.app_icon),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showIconInfo = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = stringResource(R.string.app_icon_info_title),
+                        )
+                    }
+                },
             )
         },
     ) { contentPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
             if (supportsColorVariants) {
@@ -193,5 +217,18 @@ fun AppIconPreferences(onNavigateBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showIconInfo) {
+        AlertDialog(
+            onDismissRequest = { showIconInfo = false },
+            title = { Text(stringResource(R.string.app_icon_info_title)) },
+            text = { Text(iconInfoText) },
+            confirmButton = {
+                TextButton(onClick = { showIconInfo = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+        )
     }
 }
