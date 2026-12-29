@@ -467,7 +467,6 @@ object SettingsBackupUtil {
             }
 
             PreferenceUtil.refreshAppSettingsFromStorage()
-            setLanguage(PreferenceUtil.getLocaleFromPreference())
 
             SettingsRestoreSummary(
                 restoredPreferenceCount = summary(backup).preferenceCount,
