@@ -59,7 +59,7 @@ android {
         applicationId = "com.kirin.downloader"
         minSdk = 24
         targetSdk = 37
-        versionCode = 302_090_400
+        versionCode = 302_090_410
         check(versionCode == currentVersionCode)
 
         versionName = baseVersionName
