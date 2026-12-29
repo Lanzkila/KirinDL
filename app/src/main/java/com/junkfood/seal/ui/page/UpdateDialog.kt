@@ -450,7 +450,7 @@ internal fun parseReleaseNoteSegments(markdown: String): List<ReleaseNoteSegment
 }
 
 @Composable
-private fun ReleaseNotesContent(markdown: String) {
+internal fun ReleaseNotesContent(markdown: String) {
     val segments = remember(markdown) { parseReleaseNoteSegments(markdown) }
     val uriHandler = LocalUriHandler.current
 
