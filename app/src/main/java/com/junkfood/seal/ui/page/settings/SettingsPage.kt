@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SettingsApplications
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SignalCellular4Bar
 import androidx.compose.material.icons.rounded.SignalWifi4Bar
 import androidx.compose.material.icons.rounded.Stars
@@ -237,6 +238,15 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                     icon = Icons.Rounded.Stars,
                     trailingIcon = { trailingChevron() },
                     onClick = { onNavigateTo(Route.SEALPLUS_EXTRAS) },
+                )
+            }
+            item {
+                PreferenceItem(
+                    title = stringResource(R.string.settings_backup_restore),
+                    description = stringResource(R.string.settings_backup_restore_desc),
+                    icon = Icons.Rounded.SettingsBackupRestore,
+                    trailingIcon = { trailingChevron() },
+                    onClick = { onNavigateTo(Route.SETTINGS_BACKUP_RESTORE) },
                 )
             }
             item {
