@@ -446,7 +446,7 @@
     <string name="look_and_feel"><![CDATA[Look &amp; feel]]></string>
     <string name="settings_backup_restore">Backup &amp; Restore</string>
     <string name="settings_backup_restore_desc">Save and restore your KirinDL settings</string>
-    <string name="settings_backup_intro">Create a portable JSON backup of your configured KirinDL preferences. You can keep it as a copy or restore it on another installation.</string>
+    <string name="settings_backup_intro">Create a portable JSON backup of your configured KirinDL preferences. The backup is a readable JSON file, so keep it somewhere private and secure.</string>
     <string name="settings_backup_create">Create backup</string>
     <string name="settings_backup_scope_note">Includes download preferences, format choices, network and interaction settings, themes and colors, Gallery DL settings and configuration, app icon choice, custom command templates and shortcuts. Downloaded files and history, cookies and site sessions, App Lock PIN/security data and Android folder permissions are not included. Folder access may need to be granted again after reinstalling or moving to another device.</string>
     <string name="settings_backup_restore_confirm_title">Restore settings?</string>
