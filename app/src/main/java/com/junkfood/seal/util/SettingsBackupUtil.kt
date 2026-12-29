@@ -3,8 +3,6 @@ package com.junkfood.seal.util
 import android.content.Context
 import android.net.Uri
 import com.junkfood.seal.App
-import com.junkfood.seal.database.backup.Backup
-import com.junkfood.seal.database.backup.BackupUtil.BackupType
 import com.junkfood.seal.database.objects.CommandTemplate
 import com.junkfood.seal.database.objects.OptionShortcut
 import com.junkfood.seal.ui.page.tools.MANGA_CONVERTER_DIRECTORY
@@ -14,8 +12,11 @@ import com.tencent.mmkv.MMKV
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import com.junkfood.seal.util.PreferenceUtil.getInt
+import com.junkfood.seal.util.PreferenceUtil.updateInt
 
 private const val SETTINGS_BACKUP_FORMAT = "kirindl-settings-backup"
 private const val SETTINGS_BACKUP_VERSION = 1
@@ -160,6 +161,7 @@ object SettingsBackupUtil {
             DOWNLOAD_SWIPE_ACTIONS,
             FORMAT_MP4_ONLY,
             DOWNLOAD_DOCS,
+            VIDEO_CLIP,
             NOTIFICATION_SOUND,
             NOTIFICATION_VIBRATE,
             NOTIFICATION_LED,
