@@ -1,6 +1,8 @@
 package com.junkfood.seal.ui.page.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,8 +44,6 @@ import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.util.SettingsBackupFile
 import com.junkfood.seal.util.SettingsBackupSummary
 import com.junkfood.seal.util.SettingsBackupUtil
-import com.junkfood.seal.util.setLanguage
-import com.junkfood.seal.util.PreferenceUtil
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -238,7 +238,9 @@ fun SettingsBackupRestorePage(onNavigateBack: () -> Unit) {
                                         SettingsBackupUtil.restoreBackup(context, backupToRestore)
                                     }
                                 result.onSuccess { restored ->
-                                    setLanguage(PreferenceUtil.getLocaleFromPreference())
+                                    AppCompatDelegate.setApplicationLocales(
+                                        LocaleListCompat.forLanguageTags(backupToRestore.appLocaleTags)
+                                    )
                                     statusMessage =
                                         "Restored ${restored.restoredPreferenceCount} settings. " +
                                             "Added ${restored.addedCommandTemplates} command templates and " +
