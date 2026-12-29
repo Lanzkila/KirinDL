@@ -7,6 +7,8 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- Reuse release note renderer in historical archive (`a9a34c0c`)
+- Match release history dropdown to Show Hide note panels (`481e751f`)
 - Test historical release note channel filtering (`bf5d33f3`)
 - Add Stable and Pre-release release history dropdowns (`a8f09132`)
 - Add versioned Stable and Pre-release release history API (`30f78e88`)
