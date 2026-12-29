@@ -80,6 +80,34 @@ object GalleryDlBehaviorPreference {
         preferences.edit().remove(key).apply()
     }
 
+    /** Snapshot and restore per-site export choices as part of a settings backup. */
+    fun getSiteExportFilters(): Map<String, Int> =
+        preferences.all.entries.mapNotNull { (key, value) ->
+            if (!key.startsWith(KEY_SITE_EXPORT_PREFIX)) return@mapNotNull null
+            val filter = (value as? Int) ?: return@mapNotNull null
+            if (filter !in EXPORT_ALL..EXPORT_MEDIA) return@mapNotNull null
+            key to filter
+        }.toMap()
+
+    fun replaceSiteExportFilters(filters: Map<String, Int>) {
+        val editor = preferences.edit()
+        preferences.all.keys
+            .filter { it.startsWith(KEY_SITE_EXPORT_PREFIX) }
+            .forEach { editor.remove(it) }
+
+        filters.forEach { (key, value) ->
+            val suffix = key.removePrefix(KEY_SITE_EXPORT_PREFIX)
+            if (
+                key.startsWith(KEY_SITE_EXPORT_PREFIX) &&
+                    suffix.matches(Regex("[a-z0-9_]+")) &&
+                    value in EXPORT_ALL..EXPORT_MEDIA
+            ) {
+                editor.putInt(key, value)
+            }
+        }
+        check(editor.commit()) { "Could not restore Gallery DL site filters." }
+    }
+
     fun siteLabel(url: String): String? =
         runCatching {
             Uri.parse(url.trim()).host.orEmpty().lowercase().removePrefix("www.")
