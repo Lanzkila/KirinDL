@@ -403,3 +403,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.espresso.core)
     implementation(libs.androidx.compose.ui.tooling)
 }
+
+// Temporary ktfmt trigger.
