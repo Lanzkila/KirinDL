@@ -1,10 +1,10 @@
-Trigger KirinDL Pre-release build v3.2.9.
-Release notes: release-notes/v3.2/v3.2.9.md
+Trigger KirinDL Pre-release build v3.2.9.1.
+Release notes: release-notes/v3.2/v3.2.9.1.md
 Requested: 2026-12-29 (Asia/Kuala_Lumpur).
 
 Purpose:
-- Build the merged KirinDL main branch with universal Kirin Search, seven platform filters, universal result sorting, Global Feed search UI, Karaoke and Subtitle Tools, the refreshed Download Center, and v3.2.9 version metadata.
-- Produce signed APK variants for phone testing using the existing KirinDL release signing identity.
+- Build the audited KirinDL main branch with universal Kirin Search, seven platform filters, universal result sorting, Global Feed search, retained Subtitle Tools, the refreshed Download Center, and the updated app-update flow.
+- Use source version 3.2.9.1 and produce signed APK variants for phone testing with the existing KirinDL release signing identity.
 
 Release channel: GitHub Pre-release only.
 Never mark this release as Latest and do not publish a Stable release.
