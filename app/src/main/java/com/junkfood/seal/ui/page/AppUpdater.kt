@@ -1,51 +1,42 @@
 package com.junkfood.seal.ui.page
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.junkfood.seal.util.APP_UPDATE_NOTIFICATIONS
 import com.junkfood.seal.util.NotificationUtil
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.UpdateUtil
-import java.util.concurrent.TimeUnit
-
-// Automatic app-update check controlled by the built-in About > App Update preference.
-private val AUTO_UPDATE_CHECK_INTERVAL_MS = TimeUnit.DAYS.toMillis(1)
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppUpdater() {
-    // Keep the built-in checker active; the About > App Update switch controls it.
-    if (ENABLE_AUTOMATIC_APP_UPDATE_CHECK) {
-        val context = LocalContext.current
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
 
-        LaunchedEffect(Unit) {
-            UpdateUtil.syncInstalledVersionState(context)
-
-            // Restore a previously detected update before honoring the network-check cooldown.
-            UpdateUtil.restoreCachedAvailableUpdate(context)?.let { cached ->
-                if (APP_UPDATE_NOTIFICATIONS.getBoolean()) {
-                    NotificationUtil.notifyAppUpdateAvailable(cached)
-                }
-            }
-
+    fun refreshUpdates() {
+        scope.launch {
             if (
                 !PreferenceUtil.isNetworkAvailableForDownload() ||
                     !PreferenceUtil.isAutoUpdateEnabled()
             ) {
-                return@LaunchedEffect
+                return@launch
             }
 
-            if (
-                !UpdateUtil.shouldRunAutomaticUpdateCheck(
+            val result =
+                UpdateUtil.checkForUpdateIfDue(
                     context = context,
-                    intervalMs = AUTO_UPDATE_CHECK_INTERVAL_MS,
-                )
-            ) {
-                return@LaunchedEffect
-            }
+                    intervalMs = UpdateUtil.AUTO_UPDATE_CHECK_INTERVAL_MS,
+                ) ?: return@launch
 
-            UpdateUtil.checkForUpdateResult(context)
+            result
                 .onSuccess { candidate ->
                     if (candidate != null && APP_UPDATE_NOTIFICATIONS.getBoolean()) {
                         NotificationUtil.notifyAppUpdateAvailable(candidate)
@@ -57,6 +48,29 @@ fun AppUpdater() {
                 }
         }
     }
-}
 
-private const val ENABLE_AUTOMATIC_APP_UPDATE_CHECK = true
+    LaunchedEffect(context) {
+        UpdateUtil.syncInstalledVersionState(context)
+
+        // Restore and validate the saved release before attempting a network request.
+        UpdateUtil.restoreCachedAvailableUpdate(context)?.let { cached ->
+            if (APP_UPDATE_NOTIFICATIONS.getBoolean()) {
+                NotificationUtil.notifyAppUpdateAvailable(cached)
+            }
+        }
+        refreshUpdates()
+    }
+
+    // Re-check after returning to KirinDL. A release published since the last successful
+    // check is therefore picked up on the next resume, subject to the one-hour cooldown.
+    DisposableEffect(context, lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    refreshUpdates()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+}
