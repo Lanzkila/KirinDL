@@ -1,6 +1,7 @@
 package com.junkfood.seal.util
 
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 import android.net.Uri
 import com.junkfood.seal.App
 import com.junkfood.seal.database.objects.CommandTemplate
@@ -75,6 +76,7 @@ data class SettingsBackupFile(
     val commandTemplates: List<CommandTemplate>,
     val commandShortcuts: List<OptionShortcut>,
     val selectedTemplate: SettingsTemplateSelection? = null,
+    val appLocaleTags: String = "",
 )
 
 data class SettingsBackupSummary(
@@ -310,6 +312,7 @@ object SettingsBackupUtil {
             commandTemplates = templates,
             commandShortcuts = shortcuts,
             selectedTemplate = selectedTemplate,
+            appLocaleTags = AppCompatDelegate.getApplicationLocales().toLanguageTags(),
         )
     }
 
@@ -523,6 +526,9 @@ object SettingsBackupUtil {
         }
         require(AppIconVariant.entries.any { it.id == backup.appIconVariant }) {
             "The backup contains an unsupported app icon variant."
+        }
+        require(backup.appLocaleTags.length <= 128) {
+            "The backup contains an invalid app language selection."
         }
         require(backup.galleryDlConfig.toByteArray(Charsets.UTF_8).size <= 1024 * 1024) {
             "The Gallery DL configuration is larger than 1 MB."
