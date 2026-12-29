@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.settings.about
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,8 +31,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
@@ -67,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
 import com.junkfood.seal.App
 import com.junkfood.seal.App.Companion.packageInfo
 import com.junkfood.seal.R
@@ -256,11 +259,6 @@ fun AboutPage(
                                     loading = isLoadingReleaseHistory,
                                     modifier = Modifier.weight(1f),
                                     onClick = { openReleaseHistory(stable = true) },
-                                    onDismiss = { stableHistoryExpanded = false },
-                                    onSelect = {
-                                        availableRelease = it
-                                        showUpdateDialog = true
-                                    },
                                 )
                                 ReleaseHistoryDropdown(
                                     title = "Pre-release",
@@ -269,11 +267,6 @@ fun AboutPage(
                                     loading = isLoadingReleaseHistory,
                                     modifier = Modifier.weight(1f),
                                     onClick = { openReleaseHistory(stable = false) },
-                                    onDismiss = { preReleaseHistoryExpanded = false },
-                                    onSelect = {
-                                        availableRelease = it
-                                        showUpdateDialog = true
-                                    },
                                 )
                             }
                             releaseHistory?.let { history ->
@@ -492,11 +485,14 @@ private fun ReleaseHistoryDropdown(
     expanded: Boolean,
     loading: Boolean,
     onClick: () -> Unit,
-    onDismiss: () -> Unit,
-    onSelect: (UpdateUtil.Release) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
+    var expandedReleaseTag by remember(title) { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             enabled = !loading,
@@ -514,26 +510,90 @@ private fun ReleaseHistoryDropdown(
                 modifier = Modifier.size(20.dp),
             )
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismiss,
-        ) {
+
+        if (expanded) {
             if (releases.isEmpty()) {
-                DropdownMenuItem(
-                    text = { Text("No releases found") },
-                    enabled = false,
-                    onClick = onDismiss,
+                Text(
+                    text = "No releases found",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                releases.forEach { release ->
-                    val version = release.tagName ?: release.name ?: "Unknown version"
-                    DropdownMenuItem(
-                        text = { Text(version) },
-                        onClick = {
-                            onDismiss()
-                            onSelect(release)
-                        },
-                    )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    releases.forEachIndexed { index, release ->
+                        val version = release.tagName ?: release.name ?: "Unknown version"
+                        val itemExpanded = expandedReleaseTag == version
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Surface(
+                                modifier =
+                                    Modifier.fillMaxWidth().clickable {
+                                        expandedReleaseTag =
+                                            if (itemExpanded) null else version
+                                    },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ) {
+                                Row(
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = version,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        val publishedDate =
+                                            release.publishedAt?.take(10)
+                                                ?: release.createdAt?.take(10)
+                                        if (publishedDate != null) {
+                                            Text(
+                                                text = "Published $publishedDate",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = if (itemExpanded) "Hide" else "Show",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+
+                            if (itemExpanded) {
+                                Column(
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .heightIn(max = 360.dp)
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                ) {
+                                    ReleaseNotesContent(
+                                        release.body.orEmpty().ifBlank {
+                                            "No release notes were published for this version."
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (index < releases.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            )
+                        }
+                    }
                 }
             }
         }
