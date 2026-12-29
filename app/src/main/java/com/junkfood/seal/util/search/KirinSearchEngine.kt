@@ -323,6 +323,33 @@ object KirinSearchEngine {
         return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
     }
 
+    /**
+     * Keeps direct video pages out of Global Feed's collection detection.
+     * Also recognizes direct media files and streaming manifests from any host.
+     */
+    fun looksLikeDirectVideoUrl(text: String): Boolean {
+        val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return false
+
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
+        val path = uri.path.orEmpty().lowercase()
+        val extension = path.substringAfterLast('/').substringAfterLast('.', "")
+
+        return when {
+            host == "youtu.be" -> true
+            (host == "youtube.com" || host.endsWith(".youtube.com")) &&
+                (path == "/watch" || path.startsWith("/shorts/") || path.startsWith("/live/")) -> true
+            (host == "bilibili.com" || host.endsWith(".bilibili.com")) &&
+                path.startsWith("/video/") -> true
+            extension in DIRECT_VIDEO_EXTENSIONS -> true
+            else -> false
+        }
+    }
+
+    private val DIRECT_VIDEO_EXTENSIONS =
+        setOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "flv", "wmv", "mpeg", "mpg", "3gp", "m3u8", "mpd", "ts")
+
     @Synchronized
     private fun getCached(key: String): List<ResultItem>? {
         pruneCacheLocked()
