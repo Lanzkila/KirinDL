@@ -1,9 +1,9 @@
-Trigger KirinDL Pre-release build v3.2.8.
-Release notes: release-notes/v3.2/v3.2.8.md
-Requested: 2026-12-27 (Asia/Kuala_Lumpur).
+Trigger KirinDL Pre-release build v3.2.9.
+Release notes: release-notes/v3.2/v3.2.9.md
+Requested: 2026-12-29 (Asia/Kuala_Lumpur).
 
 Purpose:
-- Build the merged KirinDL main branch containing Karaoke Tools, Lyrics Synchronizer, Subtitle Tools, and the v3.2.8 version metadata.
+- Build the merged KirinDL main branch with universal Kirin Search, seven platform filters, universal result sorting, Global Feed search UI, Karaoke and Subtitle Tools, the refreshed Download Center, and v3.2.9 version metadata.
 - Produce signed APK variants for phone testing using the existing KirinDL release signing identity.
 
 Release channel: GitHub Pre-release only.
