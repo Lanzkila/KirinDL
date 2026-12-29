@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.CompactSettingsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,8 +39,8 @@ fun BasePreferencePage(
         topBar
             ?: {
                 CompactSettingsTopAppBar(
-                    title = title,
-                    onBack = onBack,
+                    title = { Text(text = title) },
+                    navigationIcon = { BackButton(onClick = onBack) },
                     scrollBehavior = scrollBehavior,
                 )
             }
