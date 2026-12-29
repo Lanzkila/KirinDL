@@ -60,7 +60,7 @@ object KirinSearchEngine {
     private const val DEFAULT_LIMIT = 18
     private const val SEARCH_CANDIDATE_MULTIPLIER = 3
     private const val MAX_SEARCH_CANDIDATES = 45
-    private const val MAX_RESOLVERS = 3
+    private const val MAX_RESOLVERS = 2
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
     private const val MAX_CACHE_ENTRIES = 8
     private val cache = LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true)
@@ -151,6 +151,7 @@ object KirinSearchEngine {
                 "https://lite.duckduckgo.com/lite/?q=$encoded",
             )
 
+        var lastError: IOException? = null
         for (endpoint in endpoints) {
             val request =
                 Request.Builder()
@@ -177,6 +178,11 @@ object KirinSearchEngine {
                         }
                         response.body?.string().orEmpty()
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: IOException) {
+                    lastError = error
+                    ""
                 } finally {
                     synchronized(processLock) {
                         if (activeSearchCall === call) activeSearchCall = null
@@ -186,7 +192,7 @@ object KirinSearchEngine {
             val candidates = parseSearchCandidates(html, limit)
             if (candidates.isNotEmpty()) return candidates
         }
-        return emptyList()
+        lastError?.let { throw it }
     }
 
     private fun resolveCandidate(
