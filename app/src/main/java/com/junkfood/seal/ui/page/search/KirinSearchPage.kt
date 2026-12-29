@@ -318,7 +318,7 @@ fun KirinSearchPage(
                         ) {
                             Icon(
                                 if (isSearchExpanded) Icons.Outlined.Clear else Icons.Outlined.Search,
-                                contentDescription = if (isSearchExpanded) "Close search" else "Search media",
+                                contentDescription = if (isSearchExpanded) "Close search" else "Search",
                             )
                         }
                         IconButton(onClick = onNavigateToSavedSources) {
