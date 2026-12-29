@@ -63,7 +63,6 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
-- Add AI Vocal Separator and v3.2.9 release notes (`26b00cd4`)
 - Rework Subtitle Editor and unify tool theming (`1d1ecd14`)
 - Bump version to 3.2.9 and simplify subtitle export (`434e0e1e`)
 - Refresh Download Center cards and add interaction controls (`62302db0`)
