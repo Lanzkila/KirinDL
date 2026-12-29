@@ -234,7 +234,7 @@ fun KirinSearchPage(
         lastSearchRequestAt = now
 
         keyboard?.hide()
-        if (KirinSearchEngine.looksLikeDirectVideoUrl(clean)) {
+        if (KirinSearchEngine.looksLikeMediaUrl(clean)) {
             downloadWithConfigure(clean)
             return
         }
@@ -344,7 +344,7 @@ fun KirinSearchPage(
                 }
             }
 
-            if (KirinSearchEngine.looksLikeDirectVideoUrl(query)) {
+            if (KirinSearchEngine.looksLikeMediaUrl(query)) {
                 item {
                     DirectUrlCard(
                         url = query.trim(),
