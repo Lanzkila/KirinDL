@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +42,8 @@ import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.util.SettingsBackupFile
 import com.junkfood.seal.util.SettingsBackupSummary
 import com.junkfood.seal.util.SettingsBackupUtil
+import com.junkfood.seal.util.setLanguage
+import com.junkfood.seal.util.PreferenceUtil
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -147,7 +150,7 @@ fun SettingsBackupRestorePage(onNavigateBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 androidx.compose.material3.Icon(Icons.Outlined.Save, contentDescription = null)
-                Spacer(Modifier.height(0.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(R.string.settings_backup_create),
                     modifier = Modifier.padding(start = 8.dp),
@@ -236,6 +239,7 @@ fun SettingsBackupRestorePage(onNavigateBack: () -> Unit) {
                                         SettingsBackupUtil.restoreBackup(context, backupToRestore)
                                     }
                                 result.onSuccess { restored ->
+                                    setLanguage(PreferenceUtil.getLocaleFromPreference())
                                     statusMessage =
                                         "Restored ${restored.restoredPreferenceCount} settings. " +
                                             "Added ${restored.addedCommandTemplates} command templates and " +
