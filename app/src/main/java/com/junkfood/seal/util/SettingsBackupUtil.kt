@@ -355,11 +355,15 @@ object SettingsBackupUtil {
 
     fun writeBackup(context: Context, uri: Uri, backup: SettingsBackupFile): Result<Unit> =
         runCatching {
+            val content = encodeBackup(backup)
+            require(content.toByteArray(Charsets.UTF_8).size <= MAX_SETTINGS_BACKUP_BYTES) {
+                "The generated backup is larger than the supported 2 MB limit."
+            }
             val output =
                 context.contentResolver.openOutputStream(uri, "wt")
                     ?: throw IOException("Could not create the backup file.")
             output.bufferedWriter(Charsets.UTF_8).use { writer ->
-                writer.write(encodeBackup(backup))
+                writer.write(content)
             }
         }
 
