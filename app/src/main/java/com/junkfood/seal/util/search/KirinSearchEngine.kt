@@ -86,7 +86,7 @@ object KirinSearchEngine {
                 val clean = query.trim()
                 require(clean.isNotBlank()) { "Enter a search query" }
 
-                if (looksLikeDirectVideoUrl(clean)) {
+                if (looksLikeMediaUrl(clean)) {
                     return@withContext Result.failure(
                         IllegalArgumentException("This is a direct URL. Use Download to resolve it."),
                     )
@@ -245,7 +245,7 @@ object KirinSearchEngine {
                     entry.optString("url"),
                     candidate.url,
                 )
-                .firstOrNull { looksLikeDirectVideoUrl(it) }
+                .firstOrNull { looksLikeMediaUrl(it) }
                 ?: return null
 
         val title =
@@ -268,13 +268,13 @@ object KirinSearchEngine {
 
         val thumbnails = entry.optJSONArray("thumbnails")
         val thumbnail =
-            entry.optString("thumbnail").takeIf { looksLikeDirectVideoUrl(it) }
+            entry.optString("thumbnail").takeIf { looksLikeMediaUrl(it) }
                 ?: thumbnails?.let { values ->
                     (values.length() - 1 downTo 0)
                         .firstNotNullOfOrNull { index ->
                             values.optJSONObject(index)
                                 ?.optString("url")
-                                ?.takeIf { looksLikeDirectVideoUrl(it) }
+                                ?.takeIf { looksLikeMediaUrl(it) }
                         }
                 }
 
@@ -326,7 +326,7 @@ object KirinSearchEngine {
         )
     }
 
-    fun looksLikeDirectVideoUrl(text: String): Boolean {
+    fun looksLikeMediaUrl(text: String): Boolean {
         val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return false
         val scheme = uri.scheme?.lowercase()
         return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
