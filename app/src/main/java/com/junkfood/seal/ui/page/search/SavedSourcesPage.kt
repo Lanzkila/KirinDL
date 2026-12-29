@@ -1,6 +1,11 @@
 package com.junkfood.seal.ui.page.search
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +61,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -246,70 +252,92 @@ fun SavedSourcesPage(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (selectedSource == null && showSourceSearch) {
-                        OutlinedTextField(
-                            value = filterText,
-                            onValueChange = { filterText = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                            trailingIcon =
-                                if (filterText.isNotBlank()) {
-                                    {
-                                        IconButton(onClick = { filterText = "" }) {
-                                            Icon(Icons.Outlined.Clear, contentDescription = "Clear Global Feed search")
-                                        }
-                                    }
-                                } else {
-                                    null
-                                },
-                            placeholder = { Text("Find saved source") },
-                            shape = MaterialTheme.shapes.large,
-                        )
-                    } else {
+            Column {
+                TopAppBar(
+                    title = {
                         Text(
                             if (selectedSource != null) browseTitle.ifBlank { selectedSource.displayTitle }
                             else "Global Feed",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                },
-                navigationIcon = {
-                    BackButton {
-                        if (selectedSourceId != null) closeBrowser() else onNavigateBack()
-                    }
-                },
-                actions = {
-                    if (selectedSource != null) {
-                        IconButton(
-                            onClick = { refreshRevision += 1 },
-                            enabled = !browseLoading,
-                        ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh source")
+                    },
+                    navigationIcon = {
+                        BackButton {
+                            if (selectedSourceId != null) closeBrowser() else onNavigateBack()
                         }
-                    } else {
-                        IconButton(onClick = { showSourceSearch = !showSourceSearch }) {
-                            Icon(
-                                if (showSourceSearch) Icons.Outlined.Clear else Icons.Outlined.Search,
-                                contentDescription = if (showSourceSearch) "Close Global Feed search" else "Search Global Feed",
-                            )
+                    },
+                    actions = {
+                        if (selectedSource != null) {
+                            IconButton(
+                                onClick = { refreshRevision += 1 },
+                                enabled = !browseLoading,
+                            ) {
+                                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh source")
+                            }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    if (showSourceSearch) {
+                                        showSourceSearch = false
+                                        filterText = ""
+                                    } else {
+                                        showSourceSearch = true
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    if (showSourceSearch) Icons.Outlined.Clear else Icons.Outlined.Search,
+                                    contentDescription = if (showSourceSearch) "Close Global Feed search" else "Search Global Feed",
+                                )
+                            }
+                            IconButton(onClick = { showAddDialog = true }) {
+                                Icon(Icons.Outlined.Add, contentDescription = "Add Global Feed source")
+                            }
                         }
-                        IconButton(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Outlined.Add, contentDescription = "Add Global Feed source")
+                        IconButton(onClick = onNavigateToDownloads) {
+                            Icon(Icons.Outlined.FileDownload, contentDescription = "Download Center")
                         }
-                    }
-                    IconButton(onClick = onNavigateToDownloads) {
-                        Icon(Icons.Outlined.FileDownload, contentDescription = "Download Center")
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-            )
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                )
+                AnimatedVisibility(
+                    visible = selectedSource == null && showSourceSearch,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    OutlinedTextField(
+                        value = filterText,
+                        onValueChange = { filterText = it },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon =
+                            if (filterText.isNotBlank()) {
+                                {
+                                    IconButton(onClick = { filterText = "" }) {
+                                        Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        placeholder = { Text("Search sources") },
+                        shape = MaterialTheme.shapes.medium,
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                    )
+                }
+            }
         },
     ) { padding ->
         Box(
