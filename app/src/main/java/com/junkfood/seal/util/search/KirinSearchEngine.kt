@@ -1,7 +1,6 @@
 package com.junkfood.seal.util
 
 import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
@@ -200,29 +199,14 @@ object KirinSearchEngine {
         candidate: SearchCandidate,
         source: KirinSearchStore.SearchSource,
     ): List<ResultItem> {
-        val request =
-            YoutubeDLRequest(candidate.url)
-                .addOption("--dump-single-json")
-                .addOption("--skip-download")
-                .addOption("--no-playlist")
-                .addOption("--no-warnings")
-                .addOption("--no-progress")
-                .addOption("--no-call-home")
-                .addOption("--ignore-config")
-                .addOption("--socket-timeout", 8)
-                .addOption("--retries", 0)
-                .addOption("--extractor-retries", 0)
-
         val processId = "kirin-universal-${UUID.randomUUID()}"
         activeProcessIds.add(processId)
-        val response =
+        val raw =
             try {
-                YoutubeDL.getInstance().execute(request, processId)
+                DownloadUtil.fetchSearchMetadata(candidate.url, processId).getOrThrow().trim()
             } finally {
                 activeProcessIds.remove(processId)
             }
-
-        val raw = response.out.trim()
         if (raw.isBlank()) return emptyList()
 
         val root = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyList()
