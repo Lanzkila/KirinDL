@@ -19,7 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,23 +29,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.junkfood.seal.util.DEFAULT_INTERVAL
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.UpdateUtil
 
 private const val HOME_UPDATE_PREFERENCES = "kirindl_home_update_alert"
 private const val KEY_DISMISSED_STABLE_RELEASE = "dismissed_stable_release"
 
-/**
- * Displays the latest Stable KirinDL update on Home.
- *
- * Automatic checking follows the existing App Update preference and cooldown. The About page
- * remains an independent manual entry point, so dismissing this alert never blocks a manual check.
- */
 @Composable
 fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release, () -> Unit) -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val automaticChecksEnabled = PreferenceUtil.isAutoUpdateEnabled()
     val availableUpdate by UpdateUtil.availableAppUpdate.collectAsStateWithLifecycle()
     val preferences =
@@ -56,49 +53,46 @@ fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release, () -> Unit) -> Uni
     var dismissedReleaseKey by remember(preferences) {
         mutableStateOf(preferences.getString(KEY_DISMISSED_STABLE_RELEASE, null))
     }
-    LaunchedEffect(context, automaticChecksEnabled) {
-        if (!automaticChecksEnabled) return@LaunchedEffect
 
-        // Restore a valid cached Stable release immediately, then refresh it when due.
-        UpdateUtil.restoreCachedAvailableUpdate(context)
-        if (
-            UpdateUtil.shouldRunAutomaticUpdateCheck(
-                context = context,
-                intervalMs = DEFAULT_INTERVAL,
-            )
-        ) {
-            // A failed network request leaves the previously restored cached release available.
-            UpdateUtil.checkForUpdateResult(context)
-        }
+    // AppUpdater owns the polling loop. This component only validates the cached release
+    // for the currently selected channel when Home is entered or resumed.
+    DisposableEffect(context, lifecycleOwner, automaticChecksEnabled) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME && automaticChecksEnabled) {
+                    UpdateUtil.restoreCachedAvailableUpdate(context)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val stableRelease =
+    val releaseToShow =
         availableUpdate?.takeIf { automaticChecksEnabled }?.takeIf { release ->
             release.draft != true &&
-                release.preRelease != true &&
-                !(release.tagName ?: release.name).isNullOrBlank()
+                !(release.tagName ?: release.name).isNullOrBlank() &&
+                UpdateUtil.run { release.hasDownloadableApk() }
         }
-    val releaseKey = stableRelease?.let(::stableReleaseKey)
+    val releaseKey = releaseToShow?.let(::updateReleaseKey)
     val isDismissed = releaseKey != null && releaseKey == dismissedReleaseKey
 
-    if (stableRelease != null && !isDismissed) {
+    if (releaseToShow != null && !isDismissed) {
         HomeUpdateAlertCard(
-            release = stableRelease,
+            release = releaseToShow,
             onOpen = {
-                onOpenUpdate(stableRelease) {
-                    val key = stableReleaseKey(stableRelease)
+                onOpenUpdate(releaseToShow) {
+                    val key = updateReleaseKey(releaseToShow)
                     dismissedReleaseKey = key
                     preferences.edit().putString(KEY_DISMISSED_STABLE_RELEASE, key).apply()
                 }
             },
             onDismiss = {
-                val key = stableReleaseKey(stableRelease)
+                val key = updateReleaseKey(releaseToShow)
                 dismissedReleaseKey = key
                 preferences.edit().putString(KEY_DISMISSED_STABLE_RELEASE, key).apply()
             },
         )
     }
-
 }
 
 @Composable
@@ -112,6 +106,7 @@ private fun HomeUpdateAlertCard(
             .removePrefix("v")
             .takeIf(String::isNotBlank)
             ?: "New version"
+    val channelLabel = if (release.preRelease == true) "Pre-release" else "Stable"
 
     Card(
         onClick = onOpen,
@@ -147,7 +142,7 @@ private fun HomeUpdateAlertCard(
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
-                    text = "v$version • Stable • Tap to view release notes",
+                    text = "v$version • $channelLabel • Tap to view release notes",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
                 )
@@ -164,5 +159,10 @@ private fun HomeUpdateAlertCard(
     }
 }
 
-private fun stableReleaseKey(release: UpdateUtil.Release): String =
-    (release.tagName ?: release.name ?: "stable-update").trim()
+private fun updateReleaseKey(release: UpdateUtil.Release): String {
+    val tag =
+        release.tagName?.takeIf { it.isNotBlank() }
+            ?: release.name?.takeIf { it.isNotBlank() }
+            ?: "unknown"
+    return if (release.preRelease == true) "pre-release:${tag.trim()}" else tag.trim()
+}

@@ -8,6 +8,7 @@ import android.util.Log
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.download.DownloaderV2
 import com.junkfood.seal.util.NotificationUtil
+import com.junkfood.seal.util.UpdateUtil
 import com.junkfood.seal.util.makeToast
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
@@ -23,8 +24,10 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
 
         const val ACTION_CANCEL_TASK = 0
         const val ACTION_ERROR_REPORT = 1
+        const val ACTION_DOWNLOAD_APP_UPDATE = 2
 
         const val ACTION_KEY = PACKAGE_NAME_PREFIX + "action"
+        const val RELEASE_TAG_KEY = PACKAGE_NAME_PREFIX + "releaseTag"
         const val TASK_ID_KEY = PACKAGE_NAME_PREFIX + "taskId"
 
         const val NOTIFICATION_ID_KEY = PACKAGE_NAME_PREFIX + "notificationId"
@@ -32,23 +35,41 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     }
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        if (intent == null) return
-        // Koin is guaranteed to be started by the time the OS delivers a broadcast,
-        // so it is safe to resolve the DownloaderV2 dependency here rather than in a
-        // field initializer (which runs at class-load time and could precede startKoin).
-        val downloader = get<DownloaderV2>()
-        val notificationId = intent.getIntExtra(NOTIFICATION_ID_KEY, 0)
-        val action = intent.getIntExtra(ACTION_KEY, ACTION_CANCEL_TASK)
+        val notificationIntent = intent ?: return
+        val appContext = context?.applicationContext ?: App.context
+        val notificationId = notificationIntent.getIntExtra(NOTIFICATION_ID_KEY, 0)
+        val action = notificationIntent.getIntExtra(ACTION_KEY, ACTION_CANCEL_TASK)
         Log.d(TAG, "onReceive: $action")
+
         when (action) {
             ACTION_CANCEL_TASK -> {
-                val taskId = intent.getStringExtra(TASK_ID_KEY)
+                // Resolve the media downloader only for media-task cancellation actions.
+                val downloader = get<DownloaderV2>()
+                val taskId = notificationIntent.getStringExtra(TASK_ID_KEY)
                 cancelTask(taskId, notificationId, downloader)
             }
 
             ACTION_ERROR_REPORT -> {
-                val errorReport = intent.getStringExtra(ERROR_REPORT_KEY)
+                val errorReport = notificationIntent.getStringExtra(ERROR_REPORT_KEY)
                 if (!errorReport.isNullOrEmpty()) copyErrorReport(errorReport, notificationId)
+            }
+
+            ACTION_DOWNLOAD_APP_UPDATE -> {
+                val releaseTag = notificationIntent.getStringExtra(RELEASE_TAG_KEY)
+                if (releaseTag.isNullOrBlank()) {
+                    Log.w(TAG, "Update notification did not include a release tag")
+                    return
+                }
+
+                UpdateUtil.enqueueBackgroundAppUpdateFromNotification(appContext, releaseTag)
+                    .onSuccess {
+                        NotificationUtil.cancelAppUpdateAvailableNotification(
+                            clearRememberedVersion = false,
+                        )
+                    }
+                    .onFailure { error ->
+                        Log.e(TAG, "Could not start KirinDL app update download", error)
+                    }
             }
         }
     }

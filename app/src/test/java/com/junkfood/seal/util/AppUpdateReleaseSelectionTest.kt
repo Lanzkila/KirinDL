@@ -1,7 +1,9 @@
 package com.junkfood.seal.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppUpdateReleaseSelectionTest {
@@ -17,6 +19,35 @@ class AppUpdateReleaseSelectionTest {
         preRelease = preRelease,
         publishedAt = publishedAt,
     )
+
+    @Test
+    fun automaticUpdateRequiresAnHttpsApkAsset() {
+        val releaseWithoutAssets = release("v3.2.9")
+        val checksumOnly =
+            releaseWithoutAssets.copy(
+                assets =
+                    listOf(
+                        UpdateUtil.ReleaseAsset(
+                            name = "SHA256SUMS.txt",
+                            browserDownloadUrl = "https://example.com/SHA256SUMS.txt",
+                        ),
+                    ),
+            )
+        val releaseWithApk =
+            releaseWithoutAssets.copy(
+                assets =
+                    listOf(
+                        UpdateUtil.ReleaseAsset(
+                            name = "KirinDL-3.2.9-universal.apk",
+                            browserDownloadUrl = "https://example.com/KirinDL-3.2.9-universal.apk",
+                        ),
+                    ),
+            )
+
+        assertFalse(UpdateUtil.run { releaseWithoutAssets.hasDownloadableApk() })
+        assertFalse(UpdateUtil.run { checksumOnly.hasDownloadableApk() })
+        assertTrue(UpdateUtil.run { releaseWithApk.hasDownloadableApk() })
+    }
 
     @Test
     fun stableChannelExcludesPreReleaseAndDraftBuilds() {

@@ -8,7 +8,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.net.Uri
 import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
@@ -16,13 +19,14 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
 import com.junkfood.seal.App.Companion.context
-import com.junkfood.seal.MainActivity
 import com.junkfood.seal.NotificationActionReceiver
 import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_CANCEL_TASK
+import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_DOWNLOAD_APP_UPDATE
 import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_ERROR_REPORT
 import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_KEY
 import com.junkfood.seal.NotificationActionReceiver.Companion.ERROR_REPORT_KEY
 import com.junkfood.seal.NotificationActionReceiver.Companion.NOTIFICATION_ID_KEY
+import com.junkfood.seal.NotificationActionReceiver.Companion.RELEASE_TAG_KEY
 import com.junkfood.seal.NotificationActionReceiver.Companion.TASK_ID_KEY
 import com.junkfood.seal.R
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
@@ -177,24 +181,52 @@ object NotificationUtil {
         notificationManager.createNotificationChannel(appUpdateChannel)
     }
 
+    private fun createAppLargeIcon(): Bitmap? =
+        runCatching {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            val size = (64f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bitmap ->
+                val canvas = Canvas(bitmap)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+            }
+        }.getOrNull()
+
     fun notifyAppUpdateAvailable(release: UpdateUtil.Release) {
         if (!APP_UPDATE_NOTIFICATIONS.getBoolean()) return
         if (!areNotificationsEnabled()) return
 
-        val version = (release.tagName ?: release.name ?: "New version").removePrefix("v")
+        val releaseTag = release.tagName ?: release.name ?: return
+        val version = releaseTag.removePrefix("v")
         val prefs = context.getSharedPreferences(APP_UPDATE_NOTICE_PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_LAST_NOTIFIED_VERSION, null) == version) return
 
-        val intent =
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(MainActivity.EXTRA_OPEN_UPDATE_DIALOG, true)
-                .putExtra(MainActivity.EXTRA_UPDATE_RELEASE_TAG, release.tagName ?: release.name)
-        val pendingIntent =
-            PendingIntent.getActivity(
+        // Tapping the notification or Download action starts the background APK download.
+        val downloadIntent =
+            Intent(context, NotificationActionReceiver::class.java)
+                .putExtra(ACTION_KEY, ACTION_DOWNLOAD_APP_UPDATE)
+                .putExtra(NOTIFICATION_ID_KEY, APP_UPDATE_NOTIFICATION_ID)
+                .putExtra(RELEASE_TAG_KEY, releaseTag)
+        val downloadPendingIntent =
+            PendingIntent.getBroadcast(
                 context,
                 APP_UPDATE_NOTIFICATION_ID,
-                intent,
+                downloadIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        // What's New opens the GitHub release page directly, without changing the in-app alert.
+        val releaseUrl =
+            release.htmlUrl?.takeIf { it.startsWith("https://") }
+                ?: "https://github.com/Lanzkila/KirinDL/releases/tag/$releaseTag"
+        val releaseIntent =
+            Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val releasePendingIntent =
+            PendingIntent.getActivity(
+                context,
+                APP_UPDATE_NOTIFICATION_ID + 1,
+                releaseIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
@@ -207,16 +239,23 @@ object NotificationUtil {
 
         val notification =
             NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.drawable.ic_stat_seal)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setLargeIcon(createAppLargeIcon())
                 .setContentTitle("KirinDL update available")
-                .setContentText("Version $version is ready. Tap to view update details.")
-                .setStyle(
-                    NotificationCompat.BigTextStyle()
-                        .bigText("KirinDL $version is available. Open KirinDL to read the release notes and update.")
-                )
+                .setContentText(version)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
-                .setContentIntent(pendingIntent)
+                .setContentIntent(downloadPendingIntent)
+                .addAction(
+                    android.R.drawable.stat_sys_download_done,
+                    context.getString(R.string.download),
+                    downloadPendingIntent,
+                )
+                .addAction(
+                    android.R.drawable.ic_menu_info_details,
+                    "What's New",
+                    releasePendingIntent,
+                )
                 .build()
 
         notificationManager.notify(APP_UPDATE_NOTIFICATION_ID, notification)
