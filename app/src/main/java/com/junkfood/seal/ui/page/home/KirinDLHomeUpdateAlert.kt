@@ -66,7 +66,7 @@ fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release, () -> Unit) -> Uni
         scope.launch {
             // Revalidate the cached result after a channel switch before displaying it.
             UpdateUtil.restoreCachedAvailableUpdate(context)
-            if (!PreferenceUtil.isNetworkAvailableForDownload()) return@launch
+            if (!PreferenceUtil.isNetworkAvailable()) return@launch
 
             val result =
                 UpdateUtil.checkForUpdateIfDue(
