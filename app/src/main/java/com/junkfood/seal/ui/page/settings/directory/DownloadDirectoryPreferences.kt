@@ -91,7 +91,6 @@ import com.junkfood.seal.ui.component.PreferenceSwitchWithDivider
 import com.junkfood.seal.ui.component.PreferencesHintCard
 import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.ui.page.tools.ConverterPreferences
-import com.junkfood.seal.ui.page.tools.KARAOKE_TOOLS_DIRECTORY
 import com.junkfood.seal.ui.page.tools.SUBTITLE_TOOLS_DIRECTORY
 import com.junkfood.seal.ui.page.tools.MANGA_CONVERTER_DIRECTORY
 import com.junkfood.seal.ui.page.tools.MEDIA_CONVERTER_DIRECTORY
@@ -143,7 +142,6 @@ enum class Directory {
 private enum class ConverterDirectory {
     MEDIA,
     MANGA,
-    KARAOKE,
     SUBTITLE,
 }
 
@@ -184,7 +182,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     var galleryDirectoryText by GALLERY_DL_DIRECTORY.stringState
     var mediaConverterDirectoryText by MEDIA_CONVERTER_DIRECTORY.stringState
     var mangaConverterDirectoryText by MANGA_CONVERTER_DIRECTORY.stringState
-    var karaokeToolsDirectoryText by KARAOKE_TOOLS_DIRECTORY.stringState
     var subtitleToolsDirectoryText by SUBTITLE_TOOLS_DIRECTORY.stringState
 
     val defaultGalleryDirectory = remember {
@@ -195,9 +192,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     }
     val defaultMangaConverterDirectory = remember {
         ConverterPreferences.defaultMangaDirectory().absolutePath
-    }
-    val defaultKaraokeToolsDirectory = remember {
-        ConverterPreferences.defaultKaraokeDirectory().absolutePath
     }
     val defaultSubtitleToolsDirectory = remember {
         ConverterPreferences.defaultSubtitleDirectory().absolutePath
@@ -225,7 +219,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                 !galleryDirectoryText.isValidDirectory() ||
                 !mediaConverterDirectoryText.isValidDirectory() ||
                 !mangaConverterDirectoryText.isValidDirectory() ||
-                !karaokeToolsDirectoryText.isValidDirectory() ||
                 !subtitleToolsDirectoryText.isValidDirectory() ||
                 !customCommandDirectory.isValidDirectory())
 
@@ -306,10 +299,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                         ConverterDirectory.MANGA -> {
                             ConverterPreferences.setMangaDirectory(path)
                             mangaConverterDirectoryText = path
-                        }
-                        ConverterDirectory.KARAOKE -> {
-                            ConverterPreferences.setKaraokeDirectory(path)
-                            karaokeToolsDirectoryText = path
                         }
                         ConverterDirectory.SUBTITLE -> {
                             ConverterPreferences.setSubtitleDirectory(path)
@@ -502,32 +491,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
             }
             item {
                 PreferenceItem(
-                    title = stringResource(R.string.karaoke_tools_directory),
-                    description =
-                        if (karaokeToolsDirectoryText.isBlank()) {
-                            "Default • $defaultKaraokeToolsDirectory"
-                        } else {
-                            "Custom • $karaokeToolsDirectoryText"
-                        },
-                    icon = Icons.Outlined.LibraryMusic,
-                ) {
-                    openConverterDirectoryChooser(ConverterDirectory.KARAOKE)
-                }
-            }
-            if (karaokeToolsDirectoryText.isNotBlank()) {
-                item {
-                    PreferenceItem(
-                        title = stringResource(R.string.reset_karaoke_tools_directory),
-                        description = "Return to default • $defaultKaraokeToolsDirectory",
-                        icon = Icons.Outlined.FolderDelete,
-                    ) {
-                        ConverterPreferences.resetKaraokeDirectory()
-                        karaokeToolsDirectoryText = ""
-                    }
-                }
-            }
-            item {
-                PreferenceItem(
                     title = stringResource(R.string.subtitle_tools_directory),
                     description =
                         if (subtitleToolsDirectoryText.isBlank()) {
@@ -555,11 +518,6 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
             item {
                 PreferenceInfo(
                     text = stringResource(R.string.converter_directory_hint),
-                )
-            }
-            item {
-                PreferenceInfo(
-                    text = stringResource(R.string.karaoke_tools_directory_hint),
                 )
             }
             item {

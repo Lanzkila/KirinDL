@@ -758,8 +758,6 @@
     <string name="chapter_clip_maker_tool_desc">Read embedded chapters from local media or choose a custom start/end range and create a fast stream-copy clip without re-encoding.</string>
 
 
-    <!-- Karaoke Tools -->
-
     <!-- Thumbnail Downloader tool strings -->
     <string name="thumbnail_download_subtitle">Original highest-quality YouTube thumbnails</string>
     <string name="thumbnail_url_hint">Paste a YouTube video URL</string>

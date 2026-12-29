@@ -49,15 +49,4 @@ class RememberLastPageTest {
         assertEquals(MoreToolsDropdownSection.SUBTITLE, remembered.expandedSection)
     }
 
-    @Test
-    fun oldKaraokeCategoryPreferenceFallsBackToNoExpandedCategory() {
-        val context = RuntimeEnvironment.getApplication()
-        context.getSharedPreferences("more_tools_last_page", Context.MODE_PRIVATE)
-            .edit()
-            .putString("expanded_section", "karaoke")
-            .commit()
-
-        val restored = RememberLastPage(context)
-        assertEquals(MoreToolsDropdownSection.NONE, restored.expandedSection)
-    }
 }

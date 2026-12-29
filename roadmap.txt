@@ -1,31 +1,18 @@
 KirinDL Roadmap
 
-[WIP] Karaoke Tools
-- [WIP] Add compact red BETA badges beside the Karaoke Tools and Subtitle Tools category headings.
-- [DONE] Add a third Material 3 dropdown category beside Video Tools and Gallery Tools.
-- [DONE] Persist the selected category with RememberLastPage, matching the existing Video and Gallery categories.
-- [WIP] Keep the quick center-reduction mode stereo and use FFmpeg's strong karaoke-style Mid attenuation (mlev=0.015625) instead of collapsing Left-minus-Right to mono; clearly disclose that center-panned instruments are reduced too.
-- [WIP] Add Vocal Separator export choices: WAV, FLAC, MP3, M4A/AAC, Opus and Ogg Vorbis, with encoder capability checks and lossless/lossy labels.
-- [WIP] Integrate the bundled FP32 Demucs ONNX model and CPU ONNX Runtime as a second Vocal Separator engine; keep the model checksum-pinned and generated during Gradle builds instead of committing the 169 MB binary.
-- [WIP] Add AI vocal/instrumental stem routing, shared WAV/FLAC/MP3/M4A/Opus/OGG exports, memory checks, 15-minute mobile limit and first-use private model extraction.
-- [WIP] Verify the final five APK sizes remain below 500 MiB, ONNX model integrity, low-memory/cancellation behavior, performance and model-weight licensing; physical-device audio-quality testing is still required.
-- [DONE] Raise the minimum app API from 24 to 26 (Android 8.0), remove redundant Android 8 runtime gates from Vocal Separator, and pass the final Generic Debug/Release CI checks.
-- [WIP] Verify Android 8+ device behavior and update/install compatibility on physical devices.
-- [DONE] Declare explicit `prepareDemucsModel` dependencies for Debug/Release asset merge and `lintVitalAnalyze` tasks; all five Generic Release APK variants now build successfully under Gradle 9.
+- [DONE] Retain minimum supported Android API 24 (Android 7.0).
+
+[WIP] Release Notes
 - [DONE] Render HTML <details>/<summary> release-note groups as expandable sections in the app's What's New dialog and pass parser tests in CI.
 - [WIP] Check the expandable release-note layout on a physical device.
-- [DONE] Add Lyrics Synchronizer with LRC, SRT, VTT, ASS and SSA import/export, line editing and global timing offsets.
-- [WIP] Add Karaoke Video Maker with optional image background and line-timed ASS subtitles.
-- [WIP] Add a Karaoke Video Maker overflow menu for clearing audio, clearing LRC lyrics, restoring the default background and resetting all selections without deleting source or rendered files.
-- [DONE] Expose the shared Vocal Separator and Karaoke Video Maker output folder in Settings → Download Directory, including custom path selection and reset.
-- [WIP] Verify LRC/SRT/VTT/ASS/SSA conversion tests, dropdown-state persistence, Android compilation and bundled FFmpeg subtitle-filter support through CI and device testing.
 
 [WIP] Subtitle Tools
-- [DONE] Move Subtitle Downloader out of Video Tools into a dedicated Subtitle Tools category below Karaoke Tools.
+- [DONE] Show a compact red BETA badge beside the Subtitle Tools category heading.
+- [DONE] Move Subtitle Downloader out of Video Tools into a dedicated Subtitle Tools category.
 - [DONE] Add Subtitle Editor with local SRT, VTT, ASS and SSA editing, text replacement, cue insertion and timestamp shifting.
 - [DONE] Persist the Subtitle Tools dropdown using RememberLastPage and restore it when More Tools is reopened.
-- [DONE] Add a configurable Subtitle Tools output directory shared by Subtitle Downloader, Subtitle Editor and Lyrics Synchronizer exports, defaulting to Downloads/Subtitles with custom path/reset controls.
-- [DONE] Keep Android Save As as an alternate per-export destination for Subtitle Editor and Lyrics Synchronizer.
+- [DONE] Add a configurable Subtitle Tools output directory shared by Subtitle Downloader and Subtitle Editor, defaulting to Downloads/Subtitles with custom path/reset controls.
+- [DONE] Keep Android Save As as an alternate per-export destination for Subtitle Editor.
 - [WIP] Rework Subtitle Editor into a compact file/action panel with SRT, VTT, ASS and SSA format conversion, collapsible editing sections and a three-dot menu for information, clear and reset actions.
 - [WIP] Verify format conversions, confirmation/reset behavior, Generic Debug tests, Android compilation and visual layout on a device.
 - [WIP] Replace fixed SealPlus-era colours in Batch URL Import, Thumbnail Download, Video Info Download and Comment Download with the active KirinDL Material 3 scheme; align related dialogs and action contrast.
