@@ -52,6 +52,7 @@ import com.junkfood.seal.ui.page.onboarding.OnboardingScreen
 import com.junkfood.seal.ui.page.settings.AppIconPreferences
 import com.junkfood.seal.ui.page.settings.GalleryDlSettingsPage
 import com.junkfood.seal.ui.page.settings.SettingsPage
+import com.junkfood.seal.ui.page.settings.SettingsBackupRestorePage
 import com.junkfood.seal.ui.page.settings.about.AboutPage
 import com.junkfood.seal.ui.page.settings.about.CreditsPage
 import com.junkfood.seal.ui.page.settings.about.CryptoDonationPage
@@ -487,6 +488,9 @@ fun NavGraphBuilder.settingsGraph(
         }
         animatedComposable(Route.SETTINGS_PAGE) {
             SettingsPage(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
+        }
+        animatedComposable(Route.SETTINGS_BACKUP_RESTORE) {
+            SettingsBackupRestorePage(onNavigateBack = onNavigateBack)
         }
         animatedComposable(Route.APP_ICON) {
             AppIconPreferences(onNavigateBack = onNavigateBack)
