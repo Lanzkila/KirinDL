@@ -18,6 +18,7 @@ object Route {
 
     const val APPEARANCE = "appearance"
     const val APP_ICON = "app_icon"
+    const val SETTINGS_BACKUP_RESTORE = "settings_backup_restore"
     const val INTERACTION = "interaction"
     const val GENERAL_DOWNLOAD_PREFERENCES = "general_download_preferences"
     const val ABOUT = "about"

@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name" translatable="false">KirinDL</string>
     <string name="app_icon">App icon</string>
+    <string name="app_icon_info_title">App icon information</string>
+    <string name="app_icon_info_system_theme_note">The launcher icon follows the Android launcher colour theme, not the in-app theme used by KirinDL. The launcher must support themed icons and the feature must be enabled.</string>
     <string name="app_icon_desc">Choose the launcher icon colour</string>
     <string name="app_icon_choose_header">Choose your dragon colour</string>
     <string name="app_icon_legacy_hint">Available on Android 10 to 12. Changing this option updates the KirinDL icon on your Home Screen.</string>
@@ -442,6 +444,14 @@
     <string name="subtitle_language_desc">Language of the subtitles to download in Auto format selection, separated by commas.</string>
     <string name="remember_for_next_download">Remember for next download</string>
     <string name="look_and_feel"><![CDATA[Look & feel]]></string>
+    <string name="settings_backup_restore">Backup &amp; Restore</string>
+    <string name="settings_backup_restore_desc">Save and restore your KirinDL settings</string>
+    <string name="settings_backup_intro">Create a portable JSON backup of your configured KirinDL preferences. The backup is a readable JSON file, so keep it somewhere private and secure.</string>
+    <string name="settings_backup_create">Create backup</string>
+    <string name="settings_backup_scope_note">Includes download preferences, format choices, network and interaction settings, themes and colors, app language, Gallery DL settings and configuration, app icon choice, custom command templates and shortcuts. Android 10–12 manual icon variants are included; Android 13+ themed icons are controlled by the launcher. Downloaded files and history, cookies and site sessions, App Lock PIN/security data and Android folder permissions are not included. Saved folder paths are copied, but permissions must be granted again and paths may need adjusting on another device.</string>
+    <string name="settings_backup_restore_confirm_title">Restore settings?</string>
+    <string name="settings_backup_restore_warning">Restoring replaces the supported settings with the values in this backup; settings absent from it return to KirinDL defaults. Existing downloads and history will not be deleted. Command templates and Gallery DL configuration may contain custom arguments, headers or credentials. The JSON file is not encrypted, so store it privately. Cookies, site sessions, App Lock credentials and Android folder permissions are not restored.</string>
+    <string name="settings_backup_restore_action">Restore</string>
     <string name="interface_and_interaction"><![CDATA[Interface & interaction]]></string>
 
 
