@@ -3,6 +3,39 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-29
+
+### ✦ Recent changes
+
+- ui(search): remove legacy Search media label (`68faa0ee`)
+- ui(search): move search field below top app bar (`13e29a80`)
+- ui(global-feed): expand search below top app bar (`bbdabcfd`)
+- test(search): cover platform site filters (`6cc89514`)
+- assets: add kick search icon (`bce0a10c`)
+- assets: add dailymotion search icon (`542d0184`)
+- assets: add twitch search icon (`121fa17c`)
+- assets: add tiktok search icon (`cd2e6aed`)
+- assets: add bilibili search icon (`8caae970`)
+- assets: add youtube_music search icon (`d0c703a1`)
+- assets: add youtube search icon (`54a73ecc`)
+- feat(search): add compact platform icon selector (`758840a9`)
+- feat(search): support native platform filters (`4b17b3a5`)
+- test(search): cover direct media URL classification (`95006fd8`)
+- style(search): format direct video extension list (`e2940e2f`)
+- fix(search): restore direct video URL detection for Global Feed (`3fa086b4`)
+- fix(search): use KirinDL recovery cookies and extractor plugins (`72d94d61`)
+- feat(search): reuse downloader extractor recovery for discovery (`54d0edfe`)
+- fix(search): return empty results when search providers are unavailable (`89839661`)
+- ui(search): clarify universal discovery and extractor details (`749818bf`)
+- fix(search): retry fallback search endpoint after network errors (`27a4295f`)
+- refactor(search): use generic media URL detection (`cf5f6c58`)
+- refactor(search): use generic media URL detection (`91813b64`)
+- refactor(search): use generic media URL detection (`a691ff83`)
+- test(search): cover universal web result parsing (`f1f803d1`)
+- feat(search): switch Kirin Search UI to Universal mode (`a162519e`)
+- feat(search): make universal the only search source (`11a71dea`)
+- feat(search): add universal yt-dlp discovery engine (`6ebc166d`)
+
 ## 2026-12-28
 
 ### ✦ Recent changes
