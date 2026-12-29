@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- fix(about): import release note renderer (`462ba2e6`)
 - Format release history accordion imports (`92da1b8f`)
 - Reuse release note renderer in historical archive (`a9a34c0c`)
 - Match release history dropdown to Show Hide note panels (`481e751f`)
