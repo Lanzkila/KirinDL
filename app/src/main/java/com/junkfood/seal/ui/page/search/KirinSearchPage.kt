@@ -2,6 +2,11 @@ package com.junkfood.seal.ui.page.search
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +63,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +81,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -144,6 +151,7 @@ fun KirinSearchPage(
     val initialUiState = remember { KirinSearchStore.loadUiState(context) }
 
     var query by remember { mutableStateOf(initialUiState.query) }
+    var isSearchExpanded by rememberSaveable { mutableStateOf(initialUiState.query.isNotBlank()) }
     var selectedPlatform by remember { mutableStateOf<SearchPlatform?>(null) }
     val source = KirinSearchStore.SearchSource.UNIVERSAL
     var results by remember { mutableStateOf(emptyList<KirinSearchEngine.ResultItem>()) }
@@ -293,28 +301,80 @@ fun KirinSearchPage(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Kirin Search") },
-                navigationIcon = { BackButton(onNavigateBack) },
-                actions = {
-                    IconButton(onClick = onNavigateToSavedSources) {
-                        Icon(
-                            imageVector = Icons.Outlined.PlaylistPlay,
-                            contentDescription = "Global Feed",
-                        )
-                    }
-                    IconButton(onClick = onNavigateToDownloads) {
-                        Icon(
-                            imageVector = Icons.Outlined.FileDownload,
-                            contentDescription = "Download Center",
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-            )
+            Column {
+                TopAppBar(
+                    title = { Text("Kirin Search") },
+                    navigationIcon = { BackButton(onNavigateBack) },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                if (isSearchExpanded) {
+                                    isSearchExpanded = false
+                                    query = ""
+                                } else {
+                                    isSearchExpanded = true
+                                }
+                            },
+                        ) {
+                            Icon(
+                                if (isSearchExpanded) Icons.Outlined.Clear else Icons.Outlined.Search,
+                                contentDescription = if (isSearchExpanded) "Close search" else "Search media",
+                            )
+                        }
+                        IconButton(onClick = onNavigateToSavedSources) {
+                            Icon(
+                                imageVector = Icons.Outlined.PlaylistPlay,
+                                contentDescription = "Global Feed",
+                            )
+                        }
+                        IconButton(onClick = onNavigateToDownloads) {
+                            Icon(
+                                imageVector = Icons.Outlined.FileDownload,
+                                contentDescription = "Download Center",
+                            )
+                        }
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                )
+                AnimatedVisibility(
+                    visible = isSearchExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon =
+                            if (query.isNotBlank()) {
+                                {
+                                    IconButton(onClick = { query = "" }) {
+                                        Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        placeholder = { Text("Search") },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                        shape = MaterialTheme.shapes.medium,
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                    )
+                }
+            }
         },
     ) { padding ->
         Box(
@@ -326,28 +386,6 @@ fun KirinSearchPage(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-            item {
-                SearchIntroCard()
-            }
-
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("Search") },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
-                        shape = MaterialTheme.shapes.large,
-                    )
-                }
-            }
-
             item {
                 SearchPlatformRow(
                     selectedPlatform = selectedPlatform,
@@ -578,39 +616,6 @@ private fun SearchPlatformRow(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchIntroCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Search media",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = "Universal search • yt-dlp extractors",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
