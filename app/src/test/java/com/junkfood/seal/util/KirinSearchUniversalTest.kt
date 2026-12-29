@@ -29,15 +29,15 @@ class KirinSearchUniversalTest {
             )
 
         urls.forEach { url ->
-            assertTrue("Expected URL to be accepted: $url", KirinSearchEngine.looksLikeDirectVideoUrl(url))
+            assertTrue("Expected URL to be accepted: $url", KirinSearchEngine.looksLikeMediaUrl(url))
         }
     }
 
     @Test
     fun rejectsNonWebAndMalformedSearchTargets() {
-        assertFalse(KirinSearchEngine.looksLikeDirectVideoUrl("artist new song"))
-        assertFalse(KirinSearchEngine.looksLikeDirectVideoUrl("ftp://media.example/video"))
-        assertFalse(KirinSearchEngine.looksLikeDirectVideoUrl("https:///missing-host"))
+        assertFalse(KirinSearchEngine.looksLikeMediaUrl("artist new song"))
+        assertFalse(KirinSearchEngine.looksLikeMediaUrl("ftp://media.example/video"))
+        assertFalse(KirinSearchEngine.looksLikeMediaUrl("https:///missing-host"))
 
         assertEquals(null, KirinSearchEngine.normalizeSearchResultUrl("javascript:alert(1)"))
         assertEquals(
