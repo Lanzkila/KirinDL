@@ -1,6 +1,7 @@
 package com.junkfood.seal.ui.page.settings.about
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.NewReleases
@@ -27,10 +29,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -106,6 +111,37 @@ fun AboutPage(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var isLoadingStableNotes by remember { mutableStateOf(false) }
     var isLoadingPreReleaseNotes by remember { mutableStateOf(false) }
+    var releaseHistory by remember { mutableStateOf<UpdateUtil.ReleaseHistory?>(null) }
+    var isLoadingReleaseHistory by remember { mutableStateOf(false) }
+    var stableHistoryExpanded by remember { mutableStateOf(false) }
+    var preReleaseHistoryExpanded by remember { mutableStateOf(false) }
+
+    fun openReleaseHistory(stable: Boolean) {
+        val history = releaseHistory
+        if (history != null) {
+            if (stable) {
+                stableHistoryExpanded = !stableHistoryExpanded
+                preReleaseHistoryExpanded = false
+            } else {
+                preReleaseHistoryExpanded = !preReleaseHistoryExpanded
+                stableHistoryExpanded = false
+            }
+        } else if (!isLoadingReleaseHistory) {
+            isLoadingReleaseHistory = true
+            scope.launch {
+                UpdateUtil.getReleaseHistoryResult()
+                    .onSuccess {
+                        releaseHistory = it
+                        if (stable) stableHistoryExpanded = true
+                        else preReleaseHistoryExpanded = true
+                    }
+                    .onFailure {
+                        context.makeToast("Could not load release history")
+                    }
+                isLoadingReleaseHistory = false
+            }
+        }
+    }
 
     val uriHandler = LocalUriHandler.current
     fun openUrl(url: String) {
@@ -182,6 +218,74 @@ fun AboutPage(
                                 }
                             },
                         )
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            ),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "Release history",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text =
+                                    "Browse published Stable and Pre-release notes from the first KirinDL release through v3.2.8.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                ReleaseHistoryDropdown(
+                                    title = "Stable",
+                                    releases = releaseHistory?.stable.orEmpty(),
+                                    expanded = stableHistoryExpanded,
+                                    loading = isLoadingReleaseHistory,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { openReleaseHistory(stable = true) },
+                                    onDismiss = { stableHistoryExpanded = false },
+                                    onSelect = {
+                                        availableRelease = it
+                                        showUpdateDialog = true
+                                    },
+                                )
+                                ReleaseHistoryDropdown(
+                                    title = "Pre-release",
+                                    releases = releaseHistory?.preRelease.orEmpty(),
+                                    expanded = preReleaseHistoryExpanded,
+                                    loading = isLoadingReleaseHistory,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { openReleaseHistory(stable = false) },
+                                    onDismiss = { preReleaseHistoryExpanded = false },
+                                    onSelect = {
+                                        availableRelease = it
+                                        showUpdateDialog = true
+                                    },
+                                )
+                            }
+                            releaseHistory?.let { history ->
+                                Text(
+                                    text =
+                                        "${history.stable.size} Stable releases • " +
+                                            "${history.preRelease.size} Pre-release builds • through v3.2.8",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -377,6 +481,61 @@ fun AboutPage(
                 release = release,
                 isUpdateAvailable = false,
             )
+        }
+    }
+}
+
+@Composable
+private fun ReleaseHistoryDropdown(
+    title: String,
+    releases: List<UpdateUtil.Release>,
+    expanded: Boolean,
+    loading: Boolean,
+    onClick: () -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (UpdateUtil.Release) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !loading,
+            onClick = onClick,
+        ) {
+            Text(
+                text = if (loading) "Loading…" else title,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Icon(
+                imageVector = Icons.Outlined.ArrowDropDown,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+        ) {
+            if (releases.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text("No releases found") },
+                    enabled = false,
+                    onClick = onDismiss,
+                )
+            } else {
+                releases.forEach { release ->
+                    val version = release.tagName ?: release.name ?: "Unknown version"
+                    DropdownMenuItem(
+                        text = { Text(version) },
+                        onClick = {
+                            onDismiss()
+                            onSelect(release)
+                        },
+                    )
+                }
+            }
         }
     }
 }
