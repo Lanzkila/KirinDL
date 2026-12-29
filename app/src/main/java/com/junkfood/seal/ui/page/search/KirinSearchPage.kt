@@ -582,7 +582,7 @@ private fun DirectUrlCard(
             Icon(Icons.Outlined.FileDownload, contentDescription = null)
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Direct video URL detected",
+                    text = "Direct media URL detected",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -614,7 +614,7 @@ private fun LoadingSearchCard(source: KirinSearchStore.SearchSource) {
             Column {
                 Text("Searching ${source.label}…", fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "Fetching lightweight discovery metadata with the active search filter.",
+                    text = "Finding media pages and checking them with installed yt-dlp extractors.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1074,7 +1074,6 @@ private fun SearchDetailsDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DetailLine("Extractor", item.extractor)
                 if (item.creator.isNotBlank()) DetailLine("Creator", item.creator)
                 item.durationSeconds?.let { DetailLine("Duration", formatDuration(it)) }
                 if (item.extractor.isNotBlank()) DetailLine("Extractor", item.extractor)
