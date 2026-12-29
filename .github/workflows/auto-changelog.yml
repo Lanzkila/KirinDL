@@ -122,20 +122,49 @@ jobs:
               ".github/workflows/auto-changelog.yml",
           }
 
-          removed_tool_history_terms = (
-              "karaoke",
-              "demucs",
-              "vocal separator",
-              "vocal_separator",
-              "lyrics synchronizer",
-              "lyrics_synchronizer",
-              "htdemucs",
-              "hsadeghi",
-              "onnx runtime",
-              "onnx_runtime",
-              "stem mixer",
-              "stem_mixer",
-          )
+          excluded_commit_prefixes = {
+              "4a57174e",
+              "762378a2",
+              "273e4aa0",
+              "a2d76c58",
+              "23a0a3a8",
+              "4f40c323",
+              "8aa57cfa",
+              "26117d0d",
+              "65011a86",
+              "5c86ff8a",
+              "4ed37581",
+              "350901fb",
+              "c4af2c8e",
+              "b9560e56",
+              "63878898",
+              "39642821",
+              "efac217e",
+              "a872ec5d",
+              "4879873e",
+              "5a97dd81",
+              "966fe880",
+              "8c325de3",
+              "e377915e",
+              "c7cacc97",
+              "92894345",
+              "6941a56d",
+              "da8f3b0b",
+              "8f862a1c",
+              "9e49dc06",
+              "45d38506",
+              "fd33bc36",
+              "fee0436a",
+              "895ec86b",
+              "4ffd226a",
+              "831ecf86",
+              "c50833b1",
+              "87ecd308",
+              "26b00cd4",
+              "24cc6f5d",
+              "5ff08620",
+              "914ff39b",
+          }
 
           entries = []
           for line in raw.splitlines():
@@ -146,8 +175,7 @@ jobs:
 
               if subject.startswith(ignored_subject_prefixes):
                   continue
-              subject_lower = subject.casefold()
-              if any(term in subject_lower for term in removed_tool_history_terms):
+              if any(full_sha.startswith(prefix) for prefix in excluded_commit_prefixes):
                   continue
 
               changed_paths = subprocess.check_output(
