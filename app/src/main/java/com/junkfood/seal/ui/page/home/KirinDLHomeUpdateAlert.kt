@@ -20,11 +20,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +33,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.junkfood.seal.util.APP_UPDATE_NOTIFICATIONS
-import com.junkfood.seal.util.NotificationUtil
 import com.junkfood.seal.util.PreferenceUtil
-import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.UpdateUtil
-import kotlinx.coroutines.launch
 
 private const val HOME_UPDATE_PREFERENCES = "kirindl_home_update_alert"
 private const val KEY_DISMISSED_STABLE_RELEASE = "dismissed_stable_release"
@@ -49,7 +43,6 @@ private const val KEY_DISMISSED_STABLE_RELEASE = "dismissed_stable_release"
 fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release, () -> Unit) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     val automaticChecksEnabled = PreferenceUtil.isAutoUpdateEnabled()
     val availableUpdate by UpdateUtil.availableAppUpdate.collectAsStateWithLifecycle()
     val preferences =
@@ -61,45 +54,13 @@ fun KirinDLHomeUpdateAlert(onOpenUpdate: (UpdateUtil.Release, () -> Unit) -> Uni
         mutableStateOf(preferences.getString(KEY_DISMISSED_STABLE_RELEASE, null))
     }
 
-    fun refreshUpdates() {
-        if (!automaticChecksEnabled) return
-        scope.launch {
-            // Revalidate the cached result after a channel switch before displaying it.
-            UpdateUtil.restoreCachedAvailableUpdate(context)
-            if (!PreferenceUtil.isNetworkAvailable()) return@launch
-
-            val result =
-                UpdateUtil.checkForUpdateIfDue(
-                    context = context,
-                    intervalMs = UpdateUtil.AUTO_UPDATE_CHECK_INTERVAL_MS,
-                ) ?: return@launch
-
-            result
-                .onSuccess { candidate ->
-                    if (candidate != null && APP_UPDATE_NOTIFICATIONS.getBoolean()) {
-                        NotificationUtil.notifyAppUpdateAvailable(candidate)
-                    }
-                }
-                .onFailure { error ->
-                    error.printStackTrace()
-                }
-        }
-    }
-
-    LaunchedEffect(context, automaticChecksEnabled) {
-        if (automaticChecksEnabled) {
-            UpdateUtil.restoreCachedAvailableUpdate(context)
-            refreshUpdates()
-        }
-    }
-
-    // The Home destination resumes after navigating back from Settings. Re-checking here
-    // picks up a changed Stable/Pre-release selection without changing About's implementation.
+    // AppUpdater owns the polling loop. This component only validates the cached release
+    // for the currently selected channel when Home is entered or resumed.
     DisposableEffect(context, lifecycleOwner, automaticChecksEnabled) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME && automaticChecksEnabled) {
-                    refreshUpdates()
+                    UpdateUtil.restoreCachedAvailableUpdate(context)
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
