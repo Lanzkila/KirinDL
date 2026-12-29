@@ -50,6 +50,7 @@ object UpdateUtil {
 
     private const val OWNER = "Lanzkila"
     private const val REPO = "KirinDL"
+    private const val RELEASE_HISTORY_MAX_VERSION = "3.2.8"
 
     private const val APP_UPDATE_PREFS = "kirin_app_update_state"
     private const val KEY_PENDING_DOWNLOAD_ID = "pending_download_id"
@@ -161,23 +162,35 @@ object UpdateUtil {
             }
         }
 
-    private fun getReleaseList(): List<Release> {
+    private fun getReleaseList(page: Int = 1): List<Release> {
         val request =
             Request.Builder()
-                .url("https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100")
+                .url("https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100&page=$page")
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "KirinDL Android update checker")
                 .build()
 
         return getClient().newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw IOException("KirinDL Stable releases request failed (HTTP ${response.code})")
+                throw IOException("KirinDL releases request failed (HTTP ${response.code})")
             }
             val body =
                 response.body?.string()?.takeIf { it.isNotBlank() }
-                    ?: throw IOException("Empty response body from KirinDL Stable releases API")
+                    ?: throw IOException("Empty response body from KirinDL releases API")
             jsonFormat.decodeFromString<List<Release>>(body)
         }
+    }
+
+    private fun getCompleteReleaseList(): List<Release> {
+        val releases = mutableListOf<Release>()
+        var page = 1
+        while (true) {
+            val pageReleases = getReleaseList(page)
+            releases += pageReleases
+            if (pageReleases.size < 100) break
+            page++
+        }
+        return releases
     }
 
     private fun getLatestRelease(): Release =
@@ -238,6 +251,51 @@ object UpdateUtil {
                     ?.compareTo(currentVersion) == 0
             }
             .maxByOrNull { it.publishedAt ?: it.createdAt.orEmpty() }
+    }
+
+    /**
+     * Builds the separate historical Stable and Pre-release menus.
+     * The archive is intentionally capped at v3.2.8; newer releases remain in the two
+     * "latest notes" cards above and do not silently change the requested historical range.
+     */
+    internal fun selectReleaseHistory(
+        releases: List<Release>,
+        maxVersionName: String = RELEASE_HISTORY_MAX_VERSION,
+    ): ReleaseHistory {
+        val maxVersion =
+            maxVersionName.toVersionOrNull()
+                ?: throw IllegalArgumentException("Invalid release-history version: $maxVersionName")
+
+        fun selectChannel(includePreRelease: Boolean): List<Release> =
+            releases.asSequence()
+                .filter { it.draft != true }
+                .filter { if (includePreRelease) it.preRelease == true else it.preRelease != true }
+                .mapNotNull { release ->
+                    val version = (release.tagName ?: release.name).toVersionOrNull()
+                        ?: return@mapNotNull null
+                    release to version
+                }
+                .filter { (_, version) -> version <= maxVersion }
+                .sortedWith(
+                    Comparator { left, right ->
+                        val versionOrder = right.second.compareTo(left.second)
+                        if (versionOrder != 0) {
+                            versionOrder
+                        } else {
+                            val leftDate = left.first.publishedAt ?: left.first.createdAt.orEmpty()
+                            val rightDate = right.first.publishedAt ?: right.first.createdAt.orEmpty()
+                            rightDate.compareTo(leftDate)
+                        }
+                    }
+                )
+                .distinctBy { it.first.tagName ?: it.first.name }
+                .map { it.first }
+                .toList()
+
+        return ReleaseHistory(
+            stable = selectChannel(includePreRelease = false),
+            preRelease = selectChannel(includePreRelease = true),
+        )
     }
 
     private fun isReleaseUpdateAvailable(current: Version, latest: Version): Boolean =
@@ -801,6 +859,13 @@ object UpdateUtil {
             }
         }
 
+    suspend fun getReleaseHistoryResult(): Result<ReleaseHistory> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                selectReleaseHistory(getCompleteReleaseList())
+            }
+        }
+
     fun installedVersionName(context: Context = App.context): String =
         context.getCurrentVersionName()
 
@@ -815,6 +880,11 @@ object UpdateUtil {
         }
 
     private fun Context.getCurrentVersion(): Version = getCurrentVersionName().toVersion()
+
+    data class ReleaseHistory(
+        val stable: List<Release>,
+        val preRelease: List<Release>,
+    )
 
     @Serializable
     data class Release(
