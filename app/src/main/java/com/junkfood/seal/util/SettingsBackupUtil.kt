@@ -108,6 +108,7 @@ object SettingsBackupUtil {
             CUSTOM_COMMAND,
             EXTRACT_AUDIO,
             THUMBNAIL,
+            PLAYLIST,
             AUDIO_CONVERT,
             FORMAT_SORTING,
             "sdcard_download",
@@ -387,6 +388,12 @@ object SettingsBackupUtil {
             validateBackup(backup)
             val kv = MMKV.defaultMMKV()
             val preferences = backup.preferences
+
+            // Remove only the supported settings first. Keys omitted from the source backup
+            // represent their normal app defaults; clearing stale values makes restore exact
+            // instead of silently keeping settings from the destination installation.
+            (backupableBooleanKeys + backupableIntegerKeys + backupableLongKeys + backupableStringKeys)
+                .forEach(kv::removeValueForKey)
 
             preferences.booleans
                 .filterKeys { it in backupableBooleanKeys }
