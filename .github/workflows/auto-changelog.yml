@@ -122,10 +122,19 @@ jobs:
               ".github/workflows/auto-changelog.yml",
           }
 
-          removed_tool_history = re.compile(
-              r"karaoke|demucs|vocal[\\s_-]*separator|lyrics?[\\s_-]*synchronizer|"
-              r"htdemucs|hsadeghi|onnx[\\s_-]*runtime|stem[\\s_-]*mixer",
-              re.IGNORECASE,
+          removed_tool_history_terms = (
+              "karaoke",
+              "demucs",
+              "vocal separator",
+              "vocal_separator",
+              "lyrics synchronizer",
+              "lyrics_synchronizer",
+              "htdemucs",
+              "hsadeghi",
+              "onnx runtime",
+              "onnx_runtime",
+              "stem mixer",
+              "stem_mixer",
           )
 
           entries = []
@@ -137,7 +146,8 @@ jobs:
 
               if subject.startswith(ignored_subject_prefixes):
                   continue
-              if removed_tool_history.search(subject):
+              subject_lower = subject.casefold()
+              if any(term in subject_lower for term in removed_tool_history_terms):
                   continue
 
               changed_paths = subprocess.check_output(
