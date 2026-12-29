@@ -3,6 +3,14 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-30
+
+### ✦ Recent changes
+
+- Test historical release note channel filtering (`bf5d33f3`)
+- Add Stable and Pre-release release history dropdowns (`a8f09132`)
+- Add versioned Stable and Pre-release release history API (`30f78e88`)
+
 ## 2026-12-29
 
 ### ✦ Recent changes
