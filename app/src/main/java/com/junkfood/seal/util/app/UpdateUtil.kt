@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
@@ -43,6 +45,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 object UpdateUtil {
+
+    const val AUTO_UPDATE_CHECK_INTERVAL_MS = 60L * 60L * 1000L
+    private val automaticUpdateCheckMutex = Mutex()
 
     private const val OWNER = "Lanzkila"
     private const val REPO = "KirinDL"
@@ -179,14 +184,22 @@ object UpdateUtil {
     }
 
     private fun getLatestRelease(): Release =
-        selectLatestReleaseForChannel(getReleaseList(), UPDATE_CHANNEL.getInt())
-            ?: throw IOException(
-                if (UPDATE_CHANNEL.getInt() == PRE_RELEASE) {
-                    "No KirinDL Stable or Pre-release build found"
-                } else {
-                    "No Stable KirinDL release found"
-                }
-            )
+        selectLatestReleaseForChannel(
+            getReleaseList().filter { it.hasDownloadableApk() },
+            UPDATE_CHANNEL.getInt(),
+        ) ?: throw IOException(
+            if (UPDATE_CHANNEL.getInt() == PRE_RELEASE) {
+                "No KirinDL Stable or Pre-release APK found"
+            } else {
+                "No Stable KirinDL APK found"
+            }
+        )
+
+    internal fun Release.hasDownloadableApk(): Boolean =
+        assets.any { asset ->
+            asset.name?.endsWith(".apk", ignoreCase = true) == true &&
+                asset.browserDownloadUrl?.startsWith("https://") == true
+        }
 
     /**
      * Selects the newest published, versioned release for the chosen update channel.
@@ -686,6 +699,24 @@ object UpdateUtil {
         return now - lastChecked >= intervalMs
     }
 
+    /**
+     * Serializes automatic checks shared by the app updater and the Home alert.
+     * The cooldown is checked again while holding the lock, so both entry points cannot
+     * issue duplicate GitHub requests during the same launch/resume event.
+     *
+     * Returns null when a successful check is still within its cooldown.
+     */
+    suspend fun checkForUpdateIfDue(
+        context: Context = App.context,
+        intervalMs: Long = AUTO_UPDATE_CHECK_INTERVAL_MS,
+    ): Result<Release?>? =
+        automaticUpdateCheckMutex.withLock {
+            if (!shouldRunAutomaticUpdateCheck(context, intervalMs)) {
+                return@withLock null
+            }
+            checkForUpdateResult(context)
+        }
+
     private fun recordSuccessfulAppUpdateCheck(context: Context) {
         context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
             .edit()
@@ -721,11 +752,16 @@ object UpdateUtil {
     suspend fun checkForUpdate(context: Context = App.context): Release? =
         checkForUpdateResult(context).getOrNull()
     fun restoreCachedAvailableUpdate(context: Context = App.context): Release? {
-        _availableAppUpdate.value?.let { return it }
-
         val prefs = context.getSharedPreferences(APP_UPDATE_PREFS, Context.MODE_PRIVATE)
-        val raw = prefs.getString(KEY_AVAILABLE_RELEASE_JSON, null) ?: return null
-        val cached = runCatching { jsonFormat.decodeFromString<Release>(raw) }.getOrNull()
+        val raw = prefs.getString(KEY_AVAILABLE_RELEASE_JSON, null)
+        // Always validate the in-memory value too. The selected channel can change while the
+        // process stays alive, so returning StateFlow.value immediately can resurrect a release
+        // from the previous channel.
+        val cached =
+            _availableAppUpdate.value
+                ?: raw?.let { value ->
+                    runCatching { jsonFormat.decodeFromString<Release>(value) }.getOrNull()
+                }
         val cachedVersion = (cached?.tagName ?: cached?.name).toVersionOrNull()
         val stableChannel = UPDATE_CHANNEL.getInt() != PRE_RELEASE
         if (
@@ -733,9 +769,11 @@ object UpdateUtil {
                 cached.draft == true ||
                 (stableChannel && cached.preRelease == true) ||
                 cachedVersion == null ||
-                !isReleaseUpdateAvailable(context.getCurrentVersion(), cachedVersion)
+                !isReleaseUpdateAvailable(context.getCurrentVersion(), cachedVersion) ||
+                !cached.hasDownloadableApk()
         ) {
-            prefs.edit().remove(KEY_AVAILABLE_RELEASE_JSON).apply()
+            _availableAppUpdate.value = null
+            if (raw != null) prefs.edit().remove(KEY_AVAILABLE_RELEASE_JSON).apply()
             return null
         }
 
