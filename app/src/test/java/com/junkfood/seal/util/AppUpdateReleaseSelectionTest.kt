@@ -97,6 +97,58 @@ class AppUpdateReleaseSelectionTest {
     }
 
     @Test
+    fun releaseHistoryKeepsStableAndPreReleaseChannelsSeparateThroughV328() {
+        val stable328 = release("v3.2.8")
+        val newerStable = release("v3.2.9.1")
+        val stable327 = release("v3.2.7")
+        val preRelease328 = release("v3.2.8-devpatch2", preRelease = true)
+        val preRelease327 = release("v3.2.7.2", preRelease = true)
+        val tooNewPreRelease = release("v3.2.9-devpatch1", preRelease = true)
+        val draft = release("v3.2.6", draft = true)
+
+        val history = UpdateUtil.selectReleaseHistory(
+            listOf(
+                stable327,
+                preRelease327,
+                newerStable,
+                preRelease328,
+                stable328,
+                tooNewPreRelease,
+                draft,
+            ),
+        )
+
+        assertEquals(
+            listOf("v3.2.8", "v3.2.7"),
+            history.stable.map { it.tagName },
+        )
+        assertEquals(
+            listOf("v3.2.8-devpatch2", "v3.2.7.2"),
+            history.preRelease.map { it.tagName },
+        )
+    }
+
+    @Test
+    fun releaseHistoryIgnoresInvalidTagsAndUsesTheRequestedMaximum() {
+        val older = release("v3.1.0")
+        val maximum = release("v3.2.8")
+        val newer = release("v3.2.8.1")
+        val invalid = release("release-notes")
+        val draft = release("v3.2.7", draft = true)
+
+        val history = UpdateUtil.selectReleaseHistory(
+            listOf(older, maximum, newer, invalid, draft),
+            maxVersionName = "3.2.8",
+        )
+
+        assertEquals(
+            listOf("v3.2.8", "v3.1.0"),
+            history.stable.map { it.tagName },
+        )
+        assertTrue(history.preRelease.isEmpty())
+    }
+
+    @Test
     fun currentReleaseNotesIgnoreDraftAndInvalidVersions() {
         val draft = release("v3.2.7.1", preRelease = true, draft = true)
         val invalid = release("release-notes", preRelease = true)
