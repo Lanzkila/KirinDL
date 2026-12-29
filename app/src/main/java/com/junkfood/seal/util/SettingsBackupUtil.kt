@@ -1,8 +1,8 @@
 package com.junkfood.seal.util
 
 import android.content.Context
-import androidx.appcompat.app.AppCompatDelegate
 import android.net.Uri
+import androidx.appcompat.app.AppCompatDelegate
 import com.junkfood.seal.App
 import com.junkfood.seal.database.objects.CommandTemplate
 import com.junkfood.seal.database.objects.OptionShortcut
@@ -11,6 +11,7 @@ import com.junkfood.seal.ui.page.tools.MEDIA_CONVERTER_DIRECTORY
 import com.junkfood.seal.ui.page.tools.SUBTITLE_TOOLS_DIRECTORY
 import com.tencent.mmkv.MMKV
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -374,7 +375,8 @@ object SettingsBackupUtil {
                 3 + // Gallery DL behavior
                 backup.galleryBehavior.siteExportFilters.size +
                 1 + // Launcher icon selection
-                1 // Gallery DL expert config
+                1 + // Gallery DL expert config
+                1 // App language
         return SettingsBackupSummary(
             preferenceCount = preferenceCount,
             commandTemplateCount = backup.commandTemplates.size,
@@ -477,6 +479,14 @@ object SettingsBackupUtil {
             }
 
             PreferenceUtil.refreshAppSettingsFromStorage()
+
+            // App caches the active video/audio paths in static properties after startup.
+            // Refresh them immediately so restored directory choices take effect without
+            // requiring an app restart.
+            App.videoDownloadDir =
+                VIDEO_DIRECTORY.getString(FileUtil.getExternalDownloadDirectory().absolutePath)
+            App.audioDownloadDir =
+                AUDIO_DIRECTORY.getString(File(App.videoDownloadDir, "Audio").absolutePath)
 
             SettingsRestoreSummary(
                 restoredPreferenceCount = summary(backup).preferenceCount,
