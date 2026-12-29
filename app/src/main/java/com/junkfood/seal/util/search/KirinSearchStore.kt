@@ -14,8 +14,7 @@ object KirinSearchStore {
     private const val MAX_SEARCHES = 30
 
     enum class SearchSource(val label: String) {
-        YOUTUBE("YouTube"),
-        BILIBILI("Bilibili"),
+        UNIVERSAL("Universal"),
     }
 
     data class SearchRecord(
@@ -28,7 +27,7 @@ object KirinSearchStore {
 
     data class SearchUiState(
         val query: String = "",
-        val source: SearchSource = SearchSource.YOUTUBE,
+        val source: SearchSource = SearchSource.UNIVERSAL,
         val contentFilter: String = "ALL",
         val sort: String = "RELEVANCE",
     )
@@ -49,7 +48,7 @@ object KirinSearchStore {
                             query = json.getString("query"),
                             source =
                                 runCatching { SearchSource.valueOf(json.optString("source")) }
-                                    .getOrDefault(SearchSource.YOUTUBE),
+                                    .getOrDefault(SearchSource.UNIVERSAL),
                             favorite = json.optBoolean("favorite", false),
                             updatedAt = json.optLong("updatedAt", 0L),
                         )
@@ -71,7 +70,7 @@ object KirinSearchStore {
                     query = json.optString("query"),
                     source =
                         runCatching { SearchSource.valueOf(json.optString("source")) }
-                            .getOrDefault(SearchSource.YOUTUBE),
+                            .getOrDefault(SearchSource.UNIVERSAL),
                     contentFilter = json.optString("contentFilter").ifBlank { "ALL" },
                     sort = json.optString("sort").ifBlank { "RELEVANCE" },
                 )

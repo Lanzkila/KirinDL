@@ -1,5 +1,12 @@
 package com.junkfood.seal.ui.page.search
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +63,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,21 +81,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.HapticFeedback.slightHapticFeedback
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialogViewModel
@@ -101,16 +113,24 @@ import java.util.Date
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class SearchResultFilter(val label: String) {
-    ALL("All"),
-    VIDEO("Video"),
-    ORIGINAL_AUDIO("Original audio"),
-}
-
 private enum class SearchResultSort(val label: String) {
     RELEVANCE("Relevance"),
     LATEST("Latest"),
     VIEWS("Views"),
+}
+
+private enum class SearchPlatform(
+    val contentDescription: String,
+    val siteFilters: List<String>,
+    val iconRes: Int,
+) {
+    YOUTUBE("YouTube", listOf("youtube.com", "youtu.be"), R.drawable.ic_search_platform_youtube),
+    YOUTUBE_MUSIC("YouTube Music", listOf("music.youtube.com"), R.drawable.ic_search_platform_youtube_music),
+    BILIBILI("Bilibili", listOf("bilibili.com"), R.drawable.ic_search_platform_bilibili),
+    TIKTOK("TikTok", listOf("tiktok.com"), R.drawable.ic_search_platform_tiktok),
+    TWITCH("Twitch", listOf("twitch.tv"), R.drawable.ic_search_platform_twitch),
+    DAILYMOTION("Dailymotion", listOf("dailymotion.com"), R.drawable.ic_search_platform_dailymotion),
+    KICK("Kick", listOf("kick.com"), R.drawable.ic_search_platform_kick),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,19 +151,14 @@ fun KirinSearchPage(
     val initialUiState = remember { KirinSearchStore.loadUiState(context) }
 
     var query by remember { mutableStateOf(initialUiState.query) }
-    var source by remember { mutableStateOf(initialUiState.source) }
+    var isSearchExpanded by rememberSaveable { mutableStateOf(initialUiState.query.isNotBlank()) }
+    var selectedPlatform by remember { mutableStateOf<SearchPlatform?>(null) }
+    val source = KirinSearchStore.SearchSource.UNIVERSAL
     var results by remember { mutableStateOf(emptyList<KirinSearchEngine.ResultItem>()) }
     var loading by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf("") }
     var searchRevision by remember { mutableStateOf(0) }
     var detailsTarget by remember { mutableStateOf<KirinSearchEngine.ResultItem?>(null) }
-    var resultFilter by
-        remember {
-            mutableStateOf(
-                runCatching { SearchResultFilter.valueOf(initialUiState.contentFilter) }
-                    .getOrDefault(SearchResultFilter.ALL),
-            )
-        }
     var resultSort by
         remember {
             mutableStateOf(
@@ -160,26 +175,14 @@ fun KirinSearchPage(
 
     val searches = remember(searchRevision) { KirinSearchStore.loadSearches(context) }
     val displayResults by
-        remember(results, source, resultFilter, resultSort) {
+        remember(results, resultSort) {
             derivedStateOf {
-                val filtered =
-                    if (source == KirinSearchStore.SearchSource.YOUTUBE) {
-                        when (resultFilter) {
-                            SearchResultFilter.ALL -> results
-                            SearchResultFilter.VIDEO ->
-                                results.filterNot(KirinSearchEngine::isMusicResult)
-                            SearchResultFilter.ORIGINAL_AUDIO ->
-                                results.filter(KirinSearchEngine::isOriginalAudioResult)
-                        }
-                    } else {
-                        results
-                    }
                 when (resultSort) {
-                    SearchResultSort.RELEVANCE -> filtered
+                    SearchResultSort.RELEVANCE -> results
                     SearchResultSort.LATEST ->
-                        filtered.sortedByDescending { it.uploadTimestamp ?: Long.MIN_VALUE }
+                        results.sortedByDescending { it.uploadTimestamp ?: Long.MIN_VALUE }
                     SearchResultSort.VIEWS ->
-                        filtered.sortedByDescending { it.viewCount ?: Long.MIN_VALUE }
+                        results.sortedByDescending { it.viewCount ?: Long.MIN_VALUE }
                 }
             }
         }
@@ -193,7 +196,7 @@ fun KirinSearchPage(
             }
         }
 
-    LaunchedEffect(query, source, resultFilter, resultSort, results.size) {
+    LaunchedEffect(query, resultSort, results.size) {
         currentPage = 0
     }
 
@@ -201,7 +204,7 @@ fun KirinSearchPage(
         currentPage = currentPage.coerceIn(0, resultPageCount - 1)
     }
 
-    LaunchedEffect(query, source, resultFilter, resultSort) {
+    LaunchedEffect(query, resultSort) {
         // Debounce tiny UI-state writes so typing stays smooth.
         delay(350)
         KirinSearchStore.saveUiState(
@@ -209,7 +212,7 @@ fun KirinSearchPage(
             KirinSearchStore.SearchUiState(
                 query = query,
                 source = source,
-                contentFilter = resultFilter.name,
+                contentFilter = "ALL",
                 sort = resultSort.name,
             ),
         )
@@ -250,11 +253,7 @@ fun KirinSearchPage(
         configureUrls(listOf(url))
     }
 
-    fun runSearch(
-        sourceOverride: KirinSearchStore.SearchSource? = null,
-        filterOverride: SearchResultFilter? = null,
-        force: Boolean = false,
-    ) {
+    fun runSearch(force: Boolean = false) {
         val clean = query.trim()
         if (clean.isBlank() || configureBusy) return
         if (loading && !force) return
@@ -263,44 +262,30 @@ fun KirinSearchPage(
         lastSearchRequestAt = now
 
         keyboard?.hide()
-        if (KirinSearchEngine.looksLikeDirectVideoUrl(clean)) {
+        if (KirinSearchEngine.looksLikeMediaUrl(clean)) {
             downloadWithConfigure(clean)
             return
         }
 
-        val searchSource = sourceOverride ?: source
-        val activeFilter =
-            if (searchSource == KirinSearchStore.SearchSource.YOUTUBE) {
-                filterOverride ?: resultFilter
-            } else {
-                SearchResultFilter.ALL
-            }
-        val youtubeContent =
-            when (activeFilter) {
-                SearchResultFilter.ALL -> KirinSearchEngine.YoutubeContent.ALL
-                SearchResultFilter.VIDEO -> KirinSearchEngine.YoutubeContent.VIDEO
-                SearchResultFilter.ORIGINAL_AUDIO -> KirinSearchEngine.YoutubeContent.ORIGINAL_AUDIO
-            }
-
         requestSerial += 1
         val thisRequest = requestSerial
 
-        // Keep the previous result list visible while a source/filter refresh is running.
         loading = true
         searchCompleted = false
         errorText = ""
         selectedUrls.clear()
 
+        val siteFilters = selectedPlatform?.siteFilters.orEmpty()
         scope.launch {
-            KirinSearchEngine.search(
-                    query = clean,
-                    source = searchSource,
-                    youtubeContent = youtubeContent,
-                )
+            KirinSearchEngine.search(query = clean, siteFilters = siteFilters)
                 .onSuccess { items ->
                     if (thisRequest != requestSerial) return@onSuccess
                     results = items
-                    KirinSearchStore.addSearch(context, clean, searchSource)
+                    KirinSearchStore.addSearch(
+                        context,
+                        clean,
+                        KirinSearchStore.SearchSource.UNIVERSAL,
+                    )
                     searchRevision += 1
                     searchCompleted = true
                     errorText = ""
@@ -308,14 +293,7 @@ fun KirinSearchPage(
                 .onFailure { throwable ->
                     if (thisRequest != requestSerial) return@onFailure
                     searchCompleted = true
-                    val message = throwable.message.orEmpty()
-                    errorText =
-                        when {
-                            searchSource == KirinSearchStore.SearchSource.BILIBILI ->
-                                "Bilibili search failed. Retry in a moment."
-                            message.isNotBlank() -> message
-                            else -> "Search failed"
-                        }
+                    errorText = throwable.message?.takeIf { it.isNotBlank() } ?: "Search failed"
                 }
             if (thisRequest == requestSerial) loading = false
         }
@@ -323,28 +301,80 @@ fun KirinSearchPage(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Kirin Search") },
-                navigationIcon = { BackButton(onNavigateBack) },
-                actions = {
-                    IconButton(onClick = onNavigateToSavedSources) {
-                        Icon(
-                            imageVector = Icons.Outlined.PlaylistPlay,
-                            contentDescription = "Global Feed",
-                        )
-                    }
-                    IconButton(onClick = onNavigateToDownloads) {
-                        Icon(
-                            imageVector = Icons.Outlined.FileDownload,
-                            contentDescription = "Download Center",
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-            )
+            Column {
+                TopAppBar(
+                    title = { Text("Kirin Search") },
+                    navigationIcon = { BackButton(onNavigateBack) },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                if (isSearchExpanded) {
+                                    isSearchExpanded = false
+                                    query = ""
+                                } else {
+                                    isSearchExpanded = true
+                                }
+                            },
+                        ) {
+                            Icon(
+                                if (isSearchExpanded) Icons.Outlined.Clear else Icons.Outlined.Search,
+                                contentDescription = if (isSearchExpanded) "Close search" else "Search",
+                            )
+                        }
+                        IconButton(onClick = onNavigateToSavedSources) {
+                            Icon(
+                                imageVector = Icons.Outlined.PlaylistPlay,
+                                contentDescription = "Global Feed",
+                            )
+                        }
+                        IconButton(onClick = onNavigateToDownloads) {
+                            Icon(
+                                imageVector = Icons.Outlined.FileDownload,
+                                contentDescription = "Download Center",
+                            )
+                        }
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                )
+                AnimatedVisibility(
+                    visible = isSearchExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon =
+                            if (query.isNotBlank()) {
+                                {
+                                    IconButton(onClick = { query = "" }) {
+                                        Icon(Icons.Outlined.Clear, contentDescription = "Clear search")
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        placeholder = { Text("Search") },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                        shape = MaterialTheme.shapes.medium,
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                    )
+                }
+            }
         },
     ) { padding ->
         Box(
@@ -357,120 +387,12 @@ fun KirinSearchPage(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
             item {
-                SearchIntroCard()
-            }
-
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("Search") },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
-                        shape = MaterialTheme.shapes.large,
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    KirinSearchStore.SearchSource.entries.forEach { searchSource ->
-                        FilterChip(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            selected = source == searchSource,
-                            onClick = {
-                                if (source != searchSource) {
-                                    requestSerial += 1
-                                    KirinSearchEngine.cancelActiveSearch()
-                                    loading = false
-                                    source = searchSource
-                                    val nextFilter =
-                                        if (searchSource == KirinSearchStore.SearchSource.YOUTUBE) {
-                                            resultFilter
-                                        } else {
-                                            SearchResultFilter.ALL
-                                        }
-                                    if (searchSource != KirinSearchStore.SearchSource.YOUTUBE) {
-                                        resultFilter = SearchResultFilter.ALL
-                                    }
-                                    results = emptyList()
-                                    searchCompleted = false
-                                    errorText = ""
-                                    selectedUrls.clear()
-                                    if (query.isNotBlank()) {
-                                        runSearch(
-                                            sourceOverride = searchSource,
-                                            filterOverride = nextFilter,
-                                            force = true,
-                                        )
-                                    }
-                                }
-                            },
-                            label = { Text(searchSource.label) },
-                        )
-                    }
-                }
-            }
-
-            if (source == KirinSearchStore.SearchSource.YOUTUBE) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SearchResultFilter.entries.forEach { filter ->
-                                FilterChip(
-                                    selected = resultFilter == filter,
-                                    onClick = {
-                                        if (resultFilter != filter) {
-                                            requestSerial += 1
-                                            KirinSearchEngine.cancelActiveSearch()
-                                            loading = false
-                                            resultFilter = filter
-                                            results = emptyList()
-                                            errorText = ""
-                                            selectedUrls.clear()
-                                            if (query.isNotBlank()) {
-                                                runSearch(
-                                                    sourceOverride =
-                                                        KirinSearchStore.SearchSource.YOUTUBE,
-                                                    filterOverride = filter,
-                                                    force = true,
-                                                )
-                                            }
-                                        }
-                                    },
-                                    label = { Text(filter.label) },
-                                )
-                            }
-                            FilterChip(
-                                selected = false,
-                                onClick = onNavigateToSavedSources,
-                                label = { Text("Playlist") },
-                            )
-                            FilterChip(
-                                selected = false,
-                                onClick = onNavigateToSavedSources,
-                                label = { Text("Channel") },
-                            )
-                        }
-//                        Text(
-//                            "For Topic songs, search the artist/song name + topic. Collections and galleries stay in Global Feed.",
-//                            style = MaterialTheme.typography.bodySmall,
-//                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-//                        )
-                    }
-                }
+                SearchPlatformRow(
+                    selectedPlatform = selectedPlatform,
+                    onPlatformSelected = { platform ->
+                        selectedPlatform = if (selectedPlatform == platform) null else platform
+                    },
+                )
             }
 
             item {
@@ -490,7 +412,7 @@ fun KirinSearchPage(
                 }
             }
 
-            if (KirinSearchEngine.looksLikeDirectVideoUrl(query)) {
+            if (KirinSearchEngine.looksLikeMediaUrl(query)) {
                 item {
                     DirectUrlCard(
                         url = query.trim(),
@@ -601,10 +523,6 @@ fun KirinSearchPage(
                         record = record,
                         onRun = {
                             query = record.query
-                            source = record.source
-                            if (record.source != KirinSearchStore.SearchSource.YOUTUBE) {
-                                resultFilter = SearchResultFilter.ALL
-                            }
                             runSearch()
                         },
                         onFavorite = {
@@ -645,33 +563,59 @@ fun KirinSearchPage(
 }
 
 @Composable
-private fun SearchIntroCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+private fun SearchPlatformRow(
+    selectedPlatform: SearchPlatform?,
+    onPlatformSelected: (SearchPlatform) -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val spacing = 4.dp
+        val itemSize =
+            ((maxWidth - spacing * (SearchPlatform.entries.size - 1)) / SearchPlatform.entries.size)
+                .coerceAtMost(44.dp)
+
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Search media",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = "YouTube • Bilibili",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            SearchPlatform.entries.forEach { platform ->
+                val selected = selectedPlatform == platform
+                Surface(
+                    modifier =
+                        Modifier
+                            .size(itemSize)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onPlatformSelected(platform) },
+                    shape = RoundedCornerShape(12.dp),
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                    border =
+                        if (selected) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            null
+                        },
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Image(
+                            painter = painterResource(platform.iconRes),
+                            contentDescription = platform.contentDescription,
+                            modifier = Modifier.size(itemSize * 0.52f),
+                            colorFilter =
+                                ColorFilter.tint(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                ),
+                        )
+                    }
+                }
             }
         }
     }
@@ -732,7 +676,7 @@ private fun DirectUrlCard(
             Icon(Icons.Outlined.FileDownload, contentDescription = null)
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Direct video URL detected",
+                    text = "Direct media URL detected",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -764,7 +708,7 @@ private fun LoadingSearchCard(source: KirinSearchStore.SearchSource) {
             Column {
                 Text("Searching ${source.label}…", fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "Fetching lightweight discovery metadata with the active search filter.",
+                    text = "Finding media pages and checking them with installed yt-dlp extractors.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -795,7 +739,7 @@ private fun NoSearchResultsCard(
             Column(Modifier.weight(1f)) {
                 Text("No matching results", fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "Try another keyword or retry the current source.",
+                    text = "Try another keyword, or paste a media link to resolve it directly.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -939,7 +883,7 @@ private fun SearchResultCard(
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                         ) {
                             Text(
-                                text = item.source.label,
+                                text = item.extractor,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -993,7 +937,6 @@ private fun SearchResultCard(
                                 text =
                                     buildString {
                                         append(item.creator.ifBlank { item.extractor.ifBlank { item.source.label } })
-                                        resultKindLabel(item)?.let { kind -> append(" • $kind") }
                                         item.viewCount?.let { count -> append(" • ${formatViewCount(count)}") }
                                         item.uploadTimestamp?.let { timestamp ->
                                             append(" • ${formatUploadDate(timestamp)}")
@@ -1197,7 +1140,7 @@ private fun EmptySearchCard() {
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "YouTube is the default. For Topic songs, search the artist or song name with ‘topic’; switch to Bilibili when needed.",
+                text = "Search across media sites. Results appear when an installed yt-dlp extractor can resolve the page; you can also paste a supported media URL.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1225,7 +1168,6 @@ private fun SearchDetailsDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DetailLine("Source", item.source.label)
                 if (item.creator.isNotBlank()) DetailLine("Creator", item.creator)
                 item.durationSeconds?.let { DetailLine("Duration", formatDuration(it)) }
                 if (item.extractor.isNotBlank()) DetailLine("Extractor", item.extractor)
@@ -1273,16 +1215,6 @@ private fun normalizeInfoText(value: String): String =
         .replace("'n", "\n")
         .replace(Regex("\n{3,}"), "\n\n")
         .trim()
-
-private fun resultKindLabel(item: KirinSearchEngine.ResultItem): String? {
-    return when {
-        item.source == KirinSearchStore.SearchSource.YOUTUBE &&
-            KirinSearchEngine.isTopicResult(item) -> "Topic"
-        item.source == KirinSearchStore.SearchSource.YOUTUBE &&
-            KirinSearchEngine.isOriginalAudioResult(item) -> "Original Audio"
-        else -> null
-    }
-}
 
 private fun formatUploadDate(timestamp: Long): String {
     val millis = if (timestamp < 10_000_000_000L) timestamp * 1000L else timestamp
