@@ -198,7 +198,8 @@ jobs:
           channel = os.environ["RELEASE_CHANNEL"]
           print(f"Next KirinDL {channel.title()}: v{version}")
           print(f"Version code: {version_code}")
-          print(f"{channel.title()} release notes: {release_notes_path}")      - name: Stage generated version
+          print(f"{channel.title()} release notes: {release_notes_path}")
+      - name: Stage generated version
         shell: python
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
