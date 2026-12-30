@@ -38,9 +38,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  prepare:
+    name: Prepare Release
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
+    outputs:
+      channel: ${{ steps.channel.outputs.channel }}
+      prerelease: ${{ steps.channel.outputs.prerelease }}
+      make_latest: ${{ steps.channel.outputs.make_latest }}
+      version: ${{ steps.version.outputs.version }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      release_notes_path: ${{ steps.version.outputs.release_notes_path }}
 
     steps:
       - name: Checkout
@@ -48,30 +56,10 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: "21"
-          distribution: "temurin"
-          cache: gradle
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: "platform-tools"
-
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant execute permission
-        run: chmod +x gradlew
-
       - name: Resolve release channel
         id: channel
         shell: python
@@ -127,7 +115,6 @@ jobs:
               out.write(f"make_latest={'false' if is_prerelease else 'true'}\n")
 
           print(f"KirinDL release channel: {channel}")
-
       - name: Resolve next release version
         id: version
         shell: python
@@ -211,8 +198,7 @@ jobs:
           channel = os.environ["RELEASE_CHANNEL"]
           print(f"Next KirinDL {channel.title()}: v{version}")
           print(f"Version code: {version_code}")
-          print(f"{channel.title()} release notes: {release_notes_path}")
-      - name: Stage generated version
+          print(f"{channel.title()} release notes: {release_notes_path}")      - name: Stage generated version
         shell: python
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
@@ -291,7 +277,6 @@ jobs:
               )
 
           print(f"Staged KirinDL release version {release_version} ({version_code})")
-
       - name: Validate release notes
         if: ${{ github.event_name == 'push' || inputs.publish_release }}
         shell: bash
@@ -310,7 +295,120 @@ jobs:
             exit 1
           }
           echo "Release notes validated: $RELEASE_NOTES_PATH"
+      - name: Upload staged release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: kirindl-release-metadata
+          path: |
+            buildSrc/src/main/kotlin/Version.kt
+            app/build.gradle.kts
+            ${{ steps.version.outputs.release_notes_path }}
+          if-no-files-found: error
+          retention-days: 1
 
+
+  tests:
+    name: Release Tests
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: gradle
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Grant execute permission
+        run: chmod +x gradlew
+      - name: Download staged release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: kirindl-release-metadata
+          path: .
+      - name: Test Bilibili plugin and interrupted transfer recovery
+        env:
+          # yt-dlp expects the parent of "kirin", not the "kirin" package directory.
+          KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT: app/src/main/assets
+        run: |
+          set -euo pipefail
+          test -f "$KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT/kirin/yt_dlp_plugins/extractor/kirin_bilibili.py"
+          python -m pip install yt-dlp==2026.8.19
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+          PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -p 'test_bilibili_recovery.py' -v
+      - name: Run download recovery and playback unit tests
+        run: |
+          ./gradlew -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
+            :app:testGenericReleaseUnitTest \
+            --tests com.junkfood.seal.util.YouTubeRequestRecoveryTest \
+            --tests com.junkfood.seal.util.NetscapeCookieParserTest \
+            --tests com.junkfood.seal.util.ExtractorArgumentsTest \
+            --tests com.junkfood.seal.util.CompletedMediaFilesTest \
+            --tests com.junkfood.seal.util.LocalFileIntentsTest \
+            --tests com.junkfood.seal.util.BilibiliRequestRecoveryTest \
+            --tests com.junkfood.seal.download.TransferProgressTest \
+            --tests com.junkfood.seal.util.DownloadLogStoreTest \
+            --tests com.junkfood.seal.util.CustomFormatSelectionTest \
+            --tests com.junkfood.seal.util.AppUpdateAssetSelectionTest \
+            --tests com.junkfood.seal.download.CustomDownloadTaskTest \
+            --stacktrace --no-daemon --no-configuration-cache
+
+  build:
+    name: Build Signed APKs
+    needs: [prepare, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: gradle
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Grant execute permission
+        run: chmod +x gradlew
+      - name: Download staged release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: kirindl-release-metadata
+          path: .
       - name: Prepare KirinDL release signing
         shell: bash
         env:
@@ -337,40 +435,45 @@ jobs:
             -keystore "$GITHUB_WORKSPACE/kirin-release.jks" \
             -storepass "$KIRIN_KEYSTORE_PASSWORD" \
             -alias "$KIRIN_KEY_ALIAS" >/dev/null
+      - name: Assemble signed Generic Release APK variants
+        run: ./gradlew :app:assembleGenericRelease --stacktrace --no-daemon --no-configuration-cache
 
-      - name: Test Bilibili plugin and interrupted transfer recovery
-        env:
-          # yt-dlp expects the parent of "kirin", not the "kirin" package directory.
-          KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT: app/src/main/assets
+      - name: Upload signed Release APK variants
+        uses: actions/upload-artifact@v4
+        with:
+          name: kirindl-signed-release-apks
+          path: app/build/outputs/apk/generic/release/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove signing material
+        if: always()
+        shell: bash
         run: |
-          set -euo pipefail
-          test -f "$KIRINDL_YTDLP_PLUGIN_SEARCH_ROOT/kirin/yt_dlp_plugins/extractor/kirin_bilibili.py"
-          python -m pip install yt-dlp==2026.8.19
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
-          ffmpeg -version
-          ffprobe -version
-          PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -p 'test_bilibili_recovery.py' -v
+          rm -f "$GITHUB_WORKSPACE/kirin-release.jks"
+          rm -f "$GITHUB_WORKSPACE/keystore.properties"
 
-      - name: Test download recovery and playback, then build signed Release APKs
-        run: |
-          ./gradlew -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
-            :app:testGenericReleaseUnitTest \
-            --tests com.junkfood.seal.util.YouTubeRequestRecoveryTest \
-            --tests com.junkfood.seal.util.NetscapeCookieParserTest \
-            --tests com.junkfood.seal.util.ExtractorArgumentsTest \
-            --tests com.junkfood.seal.util.CompletedMediaFilesTest \
-            --tests com.junkfood.seal.util.LocalFileIntentsTest \
-            --tests com.junkfood.seal.util.BilibiliRequestRecoveryTest \
-            --tests com.junkfood.seal.download.TransferProgressTest \
-            --tests com.junkfood.seal.util.DownloadLogStoreTest \
-            --tests com.junkfood.seal.util.CustomFormatSelectionTest \
-            --tests com.junkfood.seal.util.AppUpdateAssetSelectionTest \
-            --tests com.junkfood.seal.download.CustomDownloadTaskTest \
-            --stacktrace --no-daemon --no-configuration-cache
-          ./gradlew assembleGenericRelease --stacktrace --no-daemon --no-configuration-cache
+
+  verify:
+    name: Verify Release APKs
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Download signed Release APK variants
+        uses: actions/download-artifact@v4
+        with:
+          name: kirindl-signed-release-apks
+          path: app/build/outputs/apk/generic/release/
 
       - name: Verify all Release APKs and create checksums
         id: assets
@@ -431,7 +534,34 @@ jobs:
 
           echo "apk_dir=$APK_DIR" >> "$GITHUB_OUTPUT"
           echo "Verified Universal, ARM64-v8a, ARMv7, x86 and x86_64 Release APKs."
+      - name: Upload verified Release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: kirindl-verified-release-assets
+          path: app/build/outputs/apk/generic/release/
+          if-no-files-found: error
+          retention-days: 1
 
+
+  publish:
+    name: Publish GitHub Release
+    needs: [prepare, verify]
+    if: ${{ github.event_name == 'push' || inputs.publish_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Download staged release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: kirindl-release-metadata
+          path: .
+
+      - name: Download verified Release APK assets
+        uses: actions/download-artifact@v4
+        with:
+          name: kirindl-verified-release-assets
+          path: app/build/outputs/apk/generic/release/
       - name: Publish GitHub Release
         if: ${{ github.event_name == 'push' || inputs.publish_release }}
         uses: softprops/action-gh-release@v2
@@ -450,9 +580,3 @@ jobs:
             ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-x86_64.apk
             ${{ steps.assets.outputs.apk_dir }}/SHA256SUMS.txt
 
-      - name: Remove signing material
-        if: always()
-        shell: bash
-        run: |
-          rm -f "$GITHUB_WORKSPACE/kirin-release.jks"
-          rm -f "$GITHUB_WORKSPACE/keystore.properties"
