@@ -479,7 +479,7 @@ jobs:
         id: assets
         shell: bash
         env:
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/generic/release"
@@ -566,17 +566,17 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.publish_release }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: KirinDL v${{ steps.version.outputs.version }}
-          body_path: ${{ steps.version.outputs.release_notes_path }}
-          prerelease: ${{ steps.channel.outputs.prerelease }}
-          make_latest: ${{ steps.channel.outputs.make_latest }}
+          tag_name: v${{ needs.prepare.outputs.version }}
+          name: KirinDL v${{ needs.prepare.outputs.version }}
+          body_path: ${{ needs.prepare.outputs.release_notes_path }}
+          prerelease: ${{ needs.prepare.outputs.prerelease }}
+          make_latest: ${{ needs.prepare.outputs.make_latest }}
           fail_on_unmatched_files: true
           files: |
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-universal.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-arm64-v8a.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-armeabi-v7a.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-x86.apk
-            ${{ steps.assets.outputs.apk_dir }}/KirinDL-${{ steps.version.outputs.version }}-x86_64.apk
-            ${{ steps.assets.outputs.apk_dir }}/SHA256SUMS.txt
+            app/build/outputs/apk/generic/release/KirinDL-${{ needs.prepare.outputs.version }}-universal.apk
+            app/build/outputs/apk/generic/release/KirinDL-${{ needs.prepare.outputs.version }}-arm64-v8a.apk
+            app/build/outputs/apk/generic/release/KirinDL-${{ needs.prepare.outputs.version }}-armeabi-v7a.apk
+            app/build/outputs/apk/generic/release/KirinDL-${{ needs.prepare.outputs.version }}-x86.apk
+            app/build/outputs/apk/generic/release/KirinDL-${{ needs.prepare.outputs.version }}-x86_64.apk
+            app/build/outputs/apk/generic/release/SHA256SUMS.txt
 
