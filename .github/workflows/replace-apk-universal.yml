@@ -159,12 +159,14 @@ jobs:
           )
           print(f"Validated existing release {release_tag}; all five APK variants and their checksum file will be replaced.")
 
-  replace:
-    name: Build, verify and replace all APK variants
+  build:
+    name: Build Replacement APKs
     needs: prepare
     if: ${{ needs.prepare.outputs.should_replace == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      build_tools_version: ${{ steps.android_tools.outputs.version }}
 
     steps:
       - name: Checkout triggering main commit
@@ -172,30 +174,24 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           java-version: "21"
           distribution: "temurin"
           cache: gradle
-
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools"
-
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-
       - name: Grant execute permission
         run: chmod +x gradlew
-
       - name: Prepare KirinDL release signing
         shell: bash
         env:
@@ -222,17 +218,65 @@ jobs:
             -keystore "$GITHUB_WORKSPACE/kirin-release.jks" \
             -storepass "$KIRIN_KEYSTORE_PASSWORD" \
             -alias "$KIRIN_KEY_ALIAS" >/dev/null
-
       - name: Run complete Generic Release unit tests
         run: |
           ./gradlew -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
             :app:testGenericReleaseUnitTest \
             --stacktrace --no-daemon --no-configuration-cache
-
       - name: Build Generic Release APKs
         run: |
           ./gradlew :app:assembleGenericRelease \
             --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Record Android Build Tools version
+        id: android_tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          [[ -n "$version" ]] || { echo "::error::Android Build Tools were not installed by the Release build."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Upload rebuilt APK variants
+        uses: actions/upload-artifact@v4
+        with:
+          name: kirindl-replacement-apks
+          path: app/build/outputs/apk/generic/release/
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Remove signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$GITHUB_WORKSPACE/kirin-release.jks"
+          rm -f "$GITHUB_WORKSPACE/keystore.properties"
+
+  replace:
+    name: Verify and replace all APK variants
+    needs: [prepare, build]
+    if: ${{ needs.prepare.outputs.should_replace == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout triggering main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Install matching Android Build Tools
+        env:
+          ANDROID_BUILD_TOOLS_VERSION: ${{ needs.build.outputs.build_tools_version }}
+        run: sdkmanager "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
+      - name: Download rebuilt APK variants
+        uses: actions/download-artifact@v4
+        with:
+          name: kirindl-replacement-apks
+          path: app/build/outputs/apk/generic/release/
 
       - name: Verify and replace all five Release APKs
         id: verify
@@ -241,6 +285,7 @@ jobs:
           RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
           RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
           EXPECTED_VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+          ANDROID_BUILD_TOOLS_VERSION: ${{ needs.build.outputs.build_tools_version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -283,7 +328,8 @@ jobs:
             esac
           }
 
-          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          BUILD_TOOLS_VERSION="$ANDROID_BUILD_TOOLS_VERSION"
+          [[ -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt" ]] || { echo "::error::Matching Android Build Tools are missing."; exit 1; }
           AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
 
@@ -485,9 +531,3 @@ jobs:
             echo "- Release channel, notes and other release metadata: unchanged"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Remove signing material
-        if: always()
-        shell: bash
-        run: |
-          rm -f "$GITHUB_WORKSPACE/kirin-release.jks"
-          rm -f "$GITHUB_WORKSPACE/keystore.properties"
