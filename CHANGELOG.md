@@ -3,6 +3,12 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2026-12-31
+
+### ✦ Recent changes
+
+- chore(release): prepare KirinDL v3.3.0 (`4012cef1`)
+
 ## 2026-12-30
 
 ### ✦ Recent changes
