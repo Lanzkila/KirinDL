@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kirindl-ci-${ github.event.pull_request.number || github.ref }}
+  group: kirindl-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -262,7 +262,7 @@ jobs:
 
   ci_summary:
     name: CI Summary
-    if: ${ always() }}
+    if: ${{ always() }}
     needs:
       - validate
       - lint
@@ -273,10 +273,10 @@ jobs:
       - name: Verify all required jobs succeeded
         shell: bash
         env:
-          VALIDATION_RESULT: ${ needs.validate.result }}
-          LINT_RESULT: ${ needs.lint.result }}
-          UNIT_TESTS_RESULT: ${ needs.unit_tests.result }}
-          BUILD_RESULT: ${ needs.build.result }}
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          UNIT_TESTS_RESULT: ${{ needs.unit_tests.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
           set -euo pipefail
           {
