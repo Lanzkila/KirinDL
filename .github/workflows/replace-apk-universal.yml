@@ -165,6 +165,8 @@ jobs:
     if: ${{ needs.prepare.outputs.should_replace == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      build_tools_version: ${{ steps.android_tools.outputs.version }}
 
     steps:
       - name: Checkout triggering main commit
@@ -225,6 +227,15 @@ jobs:
         run: |
           ./gradlew :app:assembleGenericRelease \
             --stacktrace --no-daemon --no-configuration-cache
+
+      - name: Record Android Build Tools version
+        id: android_tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          [[ -n "$version" ]] || { echo "::error::Android Build Tools were not installed by the Release build."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Upload rebuilt APK variants
         uses: actions/upload-artifact@v4
         with:
@@ -257,6 +268,10 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools"
+      - name: Install matching Android Build Tools
+        env:
+          ANDROID_BUILD_TOOLS_VERSION: ${{ needs.build.outputs.build_tools_version }}
+        run: sdkmanager "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
       - name: Download rebuilt APK variants
         uses: actions/download-artifact@v4
         with:
@@ -270,6 +285,7 @@ jobs:
           RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
           RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
           EXPECTED_VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+          ANDROID_BUILD_TOOLS_VERSION: ${{ needs.build.outputs.build_tools_version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -312,7 +328,8 @@ jobs:
             esac
           }
 
-          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          BUILD_TOOLS_VERSION="$ANDROID_BUILD_TOOLS_VERSION"
+          [[ -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt" ]] || { echo "::error::Matching Android Build Tools are missing."; exit 1; }
           AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
 
