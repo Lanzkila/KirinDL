@@ -19,7 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  validate:
+    name: Validation & Formatting
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -37,14 +38,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          # setup-android v4 still defaults to the removed legacy `tools` package.
-          # Request only platform-tools; command-line tools are provided by the action.
           packages: "platform-tools"
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -67,6 +61,33 @@ jobs:
 
       - name: Check Kotlin formatting
         run: ./gradlew :app:ktfmtCheck --stacktrace --no-daemon --no-configuration-cache
+
+  lint:
+    name: Android Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
 
       - name: Run Android Lint
         run: ./gradlew :app:lintGenericDebug --stacktrace --no-daemon --no-configuration-cache
@@ -97,8 +118,67 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  unit_tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
       - name: Run Generic Debug Unit Tests
         run: ./gradlew testGenericDebugUnitTest --stacktrace --no-daemon --no-configuration-cache
+
+  build:
+    # Keep this job id unchanged to preserve the existing build status-check context.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
 
       - name: Compile Generic Debug
         run: ./gradlew assembleGenericDebug --stacktrace --no-daemon --no-configuration-cache
@@ -179,3 +259,43 @@ jobs:
                   f"missing={sorted(expected - actual)}, extra={sorted(actual - expected)}"
               )
           PY
+
+  ci_summary:
+    name: CI Summary
+    if: ${{ always() }}
+    needs:
+      - validate
+      - lint
+      - unit_tests
+      - build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all required jobs succeeded
+        shell: bash
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          UNIT_TESTS_RESULT: ${{ needs.unit_tests.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## CI Summary"
+            echo
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| Validation & Formatting | $VALIDATION_RESULT |"
+            echo "| Android Lint | $LINT_RESULT |"
+            echo "| Unit Tests | $UNIT_TESTS_RESULT |"
+            echo "| Build & APK Verification | $BUILD_RESULT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VALIDATION_RESULT" != "success" ||
+                "$LINT_RESULT" != "success" ||
+                "$UNIT_TESTS_RESULT" != "success" ||
+                "$BUILD_RESULT" != "success" ]]; then
+            echo "::error::At least one required CI job did not succeed."
+            exit 1
+          fi
+
+          echo "All required CI jobs succeeded."
