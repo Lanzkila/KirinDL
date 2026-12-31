@@ -600,7 +600,8 @@
     aurora: 'Aurora',
     nebula: 'Nebula',
     forest: 'Forest',
-    daylight: 'Daylight'
+    daylight: 'Daylight',
+    ember: 'Ember'
   };
 
   function initSiteThemePicker() {

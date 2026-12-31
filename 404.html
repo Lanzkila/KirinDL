@@ -6,13 +6,13 @@
     <script>
     try {
       const savedTheme = localStorage.getItem('kirindl-site-theme-v1');
-      const validThemes = ['midnight', 'aurora', 'nebula', 'forest', 'daylight'];
+      const validThemes = ['midnight', 'aurora', 'nebula', 'forest', 'daylight', 'ember'];
       document.documentElement.dataset.siteTheme = validThemes.includes(savedTheme) ? savedTheme : 'midnight';
     } catch (_) {
       document.documentElement.dataset.siteTheme = 'midnight';
     }
   </script>
-<link rel="stylesheet" href="pages-assets/style.css?v=20261231-site-themes-1">
+<link rel="stylesheet" href="pages-assets/style.css?v=20261231-six-site-themes-1">
   <link rel="icon" type="image/png" href="pages-assets/favicon.png?v=20261116">
   <script>try{if(sessionStorage.getItem('kirindl-pages-entered')==='1')document.documentElement.classList.add('visited-session')}catch(_){}</script>
 </head>
@@ -46,6 +46,7 @@
               <button class="menu-theme-option" type="button" data-theme-choice="nebula" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-nebula" aria-hidden="true"></span><span>Nebula</span></button>
               <button class="menu-theme-option" type="button" data-theme-choice="forest" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-forest" aria-hidden="true"></span><span>Forest</span></button>
               <button class="menu-theme-option" type="button" data-theme-choice="daylight" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-daylight" aria-hidden="true"></span><span>Daylight</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="ember" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-ember" aria-hidden="true"></span><span>Ember</span></button>
             </div>
           </div>
     <div class="menu-resume" data-menu-resume hidden><span>REMEMBER LAST PAGE</span><a href="./" data-last-page-link><span data-last-page-name>Continue where you left off</span><b aria-hidden="true">↗</b></a></div>
@@ -60,6 +61,6 @@
     <span class="footer-credit"><a href="https://pages.github.com/">GitHub Pages</a><i>·</i>All rights reserved</span>
   </div>
 </footer>
-<script src="pages-assets/main.js?v=20261231-site-themes-1"></script>
+<script src="pages-assets/main.js?v=20261231-six-site-themes-1"></script>
 </body>
 </html>
