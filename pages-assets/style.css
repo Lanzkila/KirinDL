@@ -462,7 +462,26 @@ h1 span,.section-heading h2 span{
   border:1px solid rgba(155,177,214,.22);
   border-radius:19px;
   background:linear-gradient(155deg,rgba(19,28,47,.99),rgba(10,15,27,.99));
-  box-shadow:0 25px 70px rgba(0,0,0,.48)
+  box-shadow:0 25px 70px rgba(0,0,0,.48);
+  transform-origin:top center;
+  animation:menu-curtain-drop .46s cubic-bezier(.2,.78,.22,1) both
+}
+@keyframes menu-curtain-drop{
+  0%{opacity:0;clip-path:inset(0 0 100% 0 round 19px);transform:translateY(-12px) scaleY(.96)}
+  68%{opacity:1;clip-path:inset(0 0 0 0 round 19px);transform:translateY(2px) scaleY(1)}
+  100%{opacity:1;clip-path:inset(0 0 0 0 round 19px);transform:translateY(0) scaleY(1)}
+}
+.menu-popover-head,.menu-popover .menu-submenu,.menu-popover .menu-resume,.menu-popover .menu-coming-soon{
+  opacity:0;
+  animation:menu-curtain-content .34s var(--ease) both
+}
+.menu-popover-head{animation-delay:.08s}
+.menu-popover .menu-submenu{animation-delay:.14s}
+.menu-popover .menu-resume{animation-delay:.20s}
+.menu-popover .menu-coming-soon{animation-delay:.25s}
+@keyframes menu-curtain-content{
+  from{opacity:0;transform:translateY(-7px)}
+  to{opacity:1;transform:translateY(0)}
 }
 .menu-popover-head{padding:21px 21px 17px}
 .menu-popover-head strong{display:block;margin-top:9px;font-size:20px;letter-spacing:-.04em}
@@ -481,7 +500,16 @@ h1 span,.section-heading h2 span{
 .menu-submenu-links a{
   min-height:39px;display:flex;align-items:center;gap:10px;padding:0 8px;
   border-radius:9px;color:#b8c5d9;font-size:11px;
-  transition:background .18s ease,color .18s ease
+  transition:background .18s ease,color .18s ease;
+  animation:menu-link-arrive .3s var(--ease) both
+}
+.menu-submenu-links a:nth-child(1){animation-delay:.17s}
+.menu-submenu-links a:nth-child(2){animation-delay:.21s}
+.menu-submenu-links a:nth-child(3){animation-delay:.25s}
+.menu-submenu-links a:nth-child(4){animation-delay:.29s}
+@keyframes menu-link-arrive{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:translateY(0)}
 }
 .menu-submenu-links a:hover,.menu-submenu-links a:focus-visible{background:rgba(138,216,255,.08);color:#f4f8ff}
 .menu-page-icon{width:23px;height:23px;display:grid;place-items:center;flex:0 0 23px;border:1px solid rgba(155,177,214,.13);border-radius:7px;color:#91a1ba;font-size:8px;font-weight:800}
@@ -501,6 +529,9 @@ h1 span,.section-heading h2 span{
 }
 @media(prefers-reduced-motion:reduce){
   .submenu-chevron{transition:none}
+  .menu-popover,.menu-popover-head,.menu-popover .menu-submenu,.menu-popover .menu-resume,.menu-popover .menu-coming-soon,.menu-submenu-links a{
+    animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important
+  }
 }
 
 /* Keep the animated divider flush between the card collection and the footer. */
