@@ -22,7 +22,6 @@ import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.NewSettingIndicator
 import com.junkfood.seal.ui.component.PreferenceItem
 import com.junkfood.seal.ui.component.PreferenceSubtitle
-import com.junkfood.seal.ui.component.PreferenceInfo
 import com.junkfood.seal.ui.component.PreferenceSwitch
 import com.junkfood.seal.util.DOWNLOAD_TYPE_INITIALIZATION
 import com.junkfood.seal.util.CONFIRM_CANCEL_DOWNLOAD
