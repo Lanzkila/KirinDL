@@ -1074,7 +1074,7 @@ html[data-site-theme="daylight"]{
 body{background:var(--theme-body-background);color:var(--text);transition:background .32s ease,color .24s ease}
 .menu-trigger,.account-trigger,.rail-button,.button-quiet{background:var(--theme-control-background);color:var(--theme-strong-text);border-color:var(--theme-border)}
 .menu-trigger:hover,.account-trigger:hover,.account-trigger[aria-expanded="true"],.rail-button:hover:not(:disabled),.button-quiet:hover{background:var(--theme-control-hover);border-color:var(--line-strong)}
-.menu-popover,.account-popover,.loader-panel{background:var(--theme-popover-background);border-color:var(--theme-border);box-shadow:0 25px 70px var(--theme-shadow)}
+.menu-popover,.account-popover{background:var(--theme-popover-background);border-color:var(--theme-border);box-shadow:0 25px 70px var(--theme-shadow)}
 .profile-card,.page-card{background:var(--theme-card-background);border-color:var(--theme-border)}
 .stat-card,.release-cluster .release-pill{background:var(--theme-panel-background);border-color:var(--line)}
 .project-card{background:var(--theme-project-background);border-color:var(--line)}
