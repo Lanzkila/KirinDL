@@ -3,7 +3,7 @@ package com.junkfood.seal.ui.component
 /*
  * TEMPORARILY DISABLED: expanded version-scoped settings announcement implementation.
  * The implementation is retained in this comment for possible future reactivation.
- * The original DOT-only behavior below remains active.
+ * The original DOT-only logic remains in source below, but its Settings UI attachment is commented out.
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
