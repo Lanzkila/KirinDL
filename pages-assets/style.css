@@ -1159,7 +1159,7 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
 }
 @media (hover:hover) and (pointer:fine) {
   .button-jelly:hover {
-    transform: translateY(-2px) scale(1.04,1.02) rotate(-.5deg);
+    animation: hero-button-jelly .78s cubic-bezier(.2,.8,.25,1) both;
   }
 }
 
@@ -1180,7 +1180,7 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
 }
 .button-border-graphic rect {
   fill: none;
-  stroke: var(--theme-strong-text, currentColor);
+  stroke: currentColor;
   stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
