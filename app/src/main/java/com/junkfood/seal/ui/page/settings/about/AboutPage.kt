@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.settings.about
 
+import java.util.Calendar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -459,6 +460,16 @@ fun AboutPage(
                     Text(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         text = "Version ${packageInfo.versionName ?: ""}  •  ${context.packageName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                item {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                        text = "© ${Calendar.getInstance().get(Calendar.YEAR)} KirinDL",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
