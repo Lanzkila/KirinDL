@@ -409,7 +409,8 @@
 
       const target = event.target instanceof Element ? event.target : event.target.parentElement;
       if (!target) return;
-      if (target.closest('[data-no-loading]')) return;
+      // Project slider arrows only move the card rail; skip their page-loading splash.
+      if (target.closest('[data-no-loading], #cards-prev, #cards-next')) return;
 
       const anchor = target.closest('a[href]');
       if (anchor && !anchor.hasAttribute('download')) {
