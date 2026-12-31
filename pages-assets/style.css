@@ -40,7 +40,7 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px so
   display:flex;align-items:center;justify-content:space-between
 }
 .brand{display:inline-flex;align-items:center;gap:11px;font-size:19px;font-weight:820;letter-spacing:-.035em}
-.brand img{width:38px;height:38px;object-fit:contain;border:1px solid rgba(95,207,255,.22);border-radius:12px;background:#071A2B;box-shadow:0 0 0 1px rgba(32,167,255,.08),0 8px 24px rgba(0,0,0,.3),0 0 18px rgba(0,174,255,.12)}
+.brand img{width:38px;height:38px;object-fit:contain;border:1px solid rgba(95,207,255,.22);border-radius:12px;background:#071A2B;filter:hue-rotate(var(--brand-icon-hue,0deg)) saturate(1.12);transition:filter .24s ease;box-shadow:0 0 0 1px rgba(32,167,255,.08),0 8px 24px rgba(0,0,0,.3),0 0 18px rgba(0,174,255,.12)}
 .brand-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 14px rgba(138,228,192,.75);margin-left:-5px;margin-top:-14px}
 .topbar-actions{display:flex;align-items:center;gap:22px}
 .topbar-caption{font-size:10px;letter-spacing:.17em;color:#748198;font-weight:750}
