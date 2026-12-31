@@ -55,11 +55,14 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px so
 }
 .menu-trigger>span:last-child{display:none}
 .menu-trigger:hover{border-color:rgba(138,216,255,.5);background:rgba(138,216,255,.06);transform:translateY(-1px)}
-.hamburger-icon{width:17px;display:grid;gap:4.5px}
-.hamburger-icon i{height:1.7px;width:17px;background:#dce5f3;border-radius:2px;display:block;transition:transform .2s ease}
-.menu-trigger[aria-expanded="true"] .hamburger-icon i:first-child{transform:translateY(5.5px) rotate(45deg)}
+.hamburger-icon{position:relative;display:block;width:17px;height:17px;flex:0 0 17px}
+.hamburger-icon i{position:absolute;left:0;top:7.5px;display:block;width:17px;height:2px;background:#dce5f3;border-radius:2px;transform-origin:center;transition:top .2s ease,transform .2s ease,opacity .2s ease}
+.hamburger-icon i:first-child{top:2px}
+.hamburger-icon i:nth-child(2){top:7.5px}
+.hamburger-icon i:last-child{top:13px}
+.menu-trigger[aria-expanded="true"] .hamburger-icon i:first-child{top:7.5px;transform:rotate(45deg)}
 .menu-trigger[aria-expanded="true"] .hamburger-icon i:nth-child(2){opacity:0}
-.menu-trigger[aria-expanded="true"] .hamburger-icon i:last-child{transform:translateY(-5.5px) rotate(-45deg)}
+.menu-trigger[aria-expanded="true"] .hamburger-icon i:last-child{top:7.5px;transform:rotate(-45deg)}
 .menu-popover{
   position:absolute;right:0;top:calc(100% + 13px);width:260px;padding:22px;
   border:1px solid var(--line-strong);border-radius:18px;
@@ -747,10 +750,10 @@ main{padding-bottom:0}
     display:none!important;visibility:hidden!important;width:0!important
   }
   .topbar-actions .menu-wrap .hamburger-icon{
-    display:grid;width:17px;min-width:17px;gap:4.5px
+    display:block;width:17px;height:17px;min-width:17px;flex:0 0 17px
   }
   .topbar-actions .menu-wrap .hamburger-icon i{
-    display:block;width:17px;height:1.7px
+    display:block;width:17px;height:2px
   }
 }
 @media(max-width:380px){

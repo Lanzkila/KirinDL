@@ -17,8 +17,8 @@
 
   if (year) year.textContent = new Date().getFullYear();
 
-  const BRAND_ICON_HUES = [0, 45, 90, 135, 180, 225, 270, 315];
-  const BRAND_ICON_HUE_KEY = 'kirindl-brand-icon-last-hue-v2';
+  const BRAND_ICON_HUES = [0, 60, 120, 180, 240, 300];
+  const BRAND_ICON_HUE_KEY = 'kirindl-brand-icon-last-hue-v3';
 
   function readLastBrandIconHue() {
     try {
@@ -28,7 +28,7 @@
     } catch (_) {}
 
     try {
-      const match = document.cookie.match(/(?:^|;\s*)kirindl-brand-icon-last-hue-v2=(\d+)/);
+      const match = document.cookie.match(/(?:^|;\\s*)kirindl-brand-icon-last-hue-v3=(\\d+)/);
       const value = match ? Number(match[1]) : NaN;
       if (BRAND_ICON_HUES.includes(value)) return value;
     } catch (_) {}
@@ -68,16 +68,20 @@
       window.crypto.getRandomValues(values);
       randomValue = values[0];
     } catch (_) {}
-    const hue = availableHues[randomValue % availableHues.length];
+    const randomIndex = Math.floor((randomValue / 4294967296) * availableHues.length);
+    const hue = availableHues[randomIndex];
 
     saveLastBrandIconHue(hue);
     icons.forEach(icon => {
-      icon.style.filter = 'hue-rotate(' + hue + 'deg) saturate(1.12)';
+      icon.style.filter = 'hue-rotate(' + hue + 'deg) saturate(1.65) contrast(1.05)';
       icon.dataset.brandIconHue = String(hue);
     });
   }
 
   initBrandIconVariation();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) initBrandIconVariation();
+  });
 
   function initSplashCanvas(loader) {
     const canvas = loader.querySelector('[data-splash-canvas]');
