@@ -471,6 +471,14 @@ h1 span,.section-heading h2 span{
   68%{opacity:1;clip-path:inset(0 0 0 0 round 19px);transform:translateY(2px) scaleY(1)}
   100%{opacity:1;clip-path:inset(0 0 0 0 round 19px);transform:translateY(0) scaleY(1)}
 }
+.menu-popover.is-closing{
+  pointer-events:none;
+  animation:menu-curtain-lift .34s cubic-bezier(.45,0,.8,.35) both
+}
+@keyframes menu-curtain-lift{
+  0%{opacity:1;clip-path:inset(0 0 0 0 round 19px);transform:translateY(0) scaleY(1)}
+  100%{opacity:0;clip-path:inset(0 0 100% 0 round 19px);transform:translateY(-9px) scaleY(.97)}
+}
 .menu-popover-head,.menu-popover .menu-submenu,.menu-popover .menu-resume,.menu-popover .menu-coming-soon{
   opacity:0;
   animation:menu-curtain-content .34s var(--ease) both
@@ -482,6 +490,19 @@ h1 span,.section-heading h2 span{
 @keyframes menu-curtain-content{
   from{opacity:0;transform:translateY(-7px)}
   to{opacity:1;transform:translateY(0)}
+}
+.menu-popover.is-closing .menu-popover-head,
+.menu-popover.is-closing .menu-submenu,
+.menu-popover.is-closing .menu-resume,
+.menu-popover.is-closing .menu-coming-soon{
+  animation:menu-curtain-content-out .16s ease both
+}
+.menu-popover.is-closing .menu-submenu-links a{
+  animation:menu-curtain-content-out .12s ease both
+}
+@keyframes menu-curtain-content-out{
+  from{opacity:1;transform:translateY(0)}
+  to{opacity:0;transform:translateY(-5px)}
 }
 .menu-popover-head{padding:21px 21px 17px}
 .menu-popover-head strong{display:block;margin-top:9px;font-size:20px;letter-spacing:-.04em}
@@ -532,6 +553,7 @@ h1 span,.section-heading h2 span{
   .menu-popover,.menu-popover-head,.menu-popover .menu-submenu,.menu-popover .menu-resume,.menu-popover .menu-coming-soon,.menu-submenu-links a{
     animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important
   }
+  .menu-popover.is-closing{pointer-events:none}
 }
 
 /* Keep the animated divider flush between the card collection and the footer. */

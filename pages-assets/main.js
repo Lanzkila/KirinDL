@@ -494,10 +494,60 @@
     const menu = document.querySelector('[data-site-menu]');
     if (!menuTrigger || !menu) return;
 
+    let closeTimer = null;
+    let closeAnimationHandler = null;
+
+    function clearPendingClose() {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (closeAnimationHandler) {
+        menu.removeEventListener('animationend', closeAnimationHandler);
+        closeAnimationHandler = null;
+      }
+    }
+
+    function finishClose() {
+      clearPendingClose();
+      if (
+        menuTrigger.getAttribute('aria-expanded') === 'false' &&
+        menu.classList.contains('is-closing')
+      ) {
+        menu.hidden = true;
+        menu.classList.remove('is-closing');
+      }
+    }
+
     function setOpen(open) {
-      menu.hidden = !open;
       menuTrigger.setAttribute('aria-expanded', String(open));
       menuTrigger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+
+      if (open) {
+        clearPendingClose();
+        menu.hidden = false;
+        menu.classList.remove('is-closing');
+        return;
+      }
+
+      if (menu.hidden || menu.classList.contains('is-closing')) return;
+
+      const reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) {
+        menu.hidden = true;
+        menu.classList.remove('is-closing');
+        return;
+      }
+
+      menu.classList.add('is-closing');
+      closeAnimationHandler = event => {
+        if (event.target === menu && event.animationName === 'menu-curtain-lift') {
+          finishClose();
+        }
+      };
+      menu.addEventListener('animationend', closeAnimationHandler);
+      closeTimer = window.setTimeout(finishClose, 420);
     }
 
     menuTrigger.addEventListener('click', () => {
