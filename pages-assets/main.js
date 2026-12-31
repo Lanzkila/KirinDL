@@ -988,6 +988,35 @@
 
     document.addEventListener('pointerup', finishInteraction, { passive: true });
     document.addEventListener('pointercancel', finishInteraction, { passive: true });
+
+    const pendingNavigation = new WeakSet();
+    document.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const source = event.target instanceof Element
+        ? event.target.closest('a[data-hero-interaction][href]')
+        : null;
+      if (!source || source.hasAttribute('download') ||
+          (source.target && source.target !== '_self')) return;
+      if (pendingNavigation.has(source)) {
+        event.preventDefault();
+        return;
+      }
+
+      event.preventDefault();
+      pendingNavigation.add(source);
+
+      if (!source.classList.contains('is-interaction-active')) {
+        source.classList.add('is-interaction-active');
+      }
+
+      const reducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.setTimeout(() => {
+        window.location.assign(source.href);
+      }, reducedMotion ? 100 : 800);
+    });
   }
 
   initHeroButtonInteractions();
