@@ -515,8 +515,28 @@ h1 span,.section-heading h2 span{
 }
 .menu-submenu summary::-webkit-details-marker{display:none}
 .submenu-count{margin-left:auto;color:#74839c;font-size:9px;letter-spacing:.08em}
-.submenu-chevron{color:#8fa0b8;font-size:16px;transition:transform .2s ease}
-.menu-submenu[open] .submenu-chevron{transform:rotate(180deg)}
+.submenu-chevron-icon{
+  display:block;width:20px;height:20px;flex:0 0 20px;
+  overflow:visible;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;color:#8fa0b8;
+  transform:rotate(0deg);
+  transition:transform .28s cubic-bezier(.2,.75,.25,1),color .2s ease
+}
+.menu-submenu[open] .submenu-chevron-icon{transform:rotate(180deg);color:var(--cyan)}
+.menu-submenu summary:hover .submenu-chevron-icon{color:var(--cyan)}
+.menu-submenu-panel{
+  display:grid;grid-template-rows:0fr;opacity:0;pointer-events:none;
+  transition:grid-template-rows .32s cubic-bezier(.2,.75,.25,1),opacity .22s ease
+}
+.menu-submenu[open] > .menu-submenu-panel{
+  grid-template-rows:1fr;opacity:1;pointer-events:auto
+}
+.menu-submenu-panel > .menu-submenu-links{
+  min-height:0;overflow:hidden;
+  transform:translateY(-5px);
+  transition:transform .28s cubic-bezier(.2,.75,.25,1)
+}
+.menu-submenu[open] > .menu-submenu-panel > .menu-submenu-links{transform:translateY(0)}
 .menu-submenu-links{display:grid;gap:3px;padding:0 7px 7px}
 .menu-submenu-links a{
   min-height:39px;display:flex;align-items:center;gap:10px;padding:0 8px;
@@ -549,7 +569,8 @@ h1 span,.section-heading h2 span{
   .menu-popover-head{padding:19px 18px 15px}
 }
 @media(prefers-reduced-motion:reduce){
-  .submenu-chevron{transition:none}
+  .submenu-chevron-icon{transition:none}
+  .menu-submenu-panel,.menu-submenu-panel > .menu-submenu-links{transition:none!important;transform:none!important}
   .menu-popover,.menu-popover-head,.menu-popover .menu-submenu,.menu-popover .menu-resume,.menu-popover .menu-coming-soon,.menu-submenu-links a{
     animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important
   }

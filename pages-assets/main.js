@@ -571,10 +571,21 @@
       if (event.key === 'Escape') setOpen(false);
     });
 
-    // Any details[data-menu-submenu] added later joins this shared accordion behavior.
+    // Keep submenu content out of the tab order while its animated panel is closed.
     const groups = Array.from(menu.querySelectorAll('details[data-menu-submenu]'));
     groups.forEach(group => {
+      const panel = group.querySelector('.menu-submenu-panel');
+
+      function syncPanelAccessibility() {
+        if (!panel) return;
+        const collapsed = !group.open;
+        panel.toggleAttribute('inert', collapsed);
+        panel.setAttribute('aria-hidden', String(collapsed));
+      }
+
+      syncPanelAccessibility();
       group.addEventListener('toggle', () => {
+        syncPanelAccessibility();
         if (!group.open) return;
         groups.forEach(other => {
           if (other !== group) other.open = false;
