@@ -396,7 +396,7 @@
       const startedAt = Date.now();
       const finishFirstVisit = () => {
         const elapsed = Date.now() - startedAt;
-        window.setTimeout(hide, Math.max(220, 2000 - elapsed));
+        window.setTimeout(hide, Math.max(220, 1500 - elapsed));
       };
       if (document.readyState === 'complete') finishFirstVisit();
       else window.addEventListener('load', finishFirstVisit, { once: true });
