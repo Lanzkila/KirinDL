@@ -38,7 +38,7 @@ import com.junkfood.seal.util.USE_PREVIOUS_SELECTION
 @Composable
 fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    var hasUnreadSettings by remember { mutableStateOf(NewSettingIndicator.hasUnread()) }
+    val hasUnreadSettings = NewSettingIndicator.hasUnread()
 
     var showDownloadTypeDialog by remember { mutableStateOf(false) }
     var confirmCancelDownload by remember { mutableStateOf(CONFIRM_CANCEL_DOWNLOAD.getBoolean()) }
@@ -65,12 +65,9 @@ fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit)
                 item {
                     PreferenceItem(
                         title = "Mark all read",
-                        description = "Dismiss all new-setting indicators in Settings.",
+                        description = "Dismiss all NEW, UPDATED and dot indicators in Settings.",
                         icon = Icons.Outlined.Check,
-                        onClick = {
-                            NewSettingIndicator.markAllRead()
-                            hasUnreadSettings = false
-                        },
+                        onClick = { NewSettingIndicator.markAllRead() },
                     )
                 }
             }
