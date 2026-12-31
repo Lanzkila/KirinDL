@@ -49,7 +49,8 @@ import com.junkfood.seal.App
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.Route
 import com.junkfood.seal.ui.component.BackButton
-import com.junkfood.seal.ui.component.NewSettingIndicator
+// Temporarily disabled with the Settings announcement indicators.
+// import com.junkfood.seal.ui.component.NewSettingIndicator
 import com.junkfood.seal.ui.component.PreferenceItem
 import com.junkfood.seal.ui.component.PreferencesHintCard
 import com.junkfood.seal.util.EXTRACT_AUDIO
@@ -229,7 +230,8 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                     description = "yt-dlp, gallery-dl, cookies and compatibility",
                     icon = Icons.Rounded.SettingsApplications,
                     trailingIcon = { trailingChevron() },
-                    newSettingId = NewSettingIndicator.ENGINE_UPDATES,
+                    // Temporarily disabled: Engine Updates indicator dot.
+                    //                     newSettingId = NewSettingIndicator.ENGINE_UPDATES,
                     onClick = { onNavigateTo(Route.GALLERY_DL_SETTINGS) },
                 )
             }
