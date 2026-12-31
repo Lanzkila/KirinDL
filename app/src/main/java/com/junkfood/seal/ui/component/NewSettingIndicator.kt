@@ -20,7 +20,7 @@ private const val SEEN_KEY_PREFIX = "new_setting_indicator_seen_"
  * Registry for settings menu entries that should currently show the new indicator.
  *
  * When introducing another menu entry, give it a stable, unique ID, add that ID to
- * [announcedSettingIds], and pass the same ID to [PreferenceItem.newSettingId].
+ * `announcedSettingIds`, and pass the same ID as `newSettingId` to `PreferenceItem`.
  * Use a new ID for a later announcement of the same screen so users can see it again.
  */
 object NewSettingIndicator {
