@@ -18,6 +18,22 @@
   if (year) year.textContent = new Date().getFullYear();
 
   const BRAND_ICON_HUES = [0, 45, 90, 135, 180, 225, 270, 315];
+  const BRAND_ICON_HUE_KEY = 'kirindl-brand-icon-last-hue-v2';
+
+  function readLastBrandIconHue() {
+    try {
+      const saved = Number(window.localStorage.getItem(BRAND_ICON_HUE_KEY));
+      if (BRAND_ICON_HUES.includes(saved)) return saved;
+    } catch (_) {}
+
+    try {
+      const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + BRAND_ICON_HUE_KEY + '=(\\d+)'));
+      const saved = match ? Number(match[1]) : NaN;
+      if (BRAND_ICON_HUES.includes(saved)) return saved;
+    } catch (_) {}
+
+    try {
+      const escapedKey = BRAND_ICON_HUE_KEY.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  const BRAND_ICON_HUES = [0, 45, 90, 135, 180, 225, 270, 315];
 
   function initBrandIconVariation() {
     const icons = document.querySelectorAll('.brand img');
@@ -38,6 +54,49 @@
     try { window.localStorage.setItem(lastHueKey, String(hue)); } catch (_) {}
 
     icons.forEach(icon => icon.style.setProperty('--brand-icon-hue', hue + 'deg'));
+  }
+
+  initBrandIconVariation();
+');
+      const match = window.name.match(new RegExp('(?:^|\\|)' + escapedKey + '=(\\d+)(?:\\||$)'));
+      const saved = match ? Number(match[1]) : NaN;
+      if (BRAND_ICON_HUES.includes(saved)) return saved;
+    } catch (_) {}
+
+    return null;
+  }
+
+  function saveLastBrandIconHue(hue) {
+    try { window.localStorage.setItem(BRAND_ICON_HUE_KEY, String(hue)); } catch (_) {}
+    try {
+      document.cookie = BRAND_ICON_HUE_KEY + '=' + hue + '; max-age=31536000; path=/; SameSite=Lax';
+    } catch (_) {}
+    try {
+      const entries = window.name.split('|').filter(value => !value.startsWith(BRAND_ICON_HUE_KEY + '='));
+      entries.push(BRAND_ICON_HUE_KEY + '=' + hue);
+      window.name = entries.join('|');
+    } catch (_) {}
+  }
+
+  function initBrandIconVariation() {
+    const icons = document.querySelectorAll('.brand-icon-frame img');
+    if (!icons.length) return;
+
+    const lastHue = readLastBrandIconHue();
+    const availableHues = BRAND_ICON_HUES.filter(value => value !== lastHue);
+    let randomValue = Math.floor(Math.random() * 4294967296);
+    try {
+      const values = new Uint32Array(1);
+      window.crypto.getRandomValues(values);
+      randomValue = values[0];
+    } catch (_) {}
+    const hue = availableHues[randomValue % availableHues.length];
+
+    saveLastBrandIconHue(hue);
+    icons.forEach(icon => {
+      icon.style.filter = 'hue-rotate(' + hue + 'deg) saturate(1.12)';
+      icon.dataset.brandIconHue = String(hue);
+    });
   }
 
   initBrandIconVariation();

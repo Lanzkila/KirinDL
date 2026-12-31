@@ -41,7 +41,7 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px so
 }
 .brand{display:inline-flex;align-items:center;gap:11px;font-size:19px;font-weight:820;letter-spacing:-.035em}
 .brand-accent{color:var(--cyan);background:linear-gradient(110deg,var(--cyan) 0%,var(--violet) 52%,var(--mint) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.brand img{width:38px;height:38px;object-fit:contain;border:1px solid rgba(95,207,255,.22);border-radius:12px;background:#071A2B;filter:hue-rotate(var(--brand-icon-hue,0deg)) saturate(1.12);transition:filter .24s ease;box-shadow:0 0 0 1px rgba(32,167,255,.08),0 8px 24px rgba(0,0,0,.3),0 0 18px rgba(0,174,255,.12)}
+.brand-icon-frame{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(95,207,255,.22);border-radius:12px;background:#071A2B;box-shadow:0 0 0 1px rgba(32,167,255,.08),0 8px 24px rgba(0,0,0,.3),0 0 18px rgba(0,174,255,.12)}.brand-icon-frame img{display:block;width:100%;height:100%;object-fit:contain;transition:filter .24s ease}
 .brand-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 14px rgba(138,228,192,.75);margin-left:-5px;margin-top:-14px}
 .topbar-actions{display:flex;align-items:center;gap:22px}
 .topbar-caption{font-size:10px;letter-spacing:.17em;color:#748198;font-weight:750}
@@ -275,7 +275,7 @@ h1 span,.section-heading h2 span{
 }
 @media(max-width:450px){
   .brand{font-size:17px}
-  .brand img{width:34px;height:34px}
+  .brand-icon-frame{width:34px;height:34px;flex-basis:34px}
   .menu-trigger{padding:9px 11px}
   .hero-actions{gap:9px}
   .button{min-height:46px;padding:0 13px;gap:12px;font-size:12px}
