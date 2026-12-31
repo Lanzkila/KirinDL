@@ -594,8 +594,59 @@
     });
   }
 
+  const SITE_THEME_STORAGE_KEY = 'kirindl-site-theme-v1';
+  const SITE_THEMES = {
+    midnight: 'Midnight',
+    aurora: 'Aurora',
+    nebula: 'Nebula',
+    forest: 'Forest',
+    daylight: 'Daylight'
+  };
+
+  function initSiteThemePicker() {
+    const root = document.documentElement;
+    const options = Array.from(document.querySelectorAll('[data-theme-choice]'));
+    const currentLabel = document.querySelector('[data-theme-current]');
+    if (!options.length) return;
+
+    function applyTheme(theme, persist = true) {
+      const selected = Object.prototype.hasOwnProperty.call(SITE_THEMES, theme)
+        ? theme
+        : 'midnight';
+      root.dataset.siteTheme = selected;
+
+      if (persist) {
+        try { window.localStorage.setItem(SITE_THEME_STORAGE_KEY, selected); } catch (_) {}
+      }
+
+      options.forEach(option => {
+        option.setAttribute('aria-pressed', String(option.dataset.themeChoice === selected));
+      });
+      if (currentLabel) currentLabel.textContent = SITE_THEMES[selected];
+    }
+
+    options.forEach(option => {
+      option.addEventListener('click', () => applyTheme(option.dataset.themeChoice));
+    });
+
+    let savedTheme = 'midnight';
+    try {
+      const stored = window.localStorage.getItem(SITE_THEME_STORAGE_KEY);
+      if (stored && Object.prototype.hasOwnProperty.call(SITE_THEMES, stored)) {
+        savedTheme = stored;
+      }
+    } catch (_) {}
+    applyTheme(savedTheme, false);
+
+    window.addEventListener('storage', event => {
+      if (event.key !== SITE_THEME_STORAGE_KEY) return;
+      applyTheme(event.newValue || 'midnight', false);
+    });
+  }
+
   rememberLastPage();
   initUniversalMenu();
+  initSiteThemePicker();
   // Temporarily disabled: re-enable when the KirinDL account flow is ready.
 
   const rail = document.getElementById('project-cards');

@@ -1,13 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site-theme="midnight">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="KirinDL is an open-source Android media downloader for video, audio and gallery downloads.">
   <meta name="theme-color" content="#080b14">
   <title>KirinDL — Media in motion</title>
-  <link rel="preconnect" href="https://api.github.com">
-  <link rel="stylesheet" href="pages-assets/style.css?v=20261231-accordion-material3-motion-1">
+    <script>
+    try {
+      const savedTheme = localStorage.getItem('kirindl-site-theme-v1');
+      const validThemes = ['midnight', 'aurora', 'nebula', 'forest', 'daylight'];
+      document.documentElement.dataset.siteTheme = validThemes.includes(savedTheme) ? savedTheme : 'midnight';
+    } catch (_) {
+      document.documentElement.dataset.siteTheme = 'midnight';
+    }
+  </script>
+<link rel="preconnect" href="https://api.github.com">
+  <link rel="stylesheet" href="pages-assets/style.css?v=20261231-site-themes-1">
   <link rel="icon" type="image/png" href="pages-assets/favicon.png?v=20261116">
   <link rel="shortcut icon" type="image/png" href="pages-assets/favicon.png?v=20261116">
   <link rel="apple-touch-icon" href="pages-assets/favicon.png?v=20261116">
@@ -59,6 +68,16 @@
               <a href="issues.html" data-page-link data-page-label="Issues"><span class="menu-page-icon">04</span><span>Issues</span><b aria-hidden="true">↗</b></a>
             </div></div>
           </details>
+          <div class="menu-theme-section" aria-label="Website theme" data-no-loading>
+            <div class="menu-theme-heading"><span>WEBSITE THEME</span><span data-theme-current>Midnight</span></div>
+            <div class="menu-theme-grid" role="group" aria-label="Choose website theme">
+              <button class="menu-theme-option" type="button" data-theme-choice="midnight" aria-pressed="true" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-midnight" aria-hidden="true"></span><span>Midnight</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="aurora" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-aurora" aria-hidden="true"></span><span>Aurora</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="nebula" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-nebula" aria-hidden="true"></span><span>Nebula</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="forest" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-forest" aria-hidden="true"></span><span>Forest</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="daylight" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-daylight" aria-hidden="true"></span><span>Daylight</span></button>
+            </div>
+          </div>
           <div class="menu-resume" data-menu-resume hidden>
             <span>REMEMBER LAST PAGE</span>
             <a href="./" data-last-page-link><span data-last-page-name>Continue where you left off</span><b aria-hidden="true">↗</b></a>
@@ -215,6 +234,6 @@
     </div>
   </footer>
 
-  <script src="pages-assets/main.js?v=20261231-accordion-material3-motion-1"></script>
+  <script src="pages-assets/main.js?v=20261231-site-themes-1"></script>
 </body>
 </html>
