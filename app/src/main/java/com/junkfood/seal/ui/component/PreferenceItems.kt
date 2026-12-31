@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -89,8 +90,12 @@ fun PreferenceItem(
     newSettingId: String? = null,
     onClick: () -> Unit = {},
 ) {
-    val announcement = newSettingId?.let(NewSettingIndicator::announcementFor)
-    val indicatorVisible = newSettingId?.let(NewSettingIndicator::shouldShow) ?: false
+    val indicatorVisible =
+        if (newSettingId != null) {
+            rememberNewSettingIndicatorState(newSettingId)
+        } else {
+            null
+        }
     val handleClick: () -> Unit = {
         if (newSettingId != null) {
             NewSettingIndicator.markSeen(newSettingId)
@@ -143,17 +148,15 @@ fun PreferenceItem(
                         )
                         .padding(end = 8.dp)
             ) {
-                if (announcement != null) {
+                if (indicatorVisible?.value == true) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PreferenceItemTitle(
                             modifier = Modifier.weight(1f, fill = false),
                             text = title,
                             enabled = enabled,
                         )
-                        SettingAnnouncementIndicator(
-                            announcement = announcement,
-                            visible = indicatorVisible,
-                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        NewSettingDot()
                     }
                 } else {
                     PreferenceItemTitle(text = title, enabled = enabled)
