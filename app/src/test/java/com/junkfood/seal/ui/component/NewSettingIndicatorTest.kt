@@ -34,4 +34,20 @@ class NewSettingIndicatorTest {
             )
         )
     }
+
+    @Test
+    fun markAllReadIsNeededOnlyWhenAnAnnouncementIsUnread() {
+        val announcedIds = setOf("engine_updates", "interface_refresh")
+        val seenIds = setOf("engine_updates")
+
+        assertTrue(
+            hasUnreadNewSettingIndicators(announcedIds) { it in seenIds }
+        )
+        assertFalse(
+            hasUnreadNewSettingIndicators(announcedIds) { true }
+        )
+        assertFalse(
+            hasUnreadNewSettingIndicators(emptySet()) { false }
+        )
+    }
 }
