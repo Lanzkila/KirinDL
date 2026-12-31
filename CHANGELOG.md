@@ -3,10 +3,29 @@
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 <!-- KIRIN-AUTO-CHANGELOG:START -->
+## 2027-01-01
+
+### ✦ Recent changes
+
+- test(search): cover early result accumulation (`242b3f5a`)
+- fix(search): always finish loading after a search (`193777b7`)
+- fix(search): stop resolving after enough results (`8a21aede`)
+- ui(tools): move beta badge to subtitle editor (`8268b026`)
+
 ## 2026-12-31
 
 ### ✦ Recent changes
 
+- ui(about): add centered dynamic copyright footer (`cdce2586`)
+- style(settings): remove obsolete card shortcut import (`23ce5633`)
+- test(settings): cover bulk new indicator read state (`f4eca95c`)
+- feat(settings): add mark all read and disable card shortcuts (`b59a955a`)
+- feat(settings): add mark all read registry action (`9b2d3cbe`)
+- docs(settings): clarify new indicator registration (`f8599c05`)
+- feat(settings): mark Engine Updates as a new menu (`09549c68`)
+- feat(settings): display new indicator beside preference titles (`14c531a7`)
+- test(settings): cover new setting indicator visibility (`28b9faae`)
+- feat(settings): add persistent new setting indicator (`d2db8550`)
 - chore(release): prepare KirinDL v3.3.0 (`4012cef1`)
 
 ## 2026-12-30
