@@ -23,41 +23,21 @@
     const icons = document.querySelectorAll('.brand img');
     if (!icons.length) return;
 
-    const sessionKey = 'kirindl-brand-icon-hue-v1';
     const lastHueKey = 'kirindl-brand-icon-last-hue-v1';
-    let hue;
+    let lastHue = null;
 
     try {
-      const savedHue = window.sessionStorage.getItem(sessionKey);
-      const parsedHue = Number(savedHue);
-      if (savedHue !== null && BRAND_ICON_HUES.includes(parsedHue)) {
-        hue = parsedHue;
-      }
+      const savedLastHue = window.localStorage.getItem(lastHueKey);
+      const parsedHue = Number(savedLastHue);
+      if (savedLastHue !== null && BRAND_ICON_HUES.includes(parsedHue)) lastHue = parsedHue;
     } catch (_) {}
 
-    if (hue === undefined) {
-      let lastHue = null;
-      try {
-        const savedLastHue = window.localStorage.getItem(lastHueKey);
-        const parsedLastHue = Number(savedLastHue);
-        if (savedLastHue !== null && BRAND_ICON_HUES.includes(parsedLastHue)) {
-          lastHue = parsedLastHue;
-        }
-      } catch (_) {}
+    const availableHues = BRAND_ICON_HUES.filter(value => value !== lastHue);
+    const hue = availableHues[Math.floor(Math.random() * availableHues.length)] ?? BRAND_ICON_HUES[0];
 
-      const availableHues = BRAND_ICON_HUES.filter(value => value !== lastHue);
-      hue = availableHues[Math.floor(Math.random() * availableHues.length)] ??
-        BRAND_ICON_HUES[0];
+    try { window.localStorage.setItem(lastHueKey, String(hue)); } catch (_) {}
 
-      try { window.sessionStorage.setItem(sessionKey, String(hue)); }
-      catch (_) {}
-      try { window.localStorage.setItem(lastHueKey, String(hue)); }
-      catch (_) {}
-    }
-
-    icons.forEach(icon => {
-      icon.style.setProperty('--brand-icon-hue', hue + 'deg');
-    });
+    icons.forEach(icon => icon.style.setProperty('--brand-icon-hue', hue + 'deg'));
   }
 
   initBrandIconVariation();
