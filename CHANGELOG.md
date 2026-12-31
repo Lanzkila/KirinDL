@@ -7,6 +7,7 @@ All notable changes (starting from v1.7.3) to stable releases will be documented
 
 ### ✦ Recent changes
 
+- chore(settings): temporarily disable Settings indicators (`1224f04a`)
 - test(search): cover early result accumulation (`242b3f5a`)
 - fix(search): always finish loading after a search (`193777b7`)
 - fix(search): stop resolving after enough results (`8a21aede`)
