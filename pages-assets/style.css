@@ -1187,9 +1187,11 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
   vector-effect: non-scaling-stroke;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  transition: stroke-dashoffset .68s cubic-bezier(.2,.75,.25,1);
 }
-.button-border-draw:active .button-border-graphic rect,
 .button-border-draw.is-interaction-active .button-border-graphic rect {
-  stroke-dashoffset: 0;
+  animation: hero-border-draw .68s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes hero-border-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
 }

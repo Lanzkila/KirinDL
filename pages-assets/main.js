@@ -958,6 +958,39 @@
 
     const activePointers = new Map();
     const releaseTimers = new WeakMap();
+    const desktopHover = window.matchMedia &&
+      window.matchMedia('(hover:hover) and (pointer:fine)');
+
+    function restartInteraction(target) {
+      const previousTimer = releaseTimers.get(target);
+      if (previousTimer) window.clearTimeout(previousTimer);
+
+      target.classList.remove('is-interaction-active');
+      void target.offsetWidth;
+      target.classList.add('is-interaction-active');
+    }
+
+    buttons.forEach(button => {
+      if (button.dataset.heroInteraction !== 'border-draw') return;
+
+      // Desktop: draw once on each mouse entry, then clear at the end.
+      button.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse' || !desktopHover || !desktopHover.matches) return;
+        restartInteraction(button);
+      });
+
+      // Leaving early cancels the in-progress stroke; the next entry starts fresh.
+      button.addEventListener('pointerleave', event => {
+        if (event.pointerType !== 'mouse') return;
+        button.classList.remove('is-interaction-active');
+      });
+
+      // The line must disappear as soon as it reaches the end of the perimeter.
+      button.addEventListener('animationend', event => {
+        if (event.animationName !== 'hero-border-draw') return;
+        button.classList.remove('is-interaction-active');
+      });
+    });
 
     document.addEventListener('pointerdown', event => {
       const target = event.target instanceof Element
@@ -965,12 +998,10 @@
         : null;
       if (!target || (event.pointerType === 'mouse' && event.button !== 0)) return;
 
-      const previousTimer = releaseTimers.get(target);
-      if (previousTimer) window.clearTimeout(previousTimer);
+      // Desktop border draw is hover-driven. Touch and pen still start on press.
+      if (target.dataset.heroInteraction === 'border-draw' && event.pointerType === 'mouse') return;
 
-      target.classList.remove('is-interaction-active');
-      void target.offsetWidth;
-      target.classList.add('is-interaction-active');
+      restartInteraction(target);
       activePointers.set(event.pointerId, target);
     }, { passive: true });
 
@@ -979,8 +1010,7 @@
       if (!target) return;
       activePointers.delete(event.pointerId);
 
-      // A completed border draw stays closed at its starting point.
-      // The jelly button is temporary, so only its spring state is cleared.
+      // Border Draw completes independently of the finger being released.
       if (target.dataset.heroInteraction === 'border-draw') return;
 
       const timer = window.setTimeout(() => {
@@ -1011,7 +1041,10 @@
       event.preventDefault();
       pendingNavigation.add(source);
 
-      if (!source.classList.contains('is-interaction-active')) {
+      // Jelly still responds to click. Border Draw is started by desktop hover
+      // or touch pointerdown, never by a second click-triggered restart.
+      if (source.dataset.heroInteraction !== 'border-draw' &&
+          !source.classList.contains('is-interaction-active')) {
         source.classList.add('is-interaction-active');
       }
 
