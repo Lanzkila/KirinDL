@@ -34,6 +34,13 @@ object NewSettingIndicator {
             isSeen = seenKey(settingId).getBoolean(),
         )
 
+    fun hasUnread(): Boolean =
+        hasUnreadNewSettingIndicators(announcedSettingIds) { seenKey(it).getBoolean() }
+
+    fun markAllRead() {
+        announcedSettingIds.forEach(::markSeen)
+    }
+
     fun markSeen(settingId: String) {
         if (settingId in announcedSettingIds) {
             seenKey(settingId).updateBoolean(true)
@@ -47,6 +54,11 @@ internal fun shouldShowNewSettingIndicator(
     isAnnounced: Boolean,
     isSeen: Boolean,
 ): Boolean = isAnnounced && !isSeen
+
+internal fun hasUnreadNewSettingIndicators(
+    announcedSettingIds: Set<String>,
+    isSeen: (String) -> Boolean,
+): Boolean = announcedSettingIds.any { !isSeen(it) }
 
 @Composable
 internal fun rememberNewSettingIndicatorState(settingId: String): MutableState<Boolean> =
