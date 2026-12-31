@@ -1119,3 +1119,20 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
 [data-site-theme="ember"] .profile-logo{background:linear-gradient(145deg,#42271d,#261610)}
 [data-site-theme="ember"] .menu-page-icon{color:#d9b6a2;border-color:rgba(255,178,123,.18)}
 [data-site-theme="ember"] .menu-submenu-links a[aria-current="page"]{color:#fff0e6;background:rgba(255,179,111,.12)}
+
+/* Keep both slider arrows visibly dimmed at their respective scroll edges. */
+#cards-prev:disabled,
+#cards-next:disabled {
+  background: #080c15;
+  border-color: rgba(76,91,116,.24);
+  color: #3e4a60;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.015);
+  cursor: not-allowed;
+}
+#cards-prev:disabled:hover,
+#cards-next:disabled:hover {
+  transform: none;
+  background: #080c15;
+  border-color: rgba(76,91,116,.24);
+  color: #3e4a60;
+}

@@ -732,7 +732,11 @@
     if (!rail) return;
 
     const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
-    const atFirstCard = rail.scrollLeft <= 2;
+    const firstCard = rail.querySelector('.project-card');
+    const railBounds = rail.getBoundingClientRect();
+    const firstCardBounds = firstCard ? firstCard.getBoundingClientRect() : null;
+    const atFirstCard = rail.scrollLeft <= 2 ||
+      Boolean(firstCardBounds && firstCardBounds.left >= railBounds.left - 2);
     const atLastCard = maxScroll <= 2 || rail.scrollLeft >= maxScroll - 2;
 
     if (previous) {
