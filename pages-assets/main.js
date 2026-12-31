@@ -951,6 +951,46 @@
     }
   }
 
+
+  function initHeroButtonInteractions() {
+    const buttons = document.querySelectorAll('[data-hero-interaction]');
+    if (!buttons.length || !('PointerEvent' in window)) return;
+
+    const activePointers = new Map();
+    const releaseTimers = new WeakMap();
+
+    document.addEventListener('pointerdown', event => {
+      const target = event.target instanceof Element
+        ? event.target.closest('[data-hero-interaction]')
+        : null;
+      if (!target || (event.pointerType === 'mouse' && event.button !== 0)) return;
+
+      const previousTimer = releaseTimers.get(target);
+      if (previousTimer) window.clearTimeout(previousTimer);
+
+      target.classList.remove('is-interaction-active');
+      void target.offsetWidth;
+      target.classList.add('is-interaction-active');
+      activePointers.set(event.pointerId, target);
+    }, { passive: true });
+
+    function finishInteraction(event) {
+      const target = activePointers.get(event.pointerId);
+      if (!target) return;
+      activePointers.delete(event.pointerId);
+
+      const timer = window.setTimeout(() => {
+        target.classList.remove('is-interaction-active');
+        releaseTimers.delete(target);
+      }, 850);
+      releaseTimers.set(target, timer);
+    }
+
+    document.addEventListener('pointerup', finishInteraction, { passive: true });
+    document.addEventListener('pointercancel', finishInteraction, { passive: true });
+  }
+
+  initHeroButtonInteractions();
   initLoading();
   void loadRepositoryStats();
   void loadReleaseStats();

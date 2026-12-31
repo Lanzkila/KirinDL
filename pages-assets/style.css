@@ -1135,3 +1135,67 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
   .page { padding-right: 14px; padding-left: 14px; }
   .page-card { padding: 18px 16px; }
 }
+
+
+/* Hero CTA interactions: spring jelly and perimeter border draw. */
+.button-jelly {
+  transform-origin: center;
+  transition: transform .34s cubic-bezier(.22,1.35,.55,1), box-shadow .24s ease;
+}
+.button-jelly:active {
+  transform: translateY(0) scale(.94,.92);
+  transition-duration: .1s;
+}
+.button-jelly.is-interaction-active {
+  animation: hero-button-jelly .78s cubic-bezier(.2,.8,.25,1) both;
+}
+@keyframes hero-button-jelly {
+  0% { transform: translateY(0) scale(1,1); }
+  18% { transform: translateY(1px) scale(.92,.9); }
+  38% { transform: translateY(-2px) scale(1.08,.97); }
+  58% { transform: translateY(0) scale(.97,1.05); }
+  78% { transform: translateY(-1px) scale(1.025,.99); }
+  100% { transform: translateY(0) scale(1,1); }
+}
+@media (hover:hover) and (pointer:fine) {
+  .button-jelly:hover {
+    transform: translateY(-2px) scale(1.04,1.02) rotate(-.5deg);
+  }
+}
+
+.button-border-draw {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent !important;
+}
+.button-border-graphic {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.button-border-graphic rect {
+  fill: none;
+  stroke: var(--theme-strong-text, currentColor);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset .68s cubic-bezier(.2,.75,.25,1);
+}
+.button-border-draw:focus-visible .button-border-graphic rect,
+.button-border-draw:active .button-border-graphic rect,
+.button-border-draw.is-interaction-active .button-border-graphic rect {
+  stroke-dashoffset: 0;
+}
+@media (hover:hover) and (pointer:fine) {
+  .button-border-draw:hover .button-border-graphic rect {
+    stroke-dashoffset: 0;
+  }
+}
