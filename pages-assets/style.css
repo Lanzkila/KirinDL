@@ -231,6 +231,102 @@ h1 span,.section-heading h2 span{
 .project-card-content>span:last-child{color:var(--muted);font-size:11px;line-height:1.65}
 .project-card-link{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:19px;color:#dce8f7;font-size:10px;font-weight:750}
 .project-card-link b{color:var(--card-accent);font-size:15px;font-weight:500}
+
+/* Reusable details popup for the first three project slider cards. */
+.project-card-info-trigger{
+  appearance:none;
+  -webkit-appearance:none;
+  width:auto;
+  font:inherit;
+  color:inherit;
+  text-align:left;
+  cursor:pointer
+}
+.project-card-info-trigger:focus-visible{
+  outline:2px solid var(--cyan);
+  outline-offset:4px
+}
+.project-info-dialog{
+  width:min(500px,calc(100vw - 32px));
+  max-width:none;
+  max-height:min(680px,calc(100vh - 32px));
+  max-height:min(680px,calc(100dvh - 32px));
+  margin:auto;
+  padding:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--theme-border);
+  border-radius:23px;
+  background:var(--theme-popover-background);
+  color:var(--text);
+  box-shadow:0 30px 90px var(--theme-shadow)
+}
+.project-info-dialog::backdrop{
+  background:rgba(3,6,13,.72);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px)
+}
+.project-info-dialog[open]{
+  animation:project-info-enter .22s var(--ease) both
+}
+.project-info-panel{padding:25px}
+.project-info-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.project-info-heading .eyebrow{margin:0;color:var(--cyan)}
+.project-info-close{
+  width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;
+  border:1px solid var(--theme-border);border-radius:11px;
+  background:var(--theme-control-background);color:var(--theme-strong-text);
+  font-size:23px;line-height:1;cursor:pointer;transition:background .18s ease,border-color .18s ease
+}
+.project-info-close:hover{background:var(--theme-control-hover);border-color:var(--line-strong)}
+.project-info-dialog h2{
+  margin:19px 0 9px;color:var(--theme-strong-text);
+  font-size:clamp(25px,5vw,32px);line-height:1.12;letter-spacing:-.045em
+}
+.project-info-description{
+  margin:0;color:var(--theme-soft-text);font-size:13px;line-height:1.8
+}
+.project-info-list-heading{
+  margin:23px 0 11px;color:var(--cyan);
+  font-size:8px;font-weight:850;letter-spacing:.16em
+}
+.project-info-list{
+  display:grid;gap:10px;margin:0;padding:0;list-style:none
+}
+.project-info-list li{
+  position:relative;padding-left:18px;color:var(--theme-strong-text);
+  font-size:12px;line-height:1.65
+}
+.project-info-list li::before{
+  content:"";position:absolute;left:0;top:.58em;width:6px;height:6px;
+  border-radius:50%;background:var(--card-accent,var(--cyan));
+  box-shadow:0 0 10px color-mix(in srgb,var(--card-accent,var(--cyan)) 42%,transparent)
+}
+.project-info-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:25px;padding-top:17px;border-top:1px solid var(--line)
+}
+.project-info-footer>span{color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.1em}
+.project-info-done{
+  min-width:82px;min-height:36px;padding:0 14px;border:1px solid var(--line-strong);
+  border-radius:10px;background:var(--theme-control-hover);color:var(--theme-strong-text);
+  font-size:11px;font-weight:800;cursor:pointer;transition:transform .18s ease,background .18s ease
+}
+.project-info-done:hover{transform:translateY(-1px);background:var(--theme-control-background)}
+@keyframes project-info-enter{
+  from{opacity:0;transform:translateY(9px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:450px){
+  .project-info-panel{padding:21px 19px}
+  .project-info-dialog{border-radius:20px}
+  .project-info-dialog h2{margin-top:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .project-info-dialog[open]{animation:none}
+  .project-info-close,.project-info-done{transition:none}
+}
+
 .card-rail-hint{display:flex;align-items:center;gap:8px;margin:5px 3px 0;color:#6e7c92;font-size:9px;letter-spacing:.04em}
 .card-rail-hint span{width:20px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
 .animated-divider{position:relative;width:100%;height:2px;margin:22px 0 27px;overflow:hidden;background:rgba(140,166,207,.11);border-radius:99px}

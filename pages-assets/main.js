@@ -785,6 +785,101 @@
     window.setTimeout(updateRailButtons, 100);
   }
 
+  function initProjectInfoPopup() {
+    const dialog = document.getElementById('project-info-dialog');
+    const triggers = Array.from(document.querySelectorAll('[data-info-trigger]'));
+    if (!dialog || !triggers.length || typeof dialog.showModal !== 'function') return;
+
+    const title = dialog.querySelector('#project-info-title');
+    const kicker = dialog.querySelector('#project-info-kicker');
+    const description = dialog.querySelector('#project-info-description');
+    const list = dialog.querySelector('#project-info-list');
+    const closeButtons = dialog.querySelectorAll('[data-info-close]');
+
+    const information = {
+      media: {
+        kicker: '01 / MEDIA',
+        title: 'Video & audio',
+        accent: '#8ad8ff',
+        description: 'Powered by yt-dlp, KirinDL handles video and audio downloads with format control and queue-based workflows, plus optional post-processing and media details.',
+        points: [
+          'Choose video or audio quality and formats.',
+          'Download playlists and handle batch workflows.',
+          'Keep subtitles, metadata and thumbnails with your downloads.',
+          'Use SponsorBlock, FFmpeg processing and aria2 integration.',
+          'Run custom yt-dlp commands and manage a background queue and history.',
+          'Track progress through video, audio, fragments, merge and processing stages.'
+        ]
+      },
+      gallery: {
+        kicker: '02 / GALLERY',
+        title: 'Gallery downloads',
+        accent: '#b8a4ff',
+        description: 'Powered by gallery-dl, the gallery workflow handles individual URLs and batch collections while keeping queue and download history available.',
+        points: [
+          'Run single gallery URLs or batch multiple URLs.',
+          'Preview extractor results before starting a download.',
+          'Use cookies when a supported site requires authentication.',
+          'Import or export configuration, including expert JSON settings.',
+          'Update the gallery-dl engine from its active Codeberg source.',
+          'Connect gallery workflows with Global Feed and Kirin Search.'
+        ]
+      },
+      engines: {
+        kicker: '03 / ENGINES',
+        title: 'Engine updates',
+        accent: '#8ce3c4',
+        description: 'KirinDL keeps its extraction engines separate from the APK release cycle. Extractor and compatibility fixes can arrive without waiting for a new KirinDL app build.',
+        points: [
+          'yt-dlp offers Stable and Nightly engine channels.',
+          'gallery-dl can be updated from its active Codeberg source.',
+          'Engine updates and KirinDL APK releases follow separate update cycles.'
+        ]
+      }
+    };
+
+    let activeTrigger = null;
+
+    function closeDialog() {
+      if (dialog.open) dialog.close();
+    }
+
+    triggers.forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        const entry = information[trigger.dataset.infoTrigger];
+        if (!entry) return;
+
+        activeTrigger = trigger;
+        triggers.forEach(item => item.setAttribute('aria-expanded', String(item === trigger)));
+        kicker.textContent = entry.kicker;
+        title.textContent = entry.title;
+        description.textContent = entry.description;
+        list.replaceChildren(...entry.points.map(point => {
+          const item = document.createElement('li');
+          item.textContent = point;
+          return item;
+        }));
+        dialog.style.setProperty('--card-accent', entry.accent);
+        dialog.showModal();
+      });
+    });
+
+    closeButtons.forEach(button => button.addEventListener('click', closeDialog));
+
+    // Clicking the dimmed area closes the popup; clicks inside the panel do not.
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) closeDialog();
+    });
+
+    dialog.addEventListener('close', () => {
+      triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
+      if (activeTrigger && activeTrigger.isConnected) {
+        activeTrigger.focus({ preventScroll: true });
+      }
+      activeTrigger = null;
+    });
+  }
+
   function readCache(key) {
     try {
       const cached = JSON.parse(localStorage.getItem(key) || 'null');
@@ -1059,6 +1154,7 @@
   }
 
   initHeroButtonInteractions();
+  initProjectInfoPopup();
   initLoading();
   void loadRepositoryStats();
   void loadReleaseStats();
