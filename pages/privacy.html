@@ -2,12 +2,21 @@
 permalink: /privacy.html
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site-theme="midnight">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b14"><meta name="description" content="KirinDL website and application privacy information.">
   <title>Privacy · KirinDL</title>
-  <link rel="stylesheet" href="pages-assets/style.css?v=20261223-hamburger-icon-only-1">
+    <script>
+    try {
+      const savedTheme = localStorage.getItem('kirindl-site-theme-v1');
+      const validThemes = ['midnight', 'aurora', 'nebula', 'forest', 'daylight', 'ember'];
+      document.documentElement.dataset.siteTheme = validThemes.includes(savedTheme) ? savedTheme : 'midnight';
+    } catch (_) {
+      document.documentElement.dataset.siteTheme = 'midnight';
+    }
+  </script>
+<link rel="stylesheet" href="pages-assets/style.css?v=20261231-mobile-layout-section-1">
   <link rel="icon" type="image/png" href="pages-assets/favicon.png?v=20261116">
   <link rel="shortcut icon" type="image/png" href="pages-assets/favicon.png?v=20261116">
   <link rel="apple-touch-icon" href="pages-assets/favicon.png?v=20261116">
@@ -21,20 +30,31 @@ permalink: /privacy.html
     </div>
   </div>
 <header class="topbar">
-  <a class="brand" href="./" aria-label="KirinDL home"><img src="pages-assets/favicon.png" alt=""><span>KirinDL</span><span class="brand-dot" aria-hidden="true"></span></a>
+  <a class="brand" href="./" aria-label="KirinDL home"><span class="brand-icon-frame"><img src="pages-assets/kirindl-app-icon.png" alt=""></span><span>Kirin<span class="brand-accent">DL</span></span><span class="brand-dot" aria-hidden="true"></span></a>
   <div class="topbar-actions"><span class="topbar-caption">MEDIA · GALLERY · BATCH</span><div class="menu-wrap">
   <button class="menu-trigger" id="menu-trigger" data-menu-toggle data-no-loading type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu"><span class="hamburger-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
   <div class="menu-popover" id="site-menu" data-site-menu hidden>
     <div class="menu-popover-head"><span class="eyebrow">KIRINDL NAVIGATION</span><strong>Explore KirinDL</strong><p>Quick access to project information and support.</p></div>
     <details class="menu-submenu" data-menu-submenu open>
-      <summary data-no-loading><span>Pages</span><span class="submenu-count">04</span><span class="submenu-chevron" aria-hidden="true">⌄</span></summary>
-      <div class="menu-submenu-links">
+      <summary data-no-loading><span>Pages</span><span class="submenu-count">04</span><svg class="submenu-chevron-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg></summary>
+      <div class="menu-submenu-panel" aria-hidden="false"><div class="menu-submenu-links">
         <a href="contact.html" data-page-link data-page-label="Contact"><span class="menu-page-icon">01</span><span>Contact</span><b aria-hidden="true">↗</b></a>
         <a href="privacy.html" data-page-link data-page-label="Privacy"><span class="menu-page-icon">02</span><span>Privacy</span><b aria-hidden="true">↗</b></a>
         <a href="support.html" data-page-link data-page-label="Support"><span class="menu-page-icon">03</span><span>Support</span><b aria-hidden="true">↗</b></a>
         <a href="issues.html" data-page-link data-page-label="Issues"><span class="menu-page-icon">04</span><span>Issues</span><b aria-hidden="true">↗</b></a>
-      </div>
+      </div></div>
     </details>
+          <div class="menu-theme-section" aria-label="Website theme" data-no-loading>
+            <div class="menu-theme-heading"><span>WEBSITE THEME</span><span data-theme-current>Midnight</span></div>
+            <div class="menu-theme-grid" role="group" aria-label="Choose website theme">
+              <button class="menu-theme-option" type="button" data-theme-choice="midnight" aria-pressed="true" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-midnight" aria-hidden="true"></span><span>Midnight</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="aurora" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-aurora" aria-hidden="true"></span><span>Aurora</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="nebula" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-nebula" aria-hidden="true"></span><span>Nebula</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="forest" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-forest" aria-hidden="true"></span><span>Forest</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="daylight" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-daylight" aria-hidden="true"></span><span>Daylight</span></button>
+              <button class="menu-theme-option" type="button" data-theme-choice="ember" aria-pressed="false" data-no-loading><span class="menu-theme-swatch menu-theme-swatch-ember" aria-hidden="true"></span><span>Ember</span></button>
+            </div>
+          </div>
     <div class="menu-resume" data-menu-resume hidden><span>REMEMBER LAST PAGE</span><a href="./" data-last-page-link><span data-last-page-name>Continue where you left off</span><b aria-hidden="true">↗</b></a></div>
     <div class="menu-coming-soon"><span class="menu-status"><i></i> More sections coming soon</span></div>
   </div>
@@ -54,6 +74,6 @@ permalink: /privacy.html
     <span class="footer-credit"><a href="https://pages.github.com/">GitHub Pages</a><i>·</i>All rights reserved</span>
   </div>
 </footer>
-<script src="pages-assets/main.js?v=20261116-redesign-10"></script>
+<script src="pages-assets/main.js?v=20261231-slider-edge-disabled-1"></script>
 </body>
 </html>

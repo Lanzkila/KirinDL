@@ -17,6 +17,72 @@
 
   if (year) year.textContent = new Date().getFullYear();
 
+  const BRAND_ICON_HUES = [0, 60, 120, 180, 240, 300];
+  const BRAND_ICON_HUE_KEY = 'kirindl-brand-icon-last-hue-v3';
+
+  function readLastBrandIconHue() {
+    try {
+      const stored = window.localStorage.getItem(BRAND_ICON_HUE_KEY);
+      const value = Number(stored);
+      if (stored !== null && BRAND_ICON_HUES.includes(value)) return value;
+    } catch (_) {}
+
+    try {
+      const match = document.cookie.match(/(?:^|;\\s*)kirindl-brand-icon-last-hue-v3=(\\d+)/);
+      const value = match ? Number(match[1]) : NaN;
+      if (BRAND_ICON_HUES.includes(value)) return value;
+    } catch (_) {}
+
+    try {
+      const prefix = BRAND_ICON_HUE_KEY + '=';
+      const entry = window.name.split('|').find(value => value.startsWith(prefix));
+      const value = entry ? Number(entry.slice(prefix.length)) : NaN;
+      if (BRAND_ICON_HUES.includes(value)) return value;
+    } catch (_) {}
+
+    return null;
+  }
+
+  function saveLastBrandIconHue(hue) {
+    try { window.localStorage.setItem(BRAND_ICON_HUE_KEY, String(hue)); } catch (_) {}
+    try {
+      document.cookie = BRAND_ICON_HUE_KEY + '=' + hue + '; max-age=31536000; path=/; SameSite=Lax';
+    } catch (_) {}
+    try {
+      const prefix = BRAND_ICON_HUE_KEY + '=';
+      const entries = window.name.split('|').filter(value => !value.startsWith(prefix));
+      entries.push(prefix + hue);
+      window.name = entries.join('|');
+    } catch (_) {}
+  }
+
+  function initBrandIconVariation() {
+    const icons = document.querySelectorAll('.brand-icon-frame img');
+    if (!icons.length) return;
+
+    const lastHue = readLastBrandIconHue();
+    const availableHues = BRAND_ICON_HUES.filter(value => value !== lastHue);
+    let randomValue = Math.floor(Math.random() * 4294967296);
+    try {
+      const values = new Uint32Array(1);
+      window.crypto.getRandomValues(values);
+      randomValue = values[0];
+    } catch (_) {}
+    const randomIndex = Math.floor((randomValue / 4294967296) * availableHues.length);
+    const hue = availableHues[randomIndex];
+
+    saveLastBrandIconHue(hue);
+    icons.forEach(icon => {
+      icon.style.filter = 'hue-rotate(' + hue + 'deg) saturate(1.65) contrast(1.05)';
+      icon.dataset.brandIconHue = String(hue);
+    });
+  }
+
+  initBrandIconVariation();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) initBrandIconVariation();
+  });
+
   function initSplashCanvas(loader) {
     const canvas = loader.querySelector('[data-splash-canvas]');
     if (!canvas) return { start() {}, stop() {} };
@@ -224,6 +290,78 @@
     return { start, stop };
   }
 
+  function initProfileCardEffects() {
+    const card = document.querySelector('.profile-card');
+    if (!card) return;
+
+    let releaseTimer = null;
+
+    function updatePointer(event) {
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      const tiltX = (0.5 - y) * 5;
+      const tiltY = (x - 0.5) * 5;
+
+      card.style.setProperty('--profile-pointer-x', (x * 100).toFixed(1) + '%');
+      card.style.setProperty('--profile-pointer-y', (y * 100).toFixed(1) + '%');
+      card.style.setProperty('--profile-tilt-x', tiltX.toFixed(2) + 'deg');
+      card.style.setProperty('--profile-tilt-y', tiltY.toFixed(2) + 'deg');
+    }
+
+    function activate(event) {
+      if (releaseTimer !== null) {
+        window.clearTimeout(releaseTimer);
+        releaseTimer = null;
+      }
+      card.classList.add('is-active');
+      if (event) updatePointer(event);
+    }
+
+    function release(delay) {
+      if (releaseTimer !== null) {
+        window.clearTimeout(releaseTimer);
+        releaseTimer = null;
+      }
+
+      const finish = () => {
+        card.classList.remove('is-active');
+        card.style.setProperty('--profile-tilt-x', '0deg');
+        card.style.setProperty('--profile-tilt-y', '0deg');
+      };
+
+      if (delay > 0) releaseTimer = window.setTimeout(finish, delay);
+      else finish();
+    }
+
+    card.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') activate(event);
+    });
+
+    card.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen' ||
+          card.classList.contains('is-active')) {
+        updatePointer(event);
+      }
+    });
+
+    card.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') release(0);
+    });
+
+    card.addEventListener('pointerdown', event => activate(event));
+
+    card.addEventListener('pointerup', event => {
+      if (event.pointerType === 'touch') release(900);
+    });
+
+    card.addEventListener('pointercancel', event => {
+      if (event.pointerType === 'touch') release(0);
+    });
+  }
+
   function initLoading() {
     const loader = document.getElementById('page-loader');
     const message = document.getElementById('loader-message');
@@ -258,7 +396,7 @@
       const startedAt = Date.now();
       const finishFirstVisit = () => {
         const elapsed = Date.now() - startedAt;
-        window.setTimeout(hide, Math.max(220, 3200 - elapsed));
+        window.setTimeout(hide, Math.max(220, 1500 - elapsed));
       };
       if (document.readyState === 'complete') finishFirstVisit();
       else window.addEventListener('load', finishFirstVisit, { once: true });
@@ -271,7 +409,8 @@
 
       const target = event.target instanceof Element ? event.target : event.target.parentElement;
       if (!target) return;
-      if (target.closest('[data-no-loading]')) return;
+      // Project slider arrows only move the card rail; skip their page-loading splash.
+      if (target.closest('[data-no-loading], #cards-prev, #cards-next')) return;
 
       const anchor = target.closest('a[href]');
       if (anchor && !anchor.hasAttribute('download')) {
@@ -428,10 +567,60 @@
     const menu = document.querySelector('[data-site-menu]');
     if (!menuTrigger || !menu) return;
 
+    let closeTimer = null;
+    let closeAnimationHandler = null;
+
+    function clearPendingClose() {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (closeAnimationHandler) {
+        menu.removeEventListener('animationend', closeAnimationHandler);
+        closeAnimationHandler = null;
+      }
+    }
+
+    function finishClose() {
+      clearPendingClose();
+      if (
+        menuTrigger.getAttribute('aria-expanded') === 'false' &&
+        menu.classList.contains('is-closing')
+      ) {
+        menu.hidden = true;
+        menu.classList.remove('is-closing');
+      }
+    }
+
     function setOpen(open) {
-      menu.hidden = !open;
       menuTrigger.setAttribute('aria-expanded', String(open));
       menuTrigger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+
+      if (open) {
+        clearPendingClose();
+        menu.hidden = false;
+        menu.classList.remove('is-closing');
+        return;
+      }
+
+      if (menu.hidden || menu.classList.contains('is-closing')) return;
+
+      const reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) {
+        menu.hidden = true;
+        menu.classList.remove('is-closing');
+        return;
+      }
+
+      menu.classList.add('is-closing');
+      closeAnimationHandler = event => {
+        if (event.target === menu && event.animationName === 'menu-curtain-lift') {
+          finishClose();
+        }
+      };
+      menu.addEventListener('animationend', closeAnimationHandler);
+      closeTimer = window.setTimeout(finishClose, 420);
     }
 
     menuTrigger.addEventListener('click', () => {
@@ -455,10 +644,21 @@
       if (event.key === 'Escape') setOpen(false);
     });
 
-    // Any details[data-menu-submenu] added later joins this shared accordion behavior.
+    // Keep submenu content out of the tab order while its animated panel is closed.
     const groups = Array.from(menu.querySelectorAll('details[data-menu-submenu]'));
     groups.forEach(group => {
+      const panel = group.querySelector('.menu-submenu-panel');
+
+      function syncPanelAccessibility() {
+        if (!panel) return;
+        const collapsed = !group.open;
+        panel.toggleAttribute('inert', collapsed);
+        panel.setAttribute('aria-hidden', String(collapsed));
+      }
+
+      syncPanelAccessibility();
       group.addEventListener('toggle', () => {
+        syncPanelAccessibility();
         if (!group.open) return;
         groups.forEach(other => {
           if (other !== group) other.open = false;
@@ -467,8 +667,61 @@
     });
   }
 
+  const SITE_THEME_STORAGE_KEY = 'kirindl-site-theme-v1';
+  const SITE_THEMES = {
+    midnight: 'Midnight',
+    aurora: 'Aurora',
+    nebula: 'Nebula',
+    forest: 'Forest',
+    daylight: 'Daylight',
+    ember: 'Ember'
+  };
+
+  function initSiteThemePicker() {
+    const root = document.documentElement;
+    const options = Array.from(document.querySelectorAll('[data-theme-choice]'));
+    const currentLabel = document.querySelector('[data-theme-current]');
+    if (!options.length) return;
+
+    function applyTheme(theme, persist = true) {
+      const selected = Object.prototype.hasOwnProperty.call(SITE_THEMES, theme)
+        ? theme
+        : 'midnight';
+      root.dataset.siteTheme = selected;
+
+      if (persist) {
+        try { window.localStorage.setItem(SITE_THEME_STORAGE_KEY, selected); } catch (_) {}
+      }
+
+      options.forEach(option => {
+        option.setAttribute('aria-pressed', String(option.dataset.themeChoice === selected));
+      });
+      if (currentLabel) currentLabel.textContent = SITE_THEMES[selected];
+    }
+
+    options.forEach(option => {
+      option.addEventListener('click', () => applyTheme(option.dataset.themeChoice));
+    });
+
+    let savedTheme = 'midnight';
+    try {
+      const stored = window.localStorage.getItem(SITE_THEME_STORAGE_KEY);
+      if (stored && Object.prototype.hasOwnProperty.call(SITE_THEMES, stored)) {
+        savedTheme = stored;
+      }
+    } catch (_) {}
+    applyTheme(savedTheme, false);
+
+    window.addEventListener('storage', event => {
+      if (event.key !== SITE_THEME_STORAGE_KEY) return;
+      applyTheme(event.newValue || 'midnight', false);
+    });
+  }
+
   rememberLastPage();
   initUniversalMenu();
+  initSiteThemePicker();
+  initProfileCardEffects();
   // Temporarily disabled: re-enable when the KirinDL account flow is ready.
 
   const rail = document.getElementById('project-cards');
@@ -479,7 +732,11 @@
     if (!rail) return;
 
     const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
-    const atFirstCard = rail.scrollLeft <= 2;
+    const firstCard = rail.querySelector('.project-card');
+    const railBounds = rail.getBoundingClientRect();
+    const firstCardBounds = firstCard ? firstCard.getBoundingClientRect() : null;
+    const atFirstCard = rail.scrollLeft <= 2 ||
+      Boolean(firstCardBounds && firstCardBounds.left >= railBounds.left - 2);
     const atLastCard = maxScroll <= 2 || rail.scrollLeft >= maxScroll - 2;
 
     if (previous) {
