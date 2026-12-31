@@ -973,21 +973,23 @@
     buttons.forEach(button => {
       if (button.dataset.heroInteraction !== 'border-draw') return;
 
-      // Desktop: draw once on each mouse entry, then clear at the end.
+      // Desktop: draw on entry, keep the completed outline while hovered.
       button.addEventListener('pointerenter', event => {
         if (event.pointerType !== 'mouse' || !desktopHover || !desktopHover.matches) return;
         restartInteraction(button);
       });
 
-      // Leaving early cancels the in-progress stroke; the next entry starts fresh.
+      // Leaving resets the outline; entering again starts a fresh draw.
       button.addEventListener('pointerleave', event => {
         if (event.pointerType !== 'mouse') return;
         button.classList.remove('is-interaction-active');
       });
 
-      // The line must disappear as soon as it reaches the end of the perimeter.
+      // Desktop keeps the completed outline visible until the pointer leaves.
+      // Touch keeps its press-first behavior and clears after the draw finishes.
       button.addEventListener('animationend', event => {
         if (event.animationName !== 'hero-border-draw') return;
+        if (desktopHover && desktopHover.matches) return;
         button.classList.remove('is-interaction-active');
       });
     });
