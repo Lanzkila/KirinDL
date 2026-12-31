@@ -290,6 +290,78 @@
     return { start, stop };
   }
 
+  function initProfileCardEffects() {
+    const card = document.querySelector('.profile-card');
+    if (!card) return;
+
+    let releaseTimer = null;
+
+    function updatePointer(event) {
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      const tiltX = (0.5 - y) * 5;
+      const tiltY = (x - 0.5) * 5;
+
+      card.style.setProperty('--profile-pointer-x', (x * 100).toFixed(1) + '%');
+      card.style.setProperty('--profile-pointer-y', (y * 100).toFixed(1) + '%');
+      card.style.setProperty('--profile-tilt-x', tiltX.toFixed(2) + 'deg');
+      card.style.setProperty('--profile-tilt-y', tiltY.toFixed(2) + 'deg');
+    }
+
+    function activate(event) {
+      if (releaseTimer !== null) {
+        window.clearTimeout(releaseTimer);
+        releaseTimer = null;
+      }
+      card.classList.add('is-active');
+      if (event) updatePointer(event);
+    }
+
+    function release(delay) {
+      if (releaseTimer !== null) {
+        window.clearTimeout(releaseTimer);
+        releaseTimer = null;
+      }
+
+      const finish = () => {
+        card.classList.remove('is-active');
+        card.style.setProperty('--profile-tilt-x', '0deg');
+        card.style.setProperty('--profile-tilt-y', '0deg');
+      };
+
+      if (delay > 0) releaseTimer = window.setTimeout(finish, delay);
+      else finish();
+    }
+
+    card.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') activate(event);
+    });
+
+    card.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen' ||
+          card.classList.contains('is-active')) {
+        updatePointer(event);
+      }
+    });
+
+    card.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') release(0);
+    });
+
+    card.addEventListener('pointerdown', event => activate(event));
+
+    card.addEventListener('pointerup', event => {
+      if (event.pointerType === 'touch') release(900);
+    });
+
+    card.addEventListener('pointercancel', event => {
+      if (event.pointerType === 'touch') release(0);
+    });
+  }
+
   function initLoading() {
     const loader = document.getElementById('page-loader');
     const message = document.getElementById('loader-message');
@@ -648,6 +720,7 @@
   rememberLastPage();
   initUniversalMenu();
   initSiteThemePicker();
+  initProfileCardEffects();
   // Temporarily disabled: re-enable when the KirinDL account flow is ready.
 
   const rail = document.getElementById('project-cards');

@@ -100,13 +100,56 @@ h1 span,.section-heading h2 span{
 .profile-orb-one{width:270px;height:270px;right:12%;top:10%;background:rgba(74,166,218,.18)}
 .profile-orb-two{width:210px;height:210px;left:13%;bottom:4%;background:rgba(139,110,220,.18)}
 .profile-card{
+  --profile-pointer-x:50%;
+  --profile-pointer-y:50%;
+  --profile-tilt-x:0deg;
+  --profile-tilt-y:0deg;
   position:relative;width:min(100%,410px);padding:25px 25px 22px;
+  overflow:hidden;isolation:isolate;
   border:1px solid rgba(171,194,234,.23);border-radius:25px;
   background:linear-gradient(145deg,rgba(23,34,56,.96),rgba(12,18,31,.97) 72%);
   box-shadow:0 32px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.045);
-  transform:rotate(1.25deg);transition:transform .5s var(--ease),border-color .3s ease
+  transform:rotate(1.25deg);
+  transition:transform .48s var(--ease),border-color .3s ease,box-shadow .35s ease
 }
-.profile-card:hover{transform:rotate(0deg) translateY(-4px);border-color:rgba(138,216,255,.4)}
+.profile-card::before,.profile-card::after{
+  content:"";position:absolute;pointer-events:none;border-radius:inherit
+}
+.profile-card::before{
+  z-index:0;inset:0;
+  background:
+    radial-gradient(390px circle at var(--profile-pointer-x) var(--profile-pointer-y),color-mix(in srgb,var(--cyan) 19%,transparent),transparent 66%),
+    radial-gradient(310px circle at var(--profile-pointer-x) var(--profile-pointer-y),color-mix(in srgb,var(--violet) 13%,transparent),transparent 78%);
+  opacity:0;transition:opacity .35s ease
+}
+.profile-card::after{
+  z-index:2;top:-65%;left:-48%;width:43%;height:230%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),rgba(255,255,255,.035),transparent);
+  opacity:0;transform:translateX(-180%) rotate(21deg)
+}
+.profile-card>*{position:relative;z-index:1}
+.profile-card:hover,.profile-card.is-active,.profile-card:focus-within{
+  transform:perspective(1050px) rotateX(var(--profile-tilt-x)) rotateY(var(--profile-tilt-y)) translateY(-7px) scale(1.012);
+  border-color:var(--line-strong);
+  box-shadow:0 38px 100px rgba(0,0,0,.48),0 12px 34px color-mix(in srgb,var(--cyan) 13%,transparent),inset 0 1px 0 rgba(255,255,255,.08)
+}
+.profile-card:hover::before,.profile-card.is-active::before,.profile-card:focus-within::before{opacity:1}
+.profile-card:hover::after,.profile-card.is-active::after,.profile-card:focus-within::after{
+  opacity:1;animation:profile-card-sweep 1.05s var(--ease) both
+}
+.profile-logo{transition:transform .42s var(--ease),border-color .3s ease,box-shadow .3s ease}
+.profile-card:hover .profile-logo,.profile-card.is-active .profile-logo,.profile-card:focus-within .profile-logo{
+  transform:translateY(-2px) rotate(-3deg) scale(1.055);
+  border-color:var(--line-strong);box-shadow:0 15px 34px rgba(0,0,0,.3),0 0 22px color-mix(in srgb,var(--cyan) 15%,transparent)
+}
+.profile-card:hover .profile-link,.profile-card.is-active .profile-link,.profile-card:focus-within .profile-link{transform:translateY(-1px)}
+.profile-card:hover .profile-tags span,.profile-card.is-active .profile-tags span,.profile-card:focus-within .profile-tags span{
+  border-color:var(--line-strong);background:var(--theme-control-hover)
+}
+@keyframes profile-card-sweep{
+  0%{transform:translateX(-180%) rotate(21deg)}
+  100%{transform:translateX(450%) rotate(21deg)}
+}
 .profile-card-head{display:flex;align-items:center;justify-content:space-between;color:#8795ad;font-size:9px;font-weight:850;letter-spacing:.16em}
 .profile-public{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(138,228,192,.18);border-radius:99px;color:#a5e6ce;font-size:9px;letter-spacing:.1em}
 .profile-public i{width:5px;height:5px;background:var(--mint);border-radius:50%}
@@ -120,7 +163,7 @@ h1 span,.section-heading h2 span{
 .profile-author{display:flex;align-items:center;justify-content:space-between;padding:18px 0 17px}
 .profile-author span{color:#77859b;font-size:9px;letter-spacing:.15em;font-weight:800}
 .profile-author strong{font-size:13px;color:#e9eff9}
-.profile-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;border:1px solid rgba(138,216,255,.17);border-radius:12px;background:rgba(138,216,255,.055);color:#cdefff;font-size:11px;transition:background .2s ease,border-color .2s ease}
+.profile-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;border:1px solid rgba(138,216,255,.17);border-radius:12px;background:rgba(138,216,255,.055);color:#cdefff;font-size:11px;transition:transform .25s var(--ease),background .2s ease,border-color .2s ease}
 .profile-link:hover{background:rgba(138,216,255,.10);border-color:rgba(138,216,255,.4)}
 .profile-link>span:first-child{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 .profile-link-icon{font-size:14px;color:var(--cyan)}
@@ -1067,7 +1110,7 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
 [data-site-theme="daylight"] .profile-logo{background:linear-gradient(145deg,#e5edf5,#f8fbff)}
 [data-site-theme="daylight"] .menu-page-icon{color:#61748a;border-color:rgba(36,59,86,.15)}
 [data-site-theme="daylight"] .menu-submenu-links a[aria-current="page"]{color:#1b4968;background:rgba(23,111,168,.10)}
-@media(prefers-reduced-motion:reduce){body{transition:none}.menu-theme-option{transition:none}}
+@media(prefers-reduced-motion:reduce){body{transition:none}.menu-theme-option{transition:none}.profile-card,.profile-logo,.profile-link{transition:none!important}.profile-card::after{animation:none!important}.profile-card:hover,.profile-card.is-active,.profile-card:focus-within{transform:none}.profile-card:hover .profile-logo,.profile-card.is-active .profile-logo,.profile-card:focus-within .profile-logo{transform:none}}
 
 [data-site-theme="ember"] .profile-link{color:#ffe0c9}
 [data-site-theme="ember"] .profile-title h2,
