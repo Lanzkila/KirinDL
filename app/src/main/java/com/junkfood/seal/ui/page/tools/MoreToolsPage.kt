@@ -101,6 +101,7 @@ private data class ToolItem(
     val descRes: Int,
     val icon: ImageVector,
     val isComingSoon: Boolean = true,
+    val isBeta: Boolean = false,
 )
 
 /** Each tool cycles through one of these theme-derived gradient pairs for its icon badge. */
@@ -221,6 +222,7 @@ private val tools = listOf(
         descRes = R.string.subtitle_editor_tool_desc,
         icon = Icons.Outlined.Subtitles,
         isComingSoon = false,
+        isBeta = true,
     ),
 )
 
@@ -434,7 +436,6 @@ fun MoreToolsPage(
                     expanded = subtitleToolsExpanded,
                     useGradientColors = useGradientColors,
                     accentStyle = AccentStyle.PRIMARY,
-                    showBetaBadge = true,
                     onClick = { rememberedToolDropdown.toggle(MoreToolsDropdownSection.SUBTITLE) },
                 )
             }
@@ -565,7 +566,6 @@ private fun ToolCategoryDropdown(
     expanded: Boolean,
     useGradientColors: Boolean,
     accentStyle: AccentStyle,
-    showBetaBadge: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -638,25 +638,7 @@ private fun ToolCategoryDropdown(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (showBetaBadge) {
-                        val betaColor = Color(0xFFD32F2F)
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = betaColor.copy(alpha = if (useGradientColors) 0.24f else 0.14f),
-                            border = BorderStroke(1.dp, betaColor.copy(alpha = 0.55f)),
-                        ) {
-                            Text(
-                                text = "BETA",
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
-                                ),
-                                color = betaColor,
-                            )
-                        }
-                    }
+
                 }
                 Text(
                     text = "$description · $toolCount tools",
@@ -683,6 +665,27 @@ private fun accentColor(style: AccentStyle): Color = when (style) {
     AccentStyle.PRIMARY -> ThemedIconColors.primary
     AccentStyle.SECONDARY -> ThemedIconColors.secondary
     AccentStyle.TERTIARY -> ThemedIconColors.tertiary
+}
+
+@Composable
+private fun BetaBadge(useGradientColors: Boolean) {
+    val betaColor = Color(0xFFD32F2F)
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = betaColor.copy(alpha = if (useGradientColors) 0.24f else 0.14f),
+        border = BorderStroke(1.dp, betaColor.copy(alpha = 0.55f)),
+    ) {
+        Text(
+            text = "BETA",
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+            ),
+            color = betaColor,
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -810,16 +813,26 @@ private fun ToolCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = stringResource(tool.titleRes),
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 19.sp,
-                ),
-                color = titleColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(tool.titleRes),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 19.sp,
+                    ),
+                    color = titleColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (tool.isBeta) {
+                    BetaBadge(useGradientColors = useGradientColors)
+                }
+            }
 
             Spacer(modifier = Modifier.height(2.dp))
 

@@ -76,6 +76,56 @@ class KirinSearchUniversalTest {
         assertEquals("Vimeo result", candidates.single().title)
     }
     @Test
+    fun appendsSearchResultsInOrderAndStopsWhenTheLimitIsReached() {
+        val results = mutableListOf<KirinSearchEngine.ResultItem>()
+        val firstBatch = listOf(searchResult("https://www.youtube.com/watch?v=one"))
+        val secondBatch =
+            listOf(
+                searchResult("https://www.youtube.com/watch?v=two"),
+                searchResult("https://www.youtube.com/watch?v=three"),
+                searchResult("https://www.youtube.com/watch?v=four"),
+            )
+
+        assertFalse(KirinSearchEngine.appendUniqueSearchResults(results, firstBatch, limit = 3))
+        assertTrue(KirinSearchEngine.appendUniqueSearchResults(results, secondBatch, limit = 3))
+        assertEquals(
+            listOf(
+                "https://www.youtube.com/watch?v=one",
+                "https://www.youtube.com/watch?v=two",
+                "https://www.youtube.com/watch?v=three",
+            ),
+            results.map { it.url },
+        )
+    }
+
+    @Test
+    fun duplicateSearchResultUrlsDoNotCountTowardTheLimit() {
+        val first = searchResult("https://www.youtube.com/watch?v=one")
+        val results = mutableListOf(first)
+
+        assertFalse(
+            KirinSearchEngine.appendUniqueSearchResults(
+                results,
+                listOf(first, searchResult("https://www.youtube.com/watch?v=two")),
+                limit = 3,
+            )
+        )
+        assertEquals(2, results.size)
+    }
+
+    private fun searchResult(url: String) =
+        KirinSearchEngine.ResultItem(
+            id = url,
+            title = url,
+            url = url,
+            thumbnail = null,
+            creator = "",
+            durationSeconds = null,
+            source = KirinSearchStore.SearchSource.UNIVERSAL,
+            extractor = "youtube",
+        )
+
+    @Test
     fun buildsPlatformSiteFiltersWithoutChangingUniversalSearch() {
         assertEquals("ambient piano", KirinSearchEngine.buildSearchQuery("ambient piano", emptyList()))
         assertEquals(

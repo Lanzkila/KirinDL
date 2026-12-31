@@ -14,8 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.OkHttpClient
@@ -57,18 +55,18 @@ object KirinSearchEngine {
     )
 
     private const val DEFAULT_LIMIT = 18
-    private const val SEARCH_CANDIDATE_MULTIPLIER = 3
-    private const val MAX_SEARCH_CANDIDATES = 45
-    private const val MAX_RESOLVERS = 2
+    private const val SEARCH_CANDIDATE_MULTIPLIER = 2
+    private const val MAX_SEARCH_CANDIDATES = 36
+    private const val MAX_RESOLVERS = 3
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
     private const val MAX_CACHE_ENTRIES = 8
     private val cache = LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true)
     private val searchClient =
         OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(18, TimeUnit.SECONDS)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(14, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
-            .callTimeout(22, TimeUnit.SECONDS)
+            .callTimeout(15, TimeUnit.SECONDS)
             .build()
     private val processLock = Any()
     private val activeProcessIds = ConcurrentHashMap.newKeySet<String>()
@@ -107,13 +105,13 @@ object KirinSearchEngine {
                     )
                 }
 
-                val semaphore = Semaphore(MAX_RESOLVERS)
-                val resolved =
-                    coroutineScope {
-                        candidates
-                            .map { candidate ->
-                                async(Dispatchers.IO) {
-                                    semaphore.withPermit {
+                val resolved = mutableListOf<ResultItem>()
+                for (candidateBatch in candidates.chunked(MAX_RESOLVERS)) {
+                    val batchResults =
+                        coroutineScope {
+                            candidateBatch
+                                .map { candidate ->
+                                    async(Dispatchers.IO) {
                                         try {
                                             resolveCandidate(candidate, source)
                                         } catch (cancelled: CancellationException) {
@@ -123,12 +121,11 @@ object KirinSearchEngine {
                                         }
                                     }
                                 }
-                            }
-                            .awaitAll()
-                            .flatten()
-                    }
-                    .distinctBy { it.url }
-                    .take(boundedLimit)
+                                .awaitAll()
+                                .flatten()
+                        }
+                    if (appendUniqueSearchResults(resolved, batchResults, boundedLimit)) break
+                }
 
                 if (resolved.isEmpty()) {
                     throw IOException(
@@ -144,6 +141,21 @@ object KirinSearchEngine {
                 Result.failure(error)
             }
         }
+
+    internal fun appendUniqueSearchResults(
+        target: MutableList<ResultItem>,
+        batch: List<ResultItem>,
+        limit: Int,
+    ): Boolean {
+        if (limit <= 0) return true
+
+        val knownUrls = target.mapTo(mutableSetOf()) { it.url }
+        for (item in batch) {
+            if (knownUrls.add(item.url)) target.add(item)
+            if (target.size >= limit) return true
+        }
+        return target.size >= limit
+    }
 
     internal fun buildSearchQuery(query: String, siteFilters: List<String>): String {
         val validDomains =

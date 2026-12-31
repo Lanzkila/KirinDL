@@ -110,6 +110,7 @@ import com.junkfood.seal.util.KirinSearchStore
 import com.junkfood.seal.util.makeToast
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -273,29 +274,41 @@ fun KirinSearchPage(
         loading = true
         searchCompleted = false
         errorText = ""
+        results = emptyList()
         selectedUrls.clear()
 
         val siteFilters = selectedPlatform?.siteFilters.orEmpty()
         scope.launch {
-            KirinSearchEngine.search(query = clean, siteFilters = siteFilters)
-                .onSuccess { items ->
-                    if (thisRequest != requestSerial) return@onSuccess
-                    results = items
-                    KirinSearchStore.addSearch(
-                        context,
-                        clean,
-                        KirinSearchStore.SearchSource.UNIVERSAL,
-                    )
-                    searchRevision += 1
-                    searchCompleted = true
-                    errorText = ""
-                }
-                .onFailure { throwable ->
-                    if (thisRequest != requestSerial) return@onFailure
+            try {
+                val searchResult = KirinSearchEngine.search(query = clean, siteFilters = siteFilters)
+                if (thisRequest != requestSerial) return@launch
+
+                searchResult
+                    .onSuccess { items ->
+                        results = items
+                        KirinSearchStore.addSearch(
+                            context,
+                            clean,
+                            KirinSearchStore.SearchSource.UNIVERSAL,
+                        )
+                        searchRevision += 1
+                        searchCompleted = true
+                        errorText = ""
+                    }
+                    .onFailure { throwable ->
+                        searchCompleted = true
+                        errorText = throwable.message?.takeIf { it.isNotBlank() } ?: "Search failed"
+                    }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                if (thisRequest == requestSerial) {
                     searchCompleted = true
                     errorText = throwable.message?.takeIf { it.isNotBlank() } ?: "Search failed"
                 }
-            if (thisRequest == requestSerial) loading = false
+            } finally {
+                if (thisRequest == requestSerial) loading = false
+            }
         }
     }
 

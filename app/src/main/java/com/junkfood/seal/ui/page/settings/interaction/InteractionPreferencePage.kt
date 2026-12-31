@@ -1,6 +1,8 @@
 package com.junkfood.seal.ui.page.settings.interaction
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.Scaffold
@@ -17,9 +19,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.component.BackButton
+import com.junkfood.seal.ui.component.NewSettingIndicator
 import com.junkfood.seal.ui.component.PreferenceItem
 import com.junkfood.seal.ui.component.PreferenceSubtitle
-import com.junkfood.seal.ui.component.PreferenceInfo
 import com.junkfood.seal.ui.component.PreferenceSwitch
 import com.junkfood.seal.util.DOWNLOAD_TYPE_INITIALIZATION
 import com.junkfood.seal.util.CONFIRM_CANCEL_DOWNLOAD
@@ -36,6 +38,7 @@ import com.junkfood.seal.util.USE_PREVIOUS_SELECTION
 @Composable
 fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var hasUnreadSettings by remember { mutableStateOf(NewSettingIndicator.hasUnread()) }
 
     var showDownloadTypeDialog by remember { mutableStateOf(false) }
     var confirmCancelDownload by remember { mutableStateOf(CONFIRM_CANCEL_DOWNLOAD.getBoolean()) }
@@ -58,6 +61,20 @@ fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit)
         },
     ) {
         LazyColumn(modifier = Modifier, contentPadding = it) {
+            if (hasUnreadSettings) {
+                item {
+                    PreferenceItem(
+                        title = "Mark all read",
+                        description = "Dismiss all new-setting indicators in Settings.",
+                        icon = Icons.Outlined.Check,
+                        onClick = {
+                            NewSettingIndicator.markAllRead()
+                            hasUnreadSettings = false
+                        },
+                    )
+                }
+            }
+
             item {
                 PreferenceSubtitle(text = stringResource(id = R.string.settings_before_download))
             }
@@ -132,15 +149,16 @@ fun InteractionPreferencePage(modifier: Modifier = Modifier, onBack: () -> Unit)
                 )
             }
 
-            item {
-                PreferenceSubtitle(text = "Card Shortcuts")
-            }
-            item {
-                PreferenceInfo(text = "Long-press a download card to open its quick-action menu.")
-            }
-            item {
-                PreferenceInfo(text = "Use Undo in the removal snackbar to restore a task before it is removed.")
-            }
+            // Card Shortcuts are temporarily disabled. Keep this block for later reactivation.
+            // item {
+            //     PreferenceSubtitle(text = "Card Shortcuts")
+            // }
+            // item {
+            //     PreferenceInfo(text = "Long-press a download card to open its quick-action menu.")
+            // }
+            // item {
+            //     PreferenceInfo(text = "Use Undo in the removal snackbar to restore a task before it is removed.")
+            // }
         }
     }
 
