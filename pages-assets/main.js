@@ -979,6 +979,10 @@
       if (!target) return;
       activePointers.delete(event.pointerId);
 
+      // A completed border draw stays closed at its starting point.
+      // The jelly button is temporary, so only its spring state is cleared.
+      if (target.dataset.heroInteraction === 'border-draw') return;
+
       const timer = window.setTimeout(() => {
         target.classList.remove('is-interaction-active');
         releaseTimers.delete(target);

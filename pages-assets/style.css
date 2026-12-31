@@ -1189,13 +1189,7 @@ h1 span,.section-heading h2 span{background:linear-gradient(100deg,var(--cyan),v
   stroke-dashoffset: 100;
   transition: stroke-dashoffset .68s cubic-bezier(.2,.75,.25,1);
 }
-.button-border-draw:focus-visible .button-border-graphic rect,
 .button-border-draw:active .button-border-graphic rect,
 .button-border-draw.is-interaction-active .button-border-graphic rect {
   stroke-dashoffset: 0;
-}
-@media (hover:hover) and (pointer:fine) {
-  .button-border-draw:hover .button-border-graphic rect {
-    stroke-dashoffset: 0;
-  }
 }
