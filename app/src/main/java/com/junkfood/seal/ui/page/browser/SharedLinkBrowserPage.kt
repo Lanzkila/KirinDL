@@ -1,9 +1,13 @@
 package com.junkfood.seal.ui.page.browser
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.os.Message
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.widget.Toast
@@ -15,7 +19,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.page.browser.components.BrowserAddressBar
 import com.junkfood.seal.ui.page.browser.components.BrowserLibraryDialog
@@ -45,6 +53,31 @@ import com.junkfood.seal.ui.page.browser.storage.BrowserStorage
 import com.junkfood.seal.ui.page.browser.webview.BrowserWebView
 
 private const val MAX_BROWSER_TABS = 12
+
+
+private sealed interface PendingBrowserPermission {
+    val tabId: Int
+    val origin: String
+    val androidPermissions: List<String>
+    val descriptionRes: Int
+}
+
+private data class PendingMediaPermission(
+    override val tabId: Int,
+    override val origin: String,
+    override val androidPermissions: List<String>,
+    override val descriptionRes: Int,
+    val request: PermissionRequest,
+    val resources: Array<String>,
+) : PendingBrowserPermission
+
+private data class PendingLocationPermission(
+    override val tabId: Int,
+    override val origin: String,
+    override val androidPermissions: List<String>,
+    override val descriptionRes: Int,
+    val callback: GeolocationPermissions.Callback,
+) : PendingBrowserPermission
 
 private enum class BrowserLibraryType {
     History,
@@ -74,6 +107,134 @@ fun SharedLinkBrowserPage(
         mutableStateOf<ValueCallback<Array<Uri>>?>(null)
     }
     var pendingFileChooserTabId by remember { mutableStateOf<Int?>(null) }
+    var pendingSitePermission by remember { mutableStateOf<PendingBrowserPermission?>(null) }
+
+    fun denySitePermission(permission: PendingBrowserPermission) {
+        when (permission) {
+            is PendingMediaPermission -> runCatching { permission.request.deny() }
+            is PendingLocationPermission -> {
+                runCatching { permission.callback.invoke(permission.origin, false, false) }
+            }
+        }
+    }
+
+    fun clearPendingSitePermission(tabId: Int? = null) {
+        val pending = pendingSitePermission ?: return
+        if (tabId != null && pending.tabId != tabId) return
+        pendingSitePermission = null
+        denySitePermission(pending)
+    }
+
+    fun resolveSitePermission(runtimeResults: Map<String, Boolean>) {
+        val pending = pendingSitePermission ?: return
+        val granted = when (pending) {
+            is PendingMediaPermission -> pending.androidPermissions.all { permission ->
+                runtimeResults[permission] == true ||
+                    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+            }
+            is PendingLocationPermission -> pending.androidPermissions.any { permission ->
+                runtimeResults[permission] == true ||
+                    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        pendingSitePermission = null
+        when (pending) {
+            is PendingMediaPermission -> {
+                runCatching {
+                    if (granted) pending.request.grant(pending.resources) else pending.request.deny()
+                }
+            }
+            is PendingLocationPermission -> {
+                runCatching { pending.callback.invoke(pending.origin, granted, false) }
+            }
+        }
+    }
+
+    val sitePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = ::resolveSitePermission,
+    )
+
+    fun allowPendingSitePermission() {
+        val pending = pendingSitePermission ?: return
+        val missingPermissions = pending.androidPermissions.filter { permission ->
+            ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missingPermissions.isEmpty()) {
+            resolveSitePermission(pending.androidPermissions.associateWith { true })
+        } else {
+            sitePermissionLauncher.launch(missingPermissions.toTypedArray())
+        }
+    }
+
+    fun isSecureSiteOrigin(origin: String): Boolean =
+        runCatching {
+            val parsed = Uri.parse(origin)
+            parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+        }.getOrDefault(false)
+
+    fun showMediaPermission(tabId: Int, request: PermissionRequest) {
+        val resources = request.resources?.toList().orEmpty()
+        val supportedResources = setOf(
+            PermissionRequest.RESOURCE_VIDEO_CAPTURE,
+            PermissionRequest.RESOURCE_AUDIO_CAPTURE,
+        )
+        if (
+            tabId != activeTabId ||
+            !isSecureSiteOrigin(request.origin.toString()) ||
+            resources.isEmpty() ||
+            resources.any { it !in supportedResources }
+        ) {
+            runCatching { request.deny() }
+            return
+        }
+
+        clearPendingSitePermission()
+        val permissions = buildList {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources) add(Manifest.permission.CAMERA)
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in resources) add(Manifest.permission.RECORD_AUDIO)
+        }
+        val descriptionRes = when {
+            PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources &&
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE in resources ->
+                R.string.browser_permission_camera_microphone
+            PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources -> R.string.browser_permission_camera
+            else -> R.string.browser_permission_microphone
+        }
+        pendingSitePermission = PendingMediaPermission(
+            tabId = tabId,
+            origin = request.origin.toString(),
+            androidPermissions = permissions,
+            descriptionRes = descriptionRes,
+            request = request,
+            resources = resources.toTypedArray(),
+        )
+    }
+
+    fun showLocationPermission(tabId: Int, origin: String, callback: GeolocationPermissions.Callback) {
+        if (tabId != activeTabId || !isSecureSiteOrigin(origin)) {
+            runCatching { callback.invoke(origin, false, false) }
+            return
+        }
+        clearPendingSitePermission()
+        pendingSitePermission = PendingLocationPermission(
+            tabId = tabId,
+            origin = origin,
+            androidPermissions = listOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+            descriptionRes = R.string.browser_permission_location,
+            callback = callback,
+        )
+    }
+
+    fun onSitePermissionCancelled(request: PermissionRequest) {
+        val pending = pendingSitePermission
+        if (pending is PendingMediaPermission && pending.request == request) {
+            pendingSitePermission = null
+        }
+    }
 
     val fileChooserLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -104,6 +265,7 @@ fun SharedLinkBrowserPage(
 
     fun closeBrowser() {
         cancelPendingFileChooser()
+        clearPendingSitePermission()
         onClose()
     }
 
@@ -135,7 +297,10 @@ fun SharedLinkBrowserPage(
     }
 
     DisposableEffect(Unit) {
-        onDispose { cancelPendingFileChooser() }
+        onDispose {
+            cancelPendingFileChooser()
+            clearPendingSitePermission()
+        }
     }
 
     LaunchedEffect(activeTabId, activeTab.currentUrl) {
@@ -184,6 +349,7 @@ fun SharedLinkBrowserPage(
             return
         }
         cancelPendingFileChooser(tabId)
+        clearPendingSitePermission(tabId)
         val wasActive = tabId == activeTabId
         tabs.removeAt(index)
         if (wasActive) {
@@ -276,6 +442,14 @@ fun SharedLinkBrowserPage(
                             onShowFileChooser = { callback, params ->
                                 requestFileChooser(tab.id, callback, params)
                             },
+                            onSitePermissionRequested = { request ->
+                                showMediaPermission(tab.id, request)
+                            },
+                            onGeolocationRequested = { origin, callback ->
+                                showLocationPermission(tab.id, origin, callback)
+                            },
+                            onSitePermissionCancelled = ::onSitePermissionCancelled,
+                            onNavigationStarted = { clearPendingSitePermission(tab.id) },
                         )
                     }
                 }
@@ -311,6 +485,34 @@ fun SharedLinkBrowserPage(
             onDismiss = { libraryType = null },
         )
     }
+
+    val currentSitePermission = pendingSitePermission
+    if (currentSitePermission != null) {
+        AlertDialog(
+            onDismissRequest = ::clearPendingSitePermission,
+            title = { Text(stringResource(R.string.browser_site_permission_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.browser_site_permission_message,
+                        currentSitePermission.origin,
+                        stringResource(currentSitePermission.descriptionRes),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = ::allowPendingSitePermission) {
+                    Text(stringResource(R.string.browser_permission_allow))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = ::clearPendingSitePermission) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
 }
 
 private fun normalizeBrowserAddress(input: String): String {
