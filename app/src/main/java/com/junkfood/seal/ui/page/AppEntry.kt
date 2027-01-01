@@ -40,6 +40,7 @@ import com.junkfood.seal.ui.common.animatedComposableVariant
 import com.junkfood.seal.ui.common.arg
 import com.junkfood.seal.ui.common.id
 import com.junkfood.seal.ui.common.slideInVerticallyComposable
+import com.junkfood.seal.ui.page.browser.SharedLinkBrowserPage
 import com.junkfood.seal.ui.page.command.TaskListPage
 import com.junkfood.seal.ui.page.command.TaskLogPage
 import com.junkfood.seal.ui.page.downloadv2.DownloadPageV2
@@ -482,6 +483,13 @@ fun AppEntry(
         // This is composed after the NavHost so it has priority while the drawer is open.
         BackHandler(enabled = drawerState.isOpen) {
             scope.launch { drawerState.close() }
+        }
+
+        if (browserUrl.isNotBlank()) {
+            SharedLinkBrowserPage(
+                url = browserUrl,
+                onClose = { dialogViewModel.consumeBrowserUrl() },
+            )
         }
     }
 }
