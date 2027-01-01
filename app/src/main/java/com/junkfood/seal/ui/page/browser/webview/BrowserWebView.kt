@@ -69,8 +69,6 @@ internal fun BrowserWebView(
         onRelease = { view ->
             onWebViewChanged(null)
             view.stopLoading()
-            view.webChromeClient = null
-            view.webViewClient = null
             view.destroy()
         },
     )
