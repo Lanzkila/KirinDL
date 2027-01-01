@@ -12,9 +12,9 @@ internal class BrowserWebChromeClient(
     private val onProgressChanged: (Int) -> Unit,
     private val onCreatePopup: (Message) -> Boolean,
     private val onCloseWindow: () -> Unit,
-    private val onShowFileChooser: (
+    private val onFileChooserRequested: (
         ValueCallback<Array<Uri>>,
-        FileChooserParams,
+        WebChromeClient.FileChooserParams,
     ) -> Boolean,
 ) : WebChromeClient() {
     override fun onReceivedTitle(view: WebView, title: String?) {
@@ -46,5 +46,5 @@ internal class BrowserWebChromeClient(
         webView: WebView,
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: FileChooserParams,
-    ): Boolean = onShowFileChooser(filePathCallback, fileChooserParams)
+    ): Boolean = onFileChooserRequested(filePathCallback, fileChooserParams)
 }
