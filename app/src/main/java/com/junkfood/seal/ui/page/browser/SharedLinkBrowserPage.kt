@@ -1,6 +1,5 @@
 package com.junkfood.seal.ui.page.browser
 
-import com.junkfood.seal.R
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -42,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.junkfood.seal.R
 
 /** A compact in-app browser used when a shared site needs navigation or a login first. */
 @OptIn(ExperimentalMaterial3Api::class)
