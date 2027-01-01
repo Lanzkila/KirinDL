@@ -1,9 +1,15 @@
 package com.junkfood.seal.ui.page.browser
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.os.Message
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -63,10 +70,72 @@ fun SharedLinkBrowserPage(
     var libraryType by remember { mutableStateOf<BrowserLibraryType?>(null) }
     var libraryEntries by remember { mutableStateOf(emptyList<BrowserLibraryEntry>()) }
     var bookmarksRefreshKey by remember { mutableIntStateOf(0) }
+    var pendingFileChooserCallback by remember {
+        mutableStateOf<ValueCallback<Array<Uri>>?>(null)
+    }
+    var pendingFileChooserTabId by remember { mutableStateOf<Int?>(null) }
+
+    val fileChooserLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val callback = pendingFileChooserCallback
+        pendingFileChooserCallback = null
+        pendingFileChooserTabId = null
+        callback?.onReceiveValue(
+            if (result.resultCode == Activity.RESULT_OK) {
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            } else {
+                null
+            },
+        )
+    }
 
     val activeTab = tabs.firstOrNull { it.id == activeTabId } ?: tabs.first()
     val isBookmarked = remember(activeTab.currentUrl, bookmarksRefreshKey) {
         BrowserStorage.getBookmarks().any { it.url == activeTab.currentUrl }
+    }
+
+    fun cancelPendingFileChooser(tabId: Int? = null) {
+        if (tabId != null && pendingFileChooserTabId != tabId) return
+        pendingFileChooserCallback?.onReceiveValue(null)
+        pendingFileChooserCallback = null
+        pendingFileChooserTabId = null
+    }
+
+    fun closeBrowser() {
+        cancelPendingFileChooser()
+        onClose()
+    }
+
+    fun requestFileChooser(
+        tabId: Int,
+        callback: ValueCallback<Array<Uri>>,
+        params: WebChromeClient.FileChooserParams,
+    ): Boolean {
+        cancelPendingFileChooser()
+        val chooserIntent = try {
+            params.createIntent()
+        } catch (_: RuntimeException) {
+            callback.onReceiveValue(null)
+            return true
+        }
+
+        pendingFileChooserCallback = callback
+        pendingFileChooserTabId = tabId
+        return try {
+            fileChooserLauncher.launch(chooserIntent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            cancelPendingFileChooser(tabId)
+            true
+        } catch (_: SecurityException) {
+            cancelPendingFileChooser(tabId)
+            true
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { cancelPendingFileChooser() }
     }
 
     LaunchedEffect(activeTabId, activeTab.currentUrl) {
@@ -111,9 +180,10 @@ fun SharedLinkBrowserPage(
         val index = tabs.indexOfFirst { it.id == tabId }
         if (index < 0) return
         if (tabs.size == 1) {
-            onClose()
+            closeBrowser()
             return
         }
+        cancelPendingFileChooser(tabId)
         val wasActive = tabId == activeTabId
         tabs.removeAt(index)
         if (wasActive) {
@@ -150,7 +220,7 @@ fun SharedLinkBrowserPage(
         } else if (tabs.size > 1) {
             closeTab(activeTabId)
         } else {
-            onClose()
+            closeBrowser()
         }
     }
 
@@ -161,7 +231,7 @@ fun SharedLinkBrowserPage(
                 pageTitle = activeTab.title,
                 currentUrl = activeTab.currentUrl,
                 isBookmarked = isBookmarked,
-                onClose = onClose,
+                onClose = ::closeBrowser,
                 onToggleBookmark = {
                     BrowserStorage.toggleBookmark(activeTab.title, activeTab.currentUrl)
                     bookmarksRefreshKey++
@@ -203,6 +273,9 @@ fun SharedLinkBrowserPage(
                             onCreatePopup = ::createPopupTab,
                             onCloseTab = { closeTab(tab.id) },
                             onDownloadRequested = ::handleDownload,
+                            onShowFileChooser = { callback, params ->
+                                requestFileChooser(tab.id, callback, params)
+                            },
                         )
                     }
                 }
