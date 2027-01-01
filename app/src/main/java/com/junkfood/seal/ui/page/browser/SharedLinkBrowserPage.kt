@@ -1,51 +1,130 @@
 package com.junkfood.seal.ui.page.browser
 
-import android.webkit.WebView
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.junkfood.seal.R
+import com.junkfood.seal.ui.page.browser.components.BrowserAddressBar
+import com.junkfood.seal.ui.page.browser.components.BrowserLibraryDialog
 import com.junkfood.seal.ui.page.browser.components.BrowserNavigationBar
+import com.junkfood.seal.ui.page.browser.components.BrowserTabStrip
 import com.junkfood.seal.ui.page.browser.components.BrowserTopBar
+import com.junkfood.seal.ui.page.browser.model.BrowserTab
+import com.junkfood.seal.ui.page.browser.storage.BrowserLibraryEntry
+import com.junkfood.seal.ui.page.browser.storage.BrowserStorage
 import com.junkfood.seal.ui.page.browser.webview.BrowserWebView
 
-/** Hosts KirinDL's in-app browser screen and coordinates its toolbar and WebView state. */
+private const val MAX_BROWSER_TABS = 12
+
+private enum class BrowserLibraryType {
+    History,
+    Bookmarks,
+}
+
+/** In-app WebView browser with address entry, independent tabs, bookmarks, and history. */
 @Composable
 fun SharedLinkBrowserPage(
     url: String,
     onClose: () -> Unit,
 ) {
-    val startUrl = remember(url) {
-        when {
-            url.startsWith("http://", true) || url.startsWith("https://", true) -> url
-            else -> "https://" + url
+    val startUrl = remember(url) { normalizeBrowserAddress(url) }
+    val tabs = remember(startUrl) {
+        mutableStateListOf(BrowserTab(id = 1, initialUrl = startUrl))
+    }
+    var nextTabId by remember(startUrl) { mutableIntStateOf(2) }
+    var activeTabId by remember(startUrl) { mutableIntStateOf(1) }
+    var addressText by remember(startUrl) { mutableStateOf(startUrl) }
+    var libraryType by remember { mutableStateOf<BrowserLibraryType?>(null) }
+    var libraryEntries by remember { mutableStateOf(emptyList<BrowserLibraryEntry>()) }
+    var bookmarksRefreshKey by remember { mutableIntStateOf(0) }
+
+    val activeTab = tabs.firstOrNull { it.id == activeTabId } ?: tabs.first()
+    val isBookmarked = remember(activeTab.currentUrl, bookmarksRefreshKey) {
+        BrowserStorage.getBookmarks().any { it.url == activeTab.currentUrl }
+    }
+
+    LaunchedEffect(activeTabId, activeTab.currentUrl) {
+        addressText = activeTab.currentUrl.takeUnless { it == "about:blank" }.orEmpty()
+    }
+
+    fun openAddress(rawAddress: String) {
+        val target = normalizeBrowserAddress(rawAddress)
+        if (target.isBlank()) return
+        val tab = tabs.firstOrNull { it.id == activeTabId } ?: return
+        addressText = target
+        tab.currentUrl = target
+        tab.webView?.loadUrl(target)
+    }
+
+    fun createTab(initialAddress: String = "about:blank") {
+        if (tabs.size >= MAX_BROWSER_TABS) return
+        val tab = BrowserTab(id = nextTabId++, initialUrl = initialAddress)
+        tabs.add(tab)
+        activeTabId = tab.id
+        addressText = initialAddress.takeUnless { it == "about:blank" }.orEmpty()
+    }
+
+    fun closeTab(tabId: Int) {
+        val index = tabs.indexOfFirst { it.id == tabId }
+        if (index < 0) return
+        if (tabs.size == 1) {
+            onClose()
+            return
+        }
+        val wasActive = tabId == activeTabId
+        tabs.removeAt(index)
+        if (wasActive) {
+            activeTabId = tabs.getOrNull(index)?.id ?: tabs.last().id
         }
     }
 
-    var webView by remember(startUrl) { mutableStateOf<WebView?>(null) }
-    var pageTitle by remember(startUrl) { mutableStateOf("") }
-    var currentUrl by remember(startUrl) { mutableStateOf(startUrl) }
-    var progress by remember(startUrl) { mutableIntStateOf(0) }
-    var isLoading by remember(startUrl) { mutableStateOf(true) }
-    var canGoBack by remember(startUrl) { mutableStateOf(false) }
-    var canGoForward by remember(startUrl) { mutableStateOf(false) }
+    fun showLibrary(type: BrowserLibraryType) {
+        libraryEntries = when (type) {
+            BrowserLibraryType.History -> BrowserStorage.getHistory()
+            BrowserLibraryType.Bookmarks -> BrowserStorage.getBookmarks()
+        }
+        libraryType = type
+    }
+
+    fun openLibraryEntry(entry: BrowserLibraryEntry) {
+        libraryType = null
+        openAddress(entry.url)
+    }
+
+    fun refreshLibraryEntries() {
+        libraryEntries = when (libraryType) {
+            BrowserLibraryType.History -> BrowserStorage.getHistory()
+            BrowserLibraryType.Bookmarks -> BrowserStorage.getBookmarks()
+            null -> emptyList()
+        }
+        bookmarksRefreshKey++
+    }
 
     BackHandler {
-        val currentWebView = webView
-        if (currentWebView != null && canGoBack) {
-            currentWebView.goBack()
+        val webView = activeTab.webView
+        if (webView?.canGoBack() == true) {
+            webView.goBack()
+        } else if (tabs.size > 1) {
+            closeTab(activeTabId)
         } else {
             onClose()
         }
@@ -55,44 +134,90 @@ fun SharedLinkBrowserPage(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             BrowserTopBar(
-                pageTitle = pageTitle,
-                currentUrl = currentUrl,
+                pageTitle = activeTab.title,
+                currentUrl = activeTab.currentUrl,
+                isBookmarked = isBookmarked,
                 onClose = onClose,
-                onRefresh = { webView?.reload() },
+                onToggleBookmark = {
+                    BrowserStorage.toggleBookmark(activeTab.title, activeTab.currentUrl)
+                    bookmarksRefreshKey++
+                },
+                onShowHistory = { showLibrary(BrowserLibraryType.History) },
+                onShowBookmarks = { showLibrary(BrowserLibraryType.Bookmarks) },
             )
         },
         bottomBar = {
             BrowserNavigationBar(
-                canGoBack = canGoBack,
-                canGoForward = canGoForward,
-                onBack = { webView?.goBack() },
-                onForward = { webView?.goForward() },
+                canGoBack = activeTab.canGoBack,
+                canGoForward = activeTab.canGoForward,
+                onBack = { activeTab.webView?.goBack() },
+                onForward = { activeTab.webView?.goForward() },
+                onRefresh = { activeTab.webView?.reload() },
             )
         },
     ) { contentPadding ->
         Column(modifier = Modifier.padding(contentPadding).fillMaxSize()) {
-            if (isLoading) {
-                LinearProgressIndicator(
-                    progress = { progress / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            key(startUrl) {
-                BrowserWebView(
-                    url = startUrl,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    onWebViewChanged = { webView = it },
-                    onUrlChanged = { currentUrl = it },
-                    onTitleChanged = { pageTitle = it },
-                    onProgressChanged = { progress = it },
-                    onLoadingChanged = { isLoading = it },
-                    onNavigationChanged = { back, forward ->
-                        canGoBack = back
-                        canGoForward = forward
-                    },
-                )
+            BrowserAddressBar(
+                value = addressText,
+                onValueChange = { addressText = it },
+                onSubmit = { openAddress(addressText) },
+            )
+            BrowserTabStrip(
+                tabs = tabs,
+                activeTabId = activeTabId,
+                onSelectTab = { activeTabId = it },
+                onCloseTab = ::closeTab,
+                onNewTab = { createTab() },
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                tabs.forEach { tab ->
+                    key(tab.id) {
+                        BrowserWebView(
+                            tab = tab,
+                            isActive = tab.id == activeTabId,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+                if (activeTab.isLoading) {
+                    LinearProgressIndicator(
+                        progress = { activeTab.progress / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }
+
+    val currentLibraryType = libraryType
+    if (currentLibraryType != null) {
+        val isHistory = currentLibraryType == BrowserLibraryType.History
+        BrowserLibraryDialog(
+            title = if (isHistory) stringResource(R.string.browser_history) else stringResource(R.string.browser_bookmarks),
+            entries = libraryEntries,
+            emptyMessage = stringResource(
+                if (isHistory) R.string.browser_empty_history else R.string.browser_empty_bookmarks,
+            ),
+            clearLabel = if (isHistory) stringResource(R.string.browser_clear_history) else null,
+            onSelect = ::openLibraryEntry,
+            onClear = if (isHistory) {
+                {
+                    BrowserStorage.clearHistory()
+                    refreshLibraryEntries()
+                }
+            } else {
+                null
+            },
+            onDismiss = { libraryType = null },
+        )
+    }
+}
+
+private fun normalizeBrowserAddress(input: String): String {
+    val value = input.trim()
+    if (value.isEmpty()) return ""
+    val lowerValue = value.lowercase()
+    if (lowerValue.startsWith("https://") || lowerValue.startsWith("http://")) return value
+    val looksLikeHost = value.contains('.') && !value.any(Char::isWhitespace)
+    return if (looksLikeHost) "https://$value" else "https://www.google.com/search?q=" + Uri.encode(value)
 }

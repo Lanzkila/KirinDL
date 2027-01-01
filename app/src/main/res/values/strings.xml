@@ -861,4 +861,15 @@
     <string name="browser_back">Go back</string>
     <string name="browser_forward">Go forward</string>
 
+    <string name="browser_address_hint">Search or enter address</string>
+    <string name="browser_go">Go to address</string>
+    <string name="browser_new_tab">New tab</string>
+    <string name="browser_close_tab">Close tab</string>
+    <string name="browser_history">History</string>
+    <string name="browser_bookmarks">Bookmarks</string>
+    <string name="browser_add_bookmark">Add bookmark</string>
+    <string name="browser_remove_bookmark">Remove bookmark</string>
+    <string name="browser_clear_history">Clear history</string>
+    <string name="browser_empty_history">No browsing history yet</string>
+    <string name="browser_empty_bookmarks">No saved bookmarks yet</string>
 </resources>

@@ -3,8 +3,11 @@ package com.junkfood.seal.ui.page.browser.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,14 +21,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
 
-/** Browser page title, current address, close action, and refresh action. */
+/** Browser title and shortcuts to the browser library. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BrowserTopBar(
     pageTitle: String,
     currentUrl: String,
+    isBookmarked: Boolean,
     onClose: () -> Unit,
-    onRefresh: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onShowHistory: () -> Unit,
+    onShowBookmarks: () -> Unit,
 ) {
     TopAppBar(
         title = {
@@ -47,18 +53,23 @@ internal fun BrowserTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.close),
-                )
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close))
             }
         },
         actions = {
-            IconButton(onClick = onRefresh) {
+            IconButton(onClick = onToggleBookmark) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = stringResource(R.string.browser_refresh),
+                    imageVector = if (isBookmarked) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                    contentDescription = stringResource(
+                        if (isBookmarked) R.string.browser_remove_bookmark else R.string.browser_add_bookmark,
+                    ),
                 )
+            }
+            IconButton(onClick = onShowHistory) {
+                Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.browser_history))
+            }
+            IconButton(onClick = onShowBookmarks) {
+                Icon(Icons.Outlined.Bookmarks, contentDescription = stringResource(R.string.browser_bookmarks))
             }
         },
     )
