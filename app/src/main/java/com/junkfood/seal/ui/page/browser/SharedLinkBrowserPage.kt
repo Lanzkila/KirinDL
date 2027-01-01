@@ -62,10 +62,17 @@ fun SharedLinkBrowserPage(
     var currentUrl by remember(startUrl) { mutableStateOf(startUrl) }
     var progress by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(true) }
+    var canGoBack by remember { mutableStateOf(false) }
+    var canGoForward by remember { mutableStateOf(false) }
+
+    fun updateNavigationState(view: WebView) {
+        canGoBack = view.canGoBack()
+        canGoForward = view.canGoForward()
+    }
 
     BackHandler {
         val current = webView
-        if (current?.canGoBack() == true) current.goBack() else onClose()
+        if (current != null && canGoBack) current.goBack() else onClose()
     }
 
     Scaffold(
@@ -105,10 +112,10 @@ fun SharedLinkBrowserPage(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                IconButton(onClick = { webView?.goBack() }, enabled = webView?.canGoBack() == true) {
+                IconButton(onClick = { webView?.goBack() }, enabled = canGoBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.browser_back))
                 }
-                IconButton(onClick = { webView?.goForward() }, enabled = webView?.canGoForward() == true) {
+                IconButton(onClick = { webView?.goForward() }, enabled = canGoForward) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = stringResource(R.string.browser_forward))
                 }
             }
@@ -150,6 +157,7 @@ fun SharedLinkBrowserPage(
                                 super.onPageStarted(view, url, favicon)
                                 if (!url.isNullOrBlank()) currentUrl = url
                                 isLoading = true
+                                updateNavigationState(view)
                             }
 
                             override fun onPageFinished(view: WebView, url: String?) {
@@ -157,6 +165,7 @@ fun SharedLinkBrowserPage(
                                 if (!url.isNullOrBlank()) currentUrl = url
                                 isLoading = false
                                 progress = 100
+                                updateNavigationState(view)
                                 cookieManager.flush()
                             }
 
