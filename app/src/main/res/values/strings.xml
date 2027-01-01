@@ -874,4 +874,13 @@
     <string name="browser_empty_bookmarks">No saved bookmarks yet</string>
     <string name="browser_download_started">Download added to the download manager</string>
     <string name="browser_download_failed">This file could not be added to downloads</string>
+
+    <string name="browser_site_permission_title">Site permission</string>
+    <string name="browser_site_permission_message">%1$s is requesting access to %2$s. KirinDL will only allow this request once.</string>
+    <string name="browser_permission_camera">your camera</string>
+    <string name="browser_permission_microphone">your microphone</string>
+    <string name="browser_permission_camera_microphone">your camera and microphone</string>
+    <string name="browser_permission_location">your device location</string>
+    <string name="browser_permission_allow">Allow once</string>
+
 </resources>
