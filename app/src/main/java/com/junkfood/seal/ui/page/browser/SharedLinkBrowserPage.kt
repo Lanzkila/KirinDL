@@ -2,8 +2,8 @@ package com.junkfood.seal.ui.page.browser
 
 import android.Manifest
 import android.app.Activity
-import android.content.pm.PackageManager
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Message
 import android.webkit.GeolocationPermissions
@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +53,6 @@ import com.junkfood.seal.ui.page.browser.storage.BrowserStorage
 import com.junkfood.seal.ui.page.browser.webview.BrowserWebView
 
 private const val MAX_BROWSER_TABS = 12
-
 
 private sealed interface PendingBrowserPermission {
     val tabId: Int
@@ -159,6 +158,10 @@ fun SharedLinkBrowserPage(
 
     fun allowPendingSitePermission() {
         val pending = pendingSitePermission ?: return
+        if (pending.tabId != activeTabId) {
+            clearPendingSitePermission(pending.tabId)
+            return
+        }
         val missingPermissions = pending.androidPermissions.filter { permission ->
             ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
         }
@@ -429,7 +432,10 @@ fun SharedLinkBrowserPage(
             BrowserTabStrip(
                 tabs = tabs,
                 activeTabId = activeTabId,
-                onSelectTab = { activeTabId = it },
+                onSelectTab = {
+                    if (it != activeTabId) clearPendingSitePermission()
+                    activeTabId = it
+                },
                 onCloseTab = ::closeTab,
                 onNewTab = { createTab() },
             )
