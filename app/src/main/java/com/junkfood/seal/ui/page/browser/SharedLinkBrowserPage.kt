@@ -51,6 +51,8 @@ fun SharedLinkBrowserPage(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
+    val downloadStartedMessage = stringResource(R.string.browser_download_started)
+    val downloadFailedMessage = stringResource(R.string.browser_download_failed)
     val startUrl = remember(url) { normalizeBrowserAddress(url) }
     val tabs = remember(startUrl) {
         mutableStateListOf(BrowserTab(id = 1, initialUrl = startUrl))
@@ -101,11 +103,7 @@ fun SharedLinkBrowserPage(
 
     fun handleDownload(request: BrowserDownloadRequest) {
         val queued = BrowserDownloadManager.enqueue(context, request)
-        val message = if (queued) {
-            context.getString(R.string.browser_download_started)
-        } else {
-            context.getString(R.string.browser_download_failed)
-        }
+        val message = if (queued) downloadStartedMessage else downloadFailedMessage
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
