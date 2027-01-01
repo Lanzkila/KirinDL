@@ -75,7 +75,7 @@ internal fun BrowserWebView(
                     },
                     onCreatePopup = onCreatePopup,
                     onCloseWindow = onCloseTab,
-                    onShowFileChooser = onShowFileChooser,
+                    onFileChooserRequested = onShowFileChooser,
                 )
 
                 setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
