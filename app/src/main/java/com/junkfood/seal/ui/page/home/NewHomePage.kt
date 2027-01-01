@@ -135,6 +135,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.junkfood.seal.R
@@ -149,6 +151,7 @@ import com.junkfood.seal.ui.page.downloadv2.UiAction
 import com.junkfood.seal.ui.page.downloadv2.configure.Config
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialog
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialogViewModel
+import com.junkfood.seal.ui.page.browser.SharedLinkBrowserPage
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.junkfood.seal.ui.page.downloadv2.configure.FormatPage
 import com.junkfood.seal.ui.page.downloadv2.configure.PlaylistSelectionPage
@@ -749,6 +752,7 @@ fun NewHomePage(
 
     // Pre-fill URL from share intent
     val sharedUrl by dialogViewModel.sharedUrlFlow.collectAsState()
+    val browserUrl by dialogViewModel.browserUrlFlow.collectAsStateWithLifecycle()
     LaunchedEffect(sharedUrl) {
         if (sharedUrl.isNotBlank()) {
             urlText = resolveFirstUrlFromInput(sharedUrl) ?: sharedUrl.trim()
@@ -1682,10 +1686,29 @@ fun NewHomePage(
             config = Config(),
             preferences = preferences,
             onPreferencesUpdate = { preferences = it },
+            onOpenInBrowser = { dialogViewModel.openInBrowser(it) },
             onActionPost = { dialogViewModel.postAction(it) },
         )
     }
     
+
+    if (browserUrl.isNotBlank()) {
+        Dialog(
+            onDismissRequest = { dialogViewModel.consumeBrowserUrl() },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                SharedLinkBrowserPage(
+                    url = browserUrl,
+                    onClose = { dialogViewModel.consumeBrowserUrl() },
+                )
+            }
+        }
+    }
+
     when (selectionState) {
         is DownloadDialogViewModel.SelectionState.FormatSelection ->
             FormatPage(

@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
 
         // Notification taps are retained until AppEntry is ready to present the dialog.
         handleAppUpdateDialogIntent(intent)
+        handleBrowserIntent(intent)
 
         // Handle shared URL from intent on cold launch
         intent.getSharedURL()?.let { url ->
@@ -161,10 +162,22 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleAppUpdateDialogIntent(intent)
+        handleBrowserIntent(intent)
         val url = intent.getSharedURL()
         if (url != null) {
             dialogViewModel.setSharedUrl(url)
         }
+    }
+
+
+    private fun handleBrowserIntent(sourceIntent: Intent?) {
+        val launchIntent = sourceIntent ?: return
+        if (launchIntent.action != ACTION_OPEN_IN_BROWSER) return
+
+        launchIntent.getStringExtra(Intent.EXTRA_TEXT)
+            ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            ?.let(dialogViewModel::openInBrowser)
+        launchIntent.removeExtra(Intent.EXTRA_TEXT)
     }
 
     private fun handleAppUpdateDialogIntent(sourceIntent: Intent?) {
@@ -205,6 +218,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        const val ACTION_OPEN_IN_BROWSER = "com.junkfood.seal.action.OPEN_IN_BROWSER"
         const val EXTRA_OPEN_UPDATE_DIALOG = "com.junkfood.seal.extra.OPEN_UPDATE_DIALOG"
         const val EXTRA_UPDATE_RELEASE_TAG = "com.junkfood.seal.extra.UPDATE_RELEASE_TAG"
         private var sharedUrlCached = ""

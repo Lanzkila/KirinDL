@@ -852,5 +852,13 @@
     <string name="gallery_dl_clear_cookies">Clear</string>
     <string name="gallery_dl_cookies_note">Use a Netscape-format cookies.txt file only from an account and site you are allowed to use.</string>
 
-</resources>
+    <string name="share_quick_download_desc">Start downloading with your saved settings</string>
+    <string name="share_web">Web</string>
+    <string name="share_web_desc">Open the page in KirinDL's browser</string>
+    <string name="web">Web</string>
+    <string name="browser">Browser</string>
+    <string name="browser_refresh">Refresh page</string>
+    <string name="browser_back">Go back</string>
+    <string name="browser_forward">Go forward</string>
 
+</resources>

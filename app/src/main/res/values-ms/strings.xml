@@ -293,4 +293,13 @@
     <string name="feedback">Maklum balas</string>
     <string name="sponsors">Penaja</string>
     <string name="sponsor_msg">KirinDL akan sentiasa menjadi percuma dan sumber terbuka untuk semua orang. Jika anda suka, sila pertimbangkan untuk menaja saya di GitHub!</string>
+    <string name="share_quick_download_desc">Mula muat turun menggunakan tetapan tersimpan</string>
+    <string name="share_web">Web</string>
+    <string name="share_web_desc">Buka halaman dalam pelayar KirinDL</string>
+    <string name="web">Web</string>
+    <string name="browser">Pelayar</string>
+    <string name="browser_refresh">Muat semula halaman</string>
+    <string name="browser_back">Kembali</string>
+    <string name="browser_forward">Ke hadapan</string>
+
 </resources>

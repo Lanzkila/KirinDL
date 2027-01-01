@@ -108,6 +108,15 @@ fun AppEntry(
     val view = LocalView.current
     val windowWidth = LocalWindowWidthState.current
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
+    val browserUrl by dialogViewModel.browserUrlFlow.collectAsStateWithLifecycle()
+
+    LaunchedEffect(browserUrl) {
+        if (browserUrl.isBlank() || navController.currentDestination?.route == Route.HOME) return@LaunchedEffect
+        val returnedHome = navController.popBackStack(route = Route.HOME, inclusive = false)
+        if (!returnedHome && navController.currentDestination?.route != Route.HOME) {
+            navController.navigate(Route.HOME) { launchSingleTop = true }
+        }
+    }
     val pendingAppUpdateRequest by
         UpdateUtil.appUpdateDialogRequest.collectAsStateWithLifecycle()
     var appUpdateDialogRelease by remember {

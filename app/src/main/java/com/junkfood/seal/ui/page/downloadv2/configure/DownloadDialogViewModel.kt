@@ -7,6 +7,8 @@ import com.junkfood.seal.database.objects.CommandTemplate
 import com.junkfood.seal.download.DownloaderV2
 import com.junkfood.seal.download.Task
 import com.junkfood.seal.util.DownloadUtil
+import com.junkfood.seal.util.CONFIGURE
+import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PlaylistResult
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.VideoInfo
@@ -90,11 +92,13 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
         MutableStateFlow(SheetState.InputUrl)
     private val mSheetValueFlow: MutableStateFlow<SheetValue> = MutableStateFlow(SheetValue.Hidden)
     private val mSharedUrlFlow: MutableStateFlow<String> = MutableStateFlow("")
+    private val mBrowserUrlFlow: MutableStateFlow<String> = MutableStateFlow("")
 
     val selectionStateFlow = mSelectionStateFlow.asStateFlow()
     val sheetStateFlow = mSheetStateFlow.asStateFlow()
     val sheetValueFlow = mSheetValueFlow.asStateFlow()
     val sharedUrlFlow = mSharedUrlFlow.asStateFlow()
+    val browserUrlFlow = mBrowserUrlFlow.asStateFlow()
 
     fun setSharedUrl(url: String) {
         mSharedUrlFlow.update { url }
@@ -102,6 +106,32 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
 
     fun consumeSharedUrl() {
         mSharedUrlFlow.update { "" }
+    }
+
+    fun openInBrowser(url: String) {
+        if (url.isBlank()) return
+        postAction(Action.HideSheet)
+        mBrowserUrlFlow.update { url }
+    }
+
+    fun consumeBrowserUrl() {
+        mBrowserUrlFlow.update { "" }
+    }
+
+    /** Starts with saved preferences, or opens configuration when that option is enabled. */
+    fun startDownload(urlList: List<String>) {
+        val cleanUrls = urlList.distinct().filter { it.isNotBlank() }
+        if (cleanUrls.isEmpty()) return
+        if (CONFIGURE.getBoolean()) {
+            postAction(Action.ShowSheet(cleanUrls))
+        } else {
+            postAction(
+                Action.DownloadWithPreset(
+                    urlList = cleanUrls,
+                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                )
+            )
+        }
     }
 
     private val sheetState

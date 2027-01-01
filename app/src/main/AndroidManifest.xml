@@ -58,7 +58,7 @@
             android:name=".QuickDownloadActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="@string/title_activity_share"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:launchMode="singleInstance"
             android:theme="@style/Theme.SealPlus.Dialog">
             <intent-filter>
@@ -93,22 +93,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="unspecified"
-            android:theme="@style/Theme.SealPlus">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.SealPlus" />
 
         <activity-alias
             android:name=".MainActivityIconOcean"
