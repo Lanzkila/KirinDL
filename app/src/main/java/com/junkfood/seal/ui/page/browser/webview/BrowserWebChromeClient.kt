@@ -2,11 +2,13 @@ package com.junkfood.seal.ui.page.browser.webview
 
 import android.net.Uri
 import android.os.Message
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 
-/** Reports page state and delegates browser popup and file chooser requests. */
+/** Reports page state and delegates browser popups, uploads, and site permission prompts. */
 internal class BrowserWebChromeClient(
     private val onTitleChanged: (String) -> Unit,
     private val onProgressChanged: (Int) -> Unit,
@@ -16,6 +18,12 @@ internal class BrowserWebChromeClient(
         ValueCallback<Array<Uri>>,
         WebChromeClient.FileChooserParams,
     ) -> Boolean,
+    private val onSitePermissionRequested: (PermissionRequest) -> Unit,
+    private val onGeolocationRequested: (
+        String,
+        GeolocationPermissions.Callback,
+    ) -> Unit,
+    private val onSitePermissionCancelled: (PermissionRequest) -> Unit,
 ) : WebChromeClient() {
     override fun onReceivedTitle(view: WebView, title: String?) {
         super.onReceivedTitle(view, title)
@@ -47,4 +55,20 @@ internal class BrowserWebChromeClient(
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: WebChromeClient.FileChooserParams,
     ): Boolean = onFileChooserRequested(filePathCallback, fileChooserParams)
+
+    override fun onPermissionRequest(request: PermissionRequest) {
+        onSitePermissionRequested(request)
+    }
+
+    override fun onPermissionRequestCanceled(request: PermissionRequest) {
+        super.onPermissionRequestCanceled(request)
+        onSitePermissionCancelled(request)
+    }
+
+    override fun onGeolocationPermissionsShowPrompt(
+        origin: String,
+        callback: GeolocationPermissions.Callback,
+    ) {
+        onGeolocationRequested(origin, callback)
+    }
 }
