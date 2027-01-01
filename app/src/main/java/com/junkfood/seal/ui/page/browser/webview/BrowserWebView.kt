@@ -3,6 +3,8 @@ package com.junkfood.seal.ui.page.browser.webview
 import android.net.Uri
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -26,6 +28,10 @@ internal fun BrowserWebView(
         ValueCallback<Array<Uri>>,
         WebChromeClient.FileChooserParams,
     ) -> Boolean,
+    onSitePermissionRequested: (PermissionRequest) -> Unit,
+    onGeolocationRequested: (String, GeolocationPermissions.Callback) -> Unit,
+    onSitePermissionCancelled: (PermissionRequest) -> Unit,
+    onNavigationStarted: () -> Unit,
 ) {
     AndroidView(
         modifier = modifier,
@@ -51,6 +57,7 @@ internal fun BrowserWebView(
                 webViewClient = BrowserWebViewClient(
                     context = viewContext,
                     onPageStartedCallback = { view, pageUrl ->
+                        onNavigationStarted()
                         pageUrl?.takeIf { it.isNotBlank() }?.let { tab.currentUrl = it }
                         tab.progress = 0
                         tab.isLoading = true
@@ -76,6 +83,9 @@ internal fun BrowserWebView(
                     onCreatePopup = onCreatePopup,
                     onCloseWindow = onCloseTab,
                     onFileChooserRequested = onShowFileChooser,
+                    onSitePermissionRequested = onSitePermissionRequested,
+                    onGeolocationRequested = onGeolocationRequested,
+                    onSitePermissionCancelled = onSitePermissionCancelled,
                 )
 
                 setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
