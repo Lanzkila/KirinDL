@@ -3,10 +3,10 @@ package com.junkfood.seal.ui.page.browser.webview
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebView
-import com.junkfood.seal.ui.page.browser.download.BrowserDownloadRequest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.junkfood.seal.ui.page.browser.download.BrowserDownloadRequest
 import com.junkfood.seal.ui.page.browser.model.BrowserTab
 import com.junkfood.seal.ui.page.browser.storage.BrowserStorage
 

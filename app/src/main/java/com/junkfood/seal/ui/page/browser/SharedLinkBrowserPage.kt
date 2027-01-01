@@ -26,12 +26,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.page.browser.components.BrowserAddressBar
-import com.junkfood.seal.ui.page.browser.download.BrowserDownloadManager
-import com.junkfood.seal.ui.page.browser.download.BrowserDownloadRequest
 import com.junkfood.seal.ui.page.browser.components.BrowserLibraryDialog
 import com.junkfood.seal.ui.page.browser.components.BrowserNavigationBar
 import com.junkfood.seal.ui.page.browser.components.BrowserTabStrip
 import com.junkfood.seal.ui.page.browser.components.BrowserTopBar
+import com.junkfood.seal.ui.page.browser.download.BrowserDownloadManager
+import com.junkfood.seal.ui.page.browser.download.BrowserDownloadRequest
 import com.junkfood.seal.ui.page.browser.model.BrowserTab
 import com.junkfood.seal.ui.page.browser.storage.BrowserLibraryEntry
 import com.junkfood.seal.ui.page.browser.storage.BrowserStorage
