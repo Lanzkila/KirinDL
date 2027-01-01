@@ -48,6 +48,7 @@ internal fun BrowserWebView(
                 settings.allowContentAccess = true
                 settings.javaScriptCanOpenWindowsAutomatically = true
                 settings.mediaPlaybackRequiresUserGesture = true
+                settings.setGeolocationEnabled(true)
                 settings.setSupportMultipleWindows(true)
 
                 val cookieManager = CookieManager.getInstance()
