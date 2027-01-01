@@ -45,6 +45,6 @@ internal class BrowserWebChromeClient(
     override fun onShowFileChooser(
         webView: WebView,
         filePathCallback: ValueCallback<Array<Uri>>,
-        fileChooserParams: FileChooserParams,
+        fileChooserParams: WebChromeClient.FileChooserParams,
     ): Boolean = onFileChooserRequested(filePathCallback, fileChooserParams)
 }
