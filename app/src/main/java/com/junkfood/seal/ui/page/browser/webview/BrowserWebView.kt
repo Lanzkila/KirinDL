@@ -41,13 +41,13 @@ internal fun BrowserWebView(
 
                 webViewClient = BrowserWebViewClient(
                     context = viewContext,
-                    onPageStarted = { view, pageUrl ->
+                    onPageStartedCallback = { view, pageUrl ->
                         pageUrl?.takeIf { it.isNotBlank() }?.let(onUrlChanged)
                         onProgressChanged(0)
                         onLoadingChanged(true)
                         onNavigationChanged(view.canGoBack(), view.canGoForward())
                     },
-                    onPageFinished = { view, pageUrl ->
+                    onPageFinishedCallback = { view, pageUrl ->
                         pageUrl?.takeIf { it.isNotBlank() }?.let(onUrlChanged)
                         onLoadingChanged(false)
                         onProgressChanged(100)

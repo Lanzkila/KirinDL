@@ -9,8 +9,8 @@ import android.webkit.WebViewClient
 /** Handles page navigation and sends unsupported URI schemes to Android. */
 internal class BrowserWebViewClient(
     private val context: Context,
-    private val onPageStarted: (WebView, String?) -> Unit,
-    private val onPageFinished: (WebView, String?) -> Unit,
+    private val onPageStartedCallback: (WebView, String?) -> Unit,
+    private val onPageFinishedCallback: (WebView, String?) -> Unit,
 ) : WebViewClient() {
     override fun onPageStarted(
         view: WebView,
@@ -18,12 +18,12 @@ internal class BrowserWebViewClient(
         favicon: android.graphics.Bitmap?,
     ) {
         super.onPageStarted(view, url, favicon)
-        onPageStarted(view, url)
+        onPageStartedCallback(view, url)
     }
 
     override fun onPageFinished(view: WebView, url: String?) {
         super.onPageFinished(view, url)
-        onPageFinished(view, url)
+        onPageFinishedCallback(view, url)
     }
 
     override fun shouldOverrideUrlLoading(
