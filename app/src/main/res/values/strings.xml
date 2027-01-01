@@ -854,7 +854,7 @@
 
     <string name="share_quick_download_desc">Start downloading with your saved settings</string>
     <string name="share_web">Web</string>
-    <string name="share_web_desc">Open the page in KirinDL's browser</string>
+    <string name="share_web_desc">Open the page in KirinDL\'s browser</string>
     <string name="web">Web</string>
     <string name="browser">Browser</string>
     <string name="browser_refresh">Refresh page</string>
