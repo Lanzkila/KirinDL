@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.browser
 
+import com.junkfood.seal.R
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -28,7 +29,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

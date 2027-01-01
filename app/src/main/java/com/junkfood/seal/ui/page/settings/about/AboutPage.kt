@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.NewReleases
@@ -34,12 +31,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -76,7 +71,6 @@ import com.junkfood.seal.App.Companion.packageInfo
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.component.BackButton
 import com.junkfood.seal.ui.component.ConfirmButton
-import com.junkfood.seal.ui.page.ReleaseNotesContent
 import com.junkfood.seal.ui.page.UpdateDialog
 import com.junkfood.seal.util.AUTO_UPDATE
 import com.junkfood.seal.util.PreferenceUtil
@@ -116,38 +110,6 @@ fun AboutPage(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var isLoadingStableNotes by remember { mutableStateOf(false) }
     var isLoadingPreReleaseNotes by remember { mutableStateOf(false) }
-    var releaseHistory by remember { mutableStateOf<UpdateUtil.ReleaseHistory?>(null) }
-    var isLoadingReleaseHistory by remember { mutableStateOf(false) }
-    var stableHistoryExpanded by remember { mutableStateOf(false) }
-    var preReleaseHistoryExpanded by remember { mutableStateOf(false) }
-
-    fun openReleaseHistory(stable: Boolean) {
-        val history = releaseHistory
-        if (history != null) {
-            if (stable) {
-                stableHistoryExpanded = !stableHistoryExpanded
-                preReleaseHistoryExpanded = false
-            } else {
-                preReleaseHistoryExpanded = !preReleaseHistoryExpanded
-                stableHistoryExpanded = false
-            }
-        } else if (!isLoadingReleaseHistory) {
-            isLoadingReleaseHistory = true
-            scope.launch {
-                UpdateUtil.getReleaseHistoryResult()
-                    .onSuccess {
-                        releaseHistory = it
-                        if (stable) stableHistoryExpanded = true
-                        else preReleaseHistoryExpanded = true
-                    }
-                    .onFailure {
-                        context.makeToast("Could not load release history")
-                    }
-                isLoadingReleaseHistory = false
-            }
-        }
-    }
-
     val uriHandler = LocalUriHandler.current
     fun openUrl(url: String) {
         uriHandler.openUri(url)
@@ -223,64 +185,6 @@ fun AboutPage(
                                 }
                             },
                         )
-                    }
-                }
-
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors =
-                            CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = "Release history",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text =
-                                    "Browse published Stable and Pre-release notes from the first KirinDL release through v3.2.8.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                ReleaseHistoryDropdown(
-                                    title = "Stable",
-                                    releases = releaseHistory?.stable.orEmpty(),
-                                    expanded = stableHistoryExpanded,
-                                    loading = isLoadingReleaseHistory,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { openReleaseHistory(stable = true) },
-                                )
-                                ReleaseHistoryDropdown(
-                                    title = "Pre-release",
-                                    releases = releaseHistory?.preRelease.orEmpty(),
-                                    expanded = preReleaseHistoryExpanded,
-                                    loading = isLoadingReleaseHistory,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { openReleaseHistory(stable = false) },
-                                )
-                            }
-                            releaseHistory?.let { history ->
-                                Text(
-                                    text =
-                                        "${history.stable.size} Stable releases • " +
-                                            "${history.preRelease.size} Pre-release builds • through v3.2.8",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
                     }
                 }
 
@@ -457,23 +361,26 @@ fun AboutPage(
                 }
 
                 item {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                        text = "Version ${packageInfo.versionName ?: ""}  •  ${context.packageName}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                item {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                        text = "© ${Calendar.getInstance().get(Calendar.YEAR)} KirinDL",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            modifier = Modifier.fillMaxWidth(),
+                            text = "Version ${packageInfo.versionName ?: ""}  •  ${context.packageName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            modifier = Modifier.fillMaxWidth(),
+                            text = "© ${Calendar.getInstance().get(Calendar.YEAR)} KirinDL",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         },
@@ -486,128 +393,6 @@ fun AboutPage(
                 release = release,
                 isUpdateAvailable = false,
             )
-        }
-    }
-}
-
-@Composable
-private fun ReleaseHistoryDropdown(
-    title: String,
-    releases: List<UpdateUtil.Release>,
-    expanded: Boolean,
-    loading: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expandedReleaseTag by remember(title) { mutableStateOf<String?>(null) }
-
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !loading,
-            onClick = onClick,
-        ) {
-            Text(
-                text = if (loading) "Loading…" else title,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Icon(
-                imageVector = Icons.Outlined.ArrowDropDown,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-
-        if (expanded) {
-            if (releases.isEmpty()) {
-                Text(
-                    text = "No releases found",
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    releases.forEachIndexed { index, release ->
-                        val version = release.tagName ?: release.name ?: "Unknown version"
-                        val itemExpanded = expandedReleaseTag == version
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Surface(
-                                modifier =
-                                    Modifier.fillMaxWidth().clickable {
-                                        expandedReleaseTag =
-                                            if (itemExpanded) null else version
-                                    },
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            ) {
-                                Row(
-                                    modifier =
-                                        Modifier.fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = version,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        val publishedDate =
-                                            release.publishedAt?.take(10)
-                                                ?: release.createdAt?.take(10)
-                                        if (publishedDate != null) {
-                                            Text(
-                                                text = "Published $publishedDate",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = if (itemExpanded) "Hide" else "Show",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
-
-                            if (itemExpanded) {
-                                Column(
-                                    modifier =
-                                        Modifier.fillMaxWidth()
-                                            .heightIn(max = 360.dp)
-                                            .verticalScroll(rememberScrollState())
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                ) {
-                                    ReleaseNotesContent(
-                                        release.body.orEmpty().ifBlank {
-                                            "No release notes were published for this version."
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (index < releases.lastIndex) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }
