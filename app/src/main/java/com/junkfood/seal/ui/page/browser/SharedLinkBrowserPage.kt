@@ -108,6 +108,7 @@ fun SharedLinkBrowserPage(
     }
     var pendingFileChooserTabId by remember { mutableStateOf<Int?>(null) }
     var pendingSitePermission by remember { mutableStateOf<PendingBrowserPermission?>(null) }
+    var siteRuntimePermissionInFlight by remember { mutableStateOf(false) }
 
     fun denySitePermission(permission: PendingBrowserPermission) {
         when (permission) {
@@ -126,6 +127,7 @@ fun SharedLinkBrowserPage(
     }
 
     fun resolveSitePermission(runtimeResults: Map<String, Boolean>) {
+        siteRuntimePermissionInFlight = false
         val pending = pendingSitePermission ?: return
         val granted = when (pending) {
             is PendingMediaPermission -> pending.androidPermissions.all { permission ->
@@ -163,6 +165,7 @@ fun SharedLinkBrowserPage(
         if (missingPermissions.isEmpty()) {
             resolveSitePermission(pending.androidPermissions.associateWith { true })
         } else {
+            siteRuntimePermissionInFlight = true
             sitePermissionLauncher.launch(missingPermissions.toTypedArray())
         }
     }
@@ -180,6 +183,7 @@ fun SharedLinkBrowserPage(
             PermissionRequest.RESOURCE_AUDIO_CAPTURE,
         )
         if (
+            siteRuntimePermissionInFlight ||
             tabId != activeTabId ||
             !isSecureSiteOrigin(request.origin.toString()) ||
             resources.isEmpty() ||
@@ -212,7 +216,7 @@ fun SharedLinkBrowserPage(
     }
 
     fun showLocationPermission(tabId: Int, origin: String, callback: GeolocationPermissions.Callback) {
-        if (tabId != activeTabId || !isSecureSiteOrigin(origin)) {
+        if (siteRuntimePermissionInFlight || tabId != activeTabId || !isSecureSiteOrigin(origin)) {
             runCatching { callback.invoke(origin, false, false) }
             return
         }
@@ -489,7 +493,7 @@ fun SharedLinkBrowserPage(
     val currentSitePermission = pendingSitePermission
     if (currentSitePermission != null) {
         AlertDialog(
-            onDismissRequest = ::clearPendingSitePermission,
+            onDismissRequest = { clearPendingSitePermission() },
             title = { Text(stringResource(R.string.browser_site_permission_title)) },
             text = {
                 Text(
@@ -506,7 +510,7 @@ fun SharedLinkBrowserPage(
                 }
             },
             dismissButton = {
-                TextButton(onClick = ::clearPendingSitePermission) {
+                TextButton(onClick = { clearPendingSitePermission() }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
