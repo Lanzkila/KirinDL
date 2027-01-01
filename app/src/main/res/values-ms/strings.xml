@@ -313,4 +313,6 @@
     <string name="browser_clear_history">Padam sejarah</string>
     <string name="browser_empty_history">Belum ada sejarah pelayaran</string>
     <string name="browser_empty_bookmarks">Belum ada penanda buku</string>
+    <string name="browser_download_started">Muat turun ditambah ke pengurus muat turun</string>
+    <string name="browser_download_failed">Fail ini tidak dapat ditambah ke muat turun</string>
 </resources>

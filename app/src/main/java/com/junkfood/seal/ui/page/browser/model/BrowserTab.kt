@@ -1,5 +1,6 @@
 package com.junkfood.seal.ui.page.browser.model
 
+import android.os.Message
 import android.webkit.WebView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,4 +18,5 @@ internal class BrowserTab(
     var canGoBack by mutableStateOf(false)
     var canGoForward by mutableStateOf(false)
     var webView by mutableStateOf<WebView?>(null)
+    var pendingPopupMessage by mutableStateOf<Message?>(null)
 }

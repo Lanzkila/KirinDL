@@ -1,6 +1,8 @@
 package com.junkfood.seal.ui.page.browser
 
 import android.net.Uri
+import android.os.Message
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.page.browser.components.BrowserAddressBar
+import com.junkfood.seal.ui.page.browser.download.BrowserDownloadManager
+import com.junkfood.seal.ui.page.browser.download.BrowserDownloadRequest
 import com.junkfood.seal.ui.page.browser.components.BrowserLibraryDialog
 import com.junkfood.seal.ui.page.browser.components.BrowserNavigationBar
 import com.junkfood.seal.ui.page.browser.components.BrowserTabStrip
@@ -45,6 +50,7 @@ fun SharedLinkBrowserPage(
     url: String,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
     val startUrl = remember(url) { normalizeBrowserAddress(url) }
     val tabs = remember(startUrl) {
         mutableStateListOf(BrowserTab(id = 1, initialUrl = startUrl))
@@ -80,6 +86,27 @@ fun SharedLinkBrowserPage(
         tabs.add(tab)
         activeTabId = tab.id
         addressText = initialAddress.takeUnless { it == "about:blank" }.orEmpty()
+    }
+
+    fun createPopupTab(message: Message): Boolean {
+        if (tabs.size >= MAX_BROWSER_TABS) return false
+        val tab = BrowserTab(id = nextTabId++, initialUrl = "about:blank").apply {
+            pendingPopupMessage = message
+        }
+        tabs.add(tab)
+        activeTabId = tab.id
+        addressText = ""
+        return true
+    }
+
+    fun handleDownload(request: BrowserDownloadRequest) {
+        val queued = BrowserDownloadManager.enqueue(context, request)
+        val message = if (queued) {
+            context.getString(R.string.browser_download_started)
+        } else {
+            context.getString(R.string.browser_download_failed)
+        }
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
     fun closeTab(tabId: Int) {
@@ -175,6 +202,9 @@ fun SharedLinkBrowserPage(
                             tab = tab,
                             isActive = tab.id == activeTabId,
                             modifier = Modifier.fillMaxSize(),
+                            onCreatePopup = ::createPopupTab,
+                            onCloseTab = { closeTab(tab.id) },
+                            onDownloadRequested = ::handleDownload,
                         )
                     }
                 }

@@ -3,6 +3,7 @@ package com.junkfood.seal.ui.page.browser.webview
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebView
+import com.junkfood.seal.ui.page.browser.download.BrowserDownloadRequest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -15,6 +16,9 @@ internal fun BrowserWebView(
     tab: BrowserTab,
     isActive: Boolean,
     modifier: Modifier = Modifier,
+    onCreatePopup: (android.os.Message) -> Boolean,
+    onCloseTab: () -> Unit,
+    onDownloadRequested: (BrowserDownloadRequest) -> Unit,
 ) {
     AndroidView(
         modifier = modifier,
@@ -31,7 +35,7 @@ internal fun BrowserWebView(
                 settings.allowContentAccess = true
                 settings.javaScriptCanOpenWindowsAutomatically = true
                 settings.mediaPlaybackRequiresUserGesture = true
-                settings.setSupportMultipleWindows(false)
+                settings.setSupportMultipleWindows(true)
 
                 val cookieManager = CookieManager.getInstance()
                 cookieManager.setAcceptCookie(true)
@@ -62,9 +66,30 @@ internal fun BrowserWebView(
                         tab.progress = it
                         tab.isLoading = it < 100
                     },
+                    onCreatePopup = onCreatePopup,
+                    onCloseWindow = onCloseTab,
                 )
 
-                loadUrl(tab.currentUrl)
+                setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
+                    onDownloadRequested(
+                        BrowserDownloadRequest(
+                            url = downloadUrl,
+                            userAgent = userAgent.orEmpty(),
+                            contentDisposition = contentDisposition,
+                            mimeType = mimeType,
+                        ),
+                    )
+                }
+
+                val popupMessage = tab.pendingPopupMessage
+                val popupTransport = popupMessage?.obj as? WebView.WebViewTransport
+                if (popupMessage != null && popupTransport != null) {
+                    popupTransport.webView = this
+                    popupMessage.sendToTarget()
+                    tab.pendingPopupMessage = null
+                } else {
+                    loadUrl(tab.currentUrl)
+                }
                 visibility = if (isActive) View.VISIBLE else View.INVISIBLE
             }
         },

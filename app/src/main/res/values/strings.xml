@@ -872,4 +872,6 @@
     <string name="browser_clear_history">Clear history</string>
     <string name="browser_empty_history">No browsing history yet</string>
     <string name="browser_empty_bookmarks">No saved bookmarks yet</string>
+    <string name="browser_download_started">Download added to the download manager</string>
+    <string name="browser_download_failed">This file could not be added to downloads</string>
 </resources>
