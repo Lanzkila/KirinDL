@@ -1,7 +1,10 @@
 package com.junkfood.seal.ui.page.browser.webview
 
+import android.net.Uri
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +22,10 @@ internal fun BrowserWebView(
     onCreatePopup: (android.os.Message) -> Boolean,
     onCloseTab: () -> Unit,
     onDownloadRequested: (BrowserDownloadRequest) -> Unit,
+    onShowFileChooser: (
+        ValueCallback<Array<Uri>>,
+        WebChromeClient.FileChooserParams,
+    ) -> Boolean,
 ) {
     AndroidView(
         modifier = modifier,
@@ -68,6 +75,7 @@ internal fun BrowserWebView(
                     },
                     onCreatePopup = onCreatePopup,
                     onCloseWindow = onCloseTab,
+                    onShowFileChooser = onShowFileChooser,
                 )
 
                 setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
