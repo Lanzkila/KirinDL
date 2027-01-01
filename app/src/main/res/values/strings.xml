@@ -852,5 +852,35 @@
     <string name="gallery_dl_clear_cookies">Clear</string>
     <string name="gallery_dl_cookies_note">Use a Netscape-format cookies.txt file only from an account and site you are allowed to use.</string>
 
-</resources>
+    <string name="share_quick_download_desc">Start downloading with your saved settings</string>
+    <string name="share_web">Web</string>
+    <string name="share_web_desc">Open the page in KirinDL\'s browser</string>
+    <string name="web">Web</string>
+    <string name="browser">Browser</string>
+    <string name="browser_refresh">Refresh page</string>
+    <string name="browser_back">Go back</string>
+    <string name="browser_forward">Go forward</string>
 
+    <string name="browser_address_hint">Search or enter address</string>
+    <string name="browser_go">Go to address</string>
+    <string name="browser_new_tab">New tab</string>
+    <string name="browser_close_tab">Close tab</string>
+    <string name="browser_history">History</string>
+    <string name="browser_bookmarks">Bookmarks</string>
+    <string name="browser_add_bookmark">Add bookmark</string>
+    <string name="browser_remove_bookmark">Remove bookmark</string>
+    <string name="browser_clear_history">Clear history</string>
+    <string name="browser_empty_history">No browsing history yet</string>
+    <string name="browser_empty_bookmarks">No saved bookmarks yet</string>
+    <string name="browser_download_started">Download added to the download manager</string>
+    <string name="browser_download_failed">This file could not be added to downloads</string>
+
+    <string name="browser_site_permission_title">Site permission</string>
+    <string name="browser_site_permission_message">%1$s is requesting access to %2$s. KirinDL will only allow this request once.</string>
+    <string name="browser_permission_camera">your camera</string>
+    <string name="browser_permission_microphone">your microphone</string>
+    <string name="browser_permission_camera_microphone">your camera and microphone</string>
+    <string name="browser_permission_location">your device location</string>
+    <string name="browser_permission_allow">Allow once</string>
+
+</resources>

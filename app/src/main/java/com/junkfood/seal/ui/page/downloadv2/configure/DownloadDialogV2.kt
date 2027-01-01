@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material.icons.outlined.SettingsSuggest
@@ -244,6 +245,7 @@ fun DownloadDialog(
     sheetState: SheetState,
     preferences: DownloadUtil.DownloadPreferences,
     onPreferencesUpdate: (DownloadUtil.DownloadPreferences) -> Unit,
+    onOpenInBrowser: (String) -> Unit = {},
     state: DownloadDialogViewModel.SheetState = InputUrl,
     onActionPost: (Action) -> Unit = {},
 ) {
@@ -261,6 +263,7 @@ fun DownloadDialog(
             config = config,
             preferences = preferences,
             onPreferencesUpdate = onPreferencesUpdate,
+            onOpenInBrowser = onOpenInBrowser,
             onPresetEdit = { type ->
                 when (type) {
                     Audio -> showAudioPresetDialog = true
@@ -404,6 +407,7 @@ private fun DownloadDialogContent(
     config: Config,
     preferences: DownloadUtil.DownloadPreferences,
     onPreferencesUpdate: (DownloadUtil.DownloadPreferences) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
     onPresetEdit: (DownloadType?) -> Unit,
     onActionPost: (Action) -> Unit,
 ) {
@@ -421,6 +425,7 @@ private fun DownloadDialogContent(
                 if (state.urlList.size == 1) {
                     ConfigurePage(
                         url = state.urlList.first(),
+                        onOpenInBrowser = onOpenInBrowser,
                         config = config,
                         preferences = preferences,
                         onPresetEdit = onPresetEdit,
@@ -575,6 +580,7 @@ private fun ConfigurePagePreview() {
 private fun ConfigurePage(
     modifier: Modifier = Modifier,
     url: String = "",
+    onOpenInBrowser: (String) -> Unit = {},
     config: Config,
     preferences: DownloadUtil.DownloadPreferences,
     settingChips: @Composable () -> Unit,
@@ -607,11 +613,32 @@ private fun ConfigurePage(
             .padding(horizontal = 20.dp)
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
-        Header(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            title = stringResource(R.string.settings_before_download),
-            icon = Icons.Outlined.SettingsSuggest,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Header(
+                modifier = Modifier.weight(1f),
+                title = stringResource(R.string.settings_before_download),
+                icon = Icons.Outlined.SettingsSuggest,
+            )
+            if (url.isNotBlank()) {
+                TextButton(
+                    onClick = { onOpenInBrowser(url) },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Language,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.web),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(4.dp))
         SectionLabel(text = stringResource(id = R.string.download_type))
         DownloadTypeSelectionGroup(

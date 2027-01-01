@@ -40,6 +40,7 @@ import com.junkfood.seal.ui.common.animatedComposableVariant
 import com.junkfood.seal.ui.common.arg
 import com.junkfood.seal.ui.common.id
 import com.junkfood.seal.ui.common.slideInVerticallyComposable
+import com.junkfood.seal.ui.page.browser.SharedLinkBrowserPage
 import com.junkfood.seal.ui.page.command.TaskListPage
 import com.junkfood.seal.ui.page.command.TaskLogPage
 import com.junkfood.seal.ui.page.downloadv2.DownloadPageV2
@@ -108,6 +109,15 @@ fun AppEntry(
     val view = LocalView.current
     val windowWidth = LocalWindowWidthState.current
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
+    val browserUrl by dialogViewModel.browserUrlFlow.collectAsStateWithLifecycle()
+
+    LaunchedEffect(browserUrl) {
+        if (browserUrl.isBlank() || navController.currentDestination?.route == Route.HOME) return@LaunchedEffect
+        val returnedHome = navController.popBackStack(route = Route.HOME, inclusive = false)
+        if (!returnedHome && navController.currentDestination?.route != Route.HOME) {
+            navController.navigate(Route.HOME) { launchSingleTop = true }
+        }
+    }
     val pendingAppUpdateRequest by
         UpdateUtil.appUpdateDialogRequest.collectAsStateWithLifecycle()
     var appUpdateDialogRelease by remember {
@@ -473,6 +483,13 @@ fun AppEntry(
         // This is composed after the NavHost so it has priority while the drawer is open.
         BackHandler(enabled = drawerState.isOpen) {
             scope.launch { drawerState.close() }
+        }
+
+        if (browserUrl.isNotBlank()) {
+            SharedLinkBrowserPage(
+                url = browserUrl,
+                onClose = { dialogViewModel.consumeBrowserUrl() },
+            )
         }
     }
 }

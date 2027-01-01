@@ -293,4 +293,35 @@
     <string name="feedback">Maklum balas</string>
     <string name="sponsors">Penaja</string>
     <string name="sponsor_msg">KirinDL akan sentiasa menjadi percuma dan sumber terbuka untuk semua orang. Jika anda suka, sila pertimbangkan untuk menaja saya di GitHub!</string>
+    <string name="share_quick_download_desc">Mula muat turun menggunakan tetapan tersimpan</string>
+    <string name="share_web">Web</string>
+    <string name="share_web_desc">Buka halaman dalam pelayar KirinDL</string>
+    <string name="web">Web</string>
+    <string name="browser">Pelayar</string>
+    <string name="browser_refresh">Muat semula halaman</string>
+    <string name="browser_back">Kembali</string>
+    <string name="browser_forward">Ke hadapan</string>
+
+    <string name="browser_address_hint">Cari atau masukkan alamat</string>
+    <string name="browser_go">Pergi ke alamat</string>
+    <string name="browser_new_tab">Tab baharu</string>
+    <string name="browser_close_tab">Tutup tab</string>
+    <string name="browser_history">Sejarah</string>
+    <string name="browser_bookmarks">Penanda buku</string>
+    <string name="browser_add_bookmark">Tambah penanda buku</string>
+    <string name="browser_remove_bookmark">Buang penanda buku</string>
+    <string name="browser_clear_history">Padam sejarah</string>
+    <string name="browser_empty_history">Belum ada sejarah pelayaran</string>
+    <string name="browser_empty_bookmarks">Belum ada penanda buku</string>
+    <string name="browser_download_started">Muat turun ditambah ke pengurus muat turun</string>
+    <string name="browser_download_failed">Fail ini tidak dapat ditambah ke muat turun</string>
+
+    <string name="browser_site_permission_title">Kebenaran laman</string>
+    <string name="browser_site_permission_message">%1$s meminta akses kepada %2$s. KirinDL hanya akan membenarkan permintaan ini sekali sahaja.</string>
+    <string name="browser_permission_camera">kamera anda</string>
+    <string name="browser_permission_microphone">mikrofon anda</string>
+    <string name="browser_permission_camera_microphone">kamera dan mikrofon anda</string>
+    <string name="browser_permission_location">lokasi peranti anda</string>
+    <string name="browser_permission_allow">Benarkan sekali</string>
+
 </resources>
